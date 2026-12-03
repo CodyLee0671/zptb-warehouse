@@ -170,6 +170,10 @@
       /* ---------- view head ---------- */
       .view-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
       .view-head h2{ font-size:19px; margin:0; flex:1; min-width:140px; }
+      .back-btn{ flex:none; font-weight:700; color:var(--blue); border-color:var(--line); background:var(--surface); white-space:nowrap; }
+      .back-btn:hover{ background:var(--surface2); }
+      .modal-back{ margin:-4px 0 12px; }
+      .modal-back .back-btn{ min-height:2.25rem; }
       .view-desc{ color:var(--ink2); font-size:14px; line-height:1.65; margin:0 0 14px; }
       /* ---------- stock check ---------- */
       .chk-fields{ display:grid; grid-template-columns:1fr; gap:11px; margin-bottom:6px; }
@@ -339,7 +343,7 @@
 
       <div id="checkSourceView" class="hidden">
         <div class="view-head">
-          <button type="button" class="btn small" id="srcBackBtn"></button>
+          <button type="button" class="btn small back-btn" id="srcBackBtn"></button>
           <h2 id="srcTitle"></h2>
         </div>
         <p class="view-desc" id="srcDesc"></p>
@@ -353,7 +357,7 @@
 
       <div id="checkTypeView" class="hidden">
         <div class="view-head">
-          <button type="button" class="btn small" id="typeBackBtn"></button>
+          <button type="button" class="btn small back-btn" id="typeBackBtn"></button>
           <h2 id="typeTitle"></h2>
         </div>
         <p class="view-desc" id="typeDesc"></p>
@@ -375,7 +379,7 @@
 
       <div id="domesticView" class="hidden">
         <div class="view-head">
-          <button type="button" class="btn small" id="domBackBtn"></button>
+          <button type="button" class="btn small back-btn" id="domBackBtn"></button>
           <h2 id="domTitle"></h2>
         </div>
         <p class="view-desc" id="domDesc"></p>
@@ -394,7 +398,7 @@
 
       <div id="checkView" class="hidden">
         <div class="view-head">
-          <button type="button" class="btn small" id="checkBackBtn"></button>
+          <button type="button" class="btn small back-btn" id="checkBackBtn"></button>
           <h2 id="checkTitleEl"></h2>
         </div>
         <div class="sync-bar">
@@ -406,7 +410,7 @@
 
       <div id="lookupView" class="hidden">
         <div class="view-head">
-          <button type="button" class="btn small" id="lookupBackBtn"></button>
+          <button type="button" class="btn small back-btn" id="lookupBackBtn"></button>
           <h2 id="lookupTitleEl"></h2>
         </div>
         <p class="view-desc" id="lookupDesc"></p>
@@ -434,6 +438,10 @@
       </div>
 
       <div id="inventoryView" class="hidden">
+      <div class="view-head">
+        <button type="button" class="btn small back-btn" id="invBackBtn"></button>
+        <h2 id="invTitle"></h2>
+      </div>
       <div class="sync-bar">
         <div class="sync-info"><span class="sync-meta"></span></div>
         <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
@@ -451,7 +459,6 @@
           <option value="own"></option>
         </select>
         <button class="btn" id="newSheetBtn" type="button"></button>
-        <button class="btn" id="backHomeBtn" type="button"></button>
       </div>
 
       <div class="cats" id="catChips"></div>
@@ -936,6 +943,18 @@ function unitLabel(item){
 "use strict";
 /* ============================== rendering ============================== */
 var ui = { q: "", filter: "all", view: "home" };
+/* in-page back buttons: bilingual labels, always shown in both languages */
+var BACK_HOME_TXT = "← 返回首页 / Back to Home";
+var BACK_SHEET_TXT = "← 返回选表页 / Back to Select Sheet";
+var BACK_SOURCE_TXT = "← 返回选择来源 / Back to Choose Source";
+var BACK_DOMESTIC_TXT = "← 返回国内货物 / Back to China Goods";
+var BACK_INVENTORY_TXT = "← 返回盘点页 / Back to Inventory";
+var BACK_CHECK_TXT = "← 返回核对页 / Back to Check";
+var BACK_SETTINGS_TXT = "← 返回设置 / Back to Settings";
+function modalBackHtml(id, label){
+  return '<div class="modal-back"><button type="button" class="btn small back-btn" id="' + id + '">' + esc(label) + '</button></div>';
+}
+function goHomeView(){ closeModal(); ui.view = "home"; render(); window.scrollTo(0, 0); }
 function esc(s){ return (s == null ? "" : s.toString()).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 /* photos only ever come from the camera/album (data URLs) or an imported file:
    accept nothing but data:image URLs and escape the attribute, so a crafted
@@ -983,25 +1002,26 @@ function render(){
   document.getElementById("lookupTitleEl").textContent = t("lookupT");
   document.getElementById("lookupDesc").textContent = t("lookupD");
   document.getElementById("lookupInput").placeholder = t("lookupPh");
-  document.getElementById("lookupBackBtn").textContent = t("backHome");
+  document.getElementById("lookupBackBtn").textContent = BACK_HOME_TXT;
+  document.getElementById("invBackBtn").textContent = BACK_HOME_TXT;
+  document.getElementById("invTitle").textContent = t("homeInv");
   document.getElementById("poListTitle").textContent = t("poListT");
   document.getElementById("poListDesc").textContent = t("poListD");
   document.querySelectorAll("[data-homego]").forEach(function(el){ el.textContent = t("homeGo"); });
   document.getElementById("homeHeroTitle").textContent = t("title");
   document.getElementById("homeHeroSub").textContent = t("heroSub");
-  document.getElementById("backHomeBtn").textContent = t("backHome");
-  document.getElementById("srcBackBtn").textContent = t("backToType");
+  document.getElementById("srcBackBtn").textContent = BACK_HOME_TXT;
   document.getElementById("srcTitle").textContent = t("checkSrcT");
   document.getElementById("srcDesc").textContent = t("checkSrcD");
   document.getElementById("checkImportBtn").textContent = t("importNew");
-  document.getElementById("typeBackBtn").textContent = t("backHome");
+  document.getElementById("typeBackBtn").textContent = BACK_HOME_TXT;
   document.getElementById("typeTitle").textContent = t("checkTypeT");
   document.getElementById("typeDesc").textContent = t("checkTypeD");
   document.getElementById("typeWarehouseTitle").textContent = t("srcWarehouse");
   document.getElementById("typeWarehouseDesc").textContent = t("srcWarehouseDesc");
   document.getElementById("typeDomesticTitle").textContent = t("srcDomestic");
   document.getElementById("typeDomesticDesc").textContent = t("srcDomesticDesc");
-  document.getElementById("domBackBtn").textContent = t("backToType");
+  document.getElementById("domBackBtn").textContent = BACK_SHEET_TXT;
   document.getElementById("domTitle").textContent = t("domT");
   document.getElementById("domDesc").textContent = t("domD");
   document.getElementById("purchaseImportBtn").textContent = t("importPurchase");
@@ -1009,7 +1029,7 @@ function render(){
   document.getElementById("domRecTitle").textContent = t("domRecT");
   document.getElementById("domRecDesc").textContent = t("domRecD");
   var isDomestic = !!(typeof checkSession !== "undefined" && checkSession && checkSession.mode === "domestic");
-  document.getElementById("checkBackBtn").textContent = isDomestic ? t("backToType") : t("backToSource");
+  document.getElementById("checkBackBtn").textContent = isDomestic ? BACK_DOMESTIC_TXT : BACK_SHEET_TXT;
   document.getElementById("checkTitleEl").textContent = isDomestic ? t("domesticCheckT") : t("checkT");
   document.getElementById("finishCheckText").textContent = isDomestic ? t("finishInbound") : t("finishCheck");
   document.getElementById("homeView").classList.toggle("hidden", ui.view !== "home");
@@ -1247,13 +1267,14 @@ function openModal(html){
 }
 function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
 function openAddCategory(){
-  openModal('<h3>' + esc(t("addCatT")) + '</h3><p class="desc">' + esc(t("addCatD")) + '</p>'
+  openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("addCatT")) + '</h3><p class="desc">' + esc(t("addCatD")) + '</p>'
     + '<div class="field"><label>' + esc(t("catNameZh")) + '</label><input type="text" id="ncZh" autocomplete="off" /></div>'
     + '<div class="field"><label>' + esc(t("catNameEn")) + '</label><input type="text" id="ncEn" autocomplete="off" /></div>'
     + '<div class="field"><label>' + esc(t("catTemplate")) + '</label><select id="ncTpl"><option value="garment">' + esc(t("tplGarment")) + '</option><option value="fabric">' + esc(t("tplFabric")) + '</option></select></div>'
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
     + '<button type="button" class="btn primary" id="mOk">' + esc(t("add")) + '</button></div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mOk").addEventListener("click", function(){
     var zh = document.getElementById("ncZh").value.trim();
     var en = document.getElementById("ncEn").value.trim();
@@ -1267,12 +1288,13 @@ function openAddCategory(){
 }
 function openAddSub(){
   var cat = getCat(state.activeCat);
-  openModal('<h3>' + esc(t("addSubT")) + ' · ' + esc(nm(cat)) + '</h3><p class="desc">' + esc(t("addSubD")) + '</p>'
+  openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("addSubT")) + ' · ' + esc(nm(cat)) + '</h3><p class="desc">' + esc(t("addSubD")) + '</p>'
     + '<div class="field"><label>' + esc(t("subNameZh")) + '</label><input type="text" id="nsZh" autocomplete="off" /></div>'
     + '<div class="field"><label>' + esc(t("subNameEn")) + '</label><input type="text" id="nsEn" autocomplete="off" /></div>'
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
     + '<button type="button" class="btn primary" id="mOk">' + esc(t("add")) + '</button></div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mOk").addEventListener("click", function(){
     var zh = document.getElementById("nsZh").value.trim();
     var en = document.getElementById("nsEn").value.trim();
@@ -1518,10 +1540,11 @@ function startExport(){
   save();
   var unconf = state.items.filter(function(it){ return !it.confirmed; }).length;
   if(unconf > 0){
-    openModal('<h3>' + esc(t("unconfT")) + '</h3><p class="desc">' + esc(t("unconfD1")) + '<b>' + unconf + '</b>' + esc(t("unconfD2")) + '</p>'
+    openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("unconfT")) + '</h3><p class="desc">' + esc(t("unconfD1")) + '<b>' + unconf + '</b>' + esc(t("unconfD2")) + '</p>'
       + '<div class="row-btns"><button type="button" class="btn" id="mBack">' + esc(t("backCheck")) + '</button>'
       + '<button type="button" class="btn primary" id="mGo">' + esc(t("continueExport")) + '</button></div>');
     document.getElementById("mBack").addEventListener("click", closeModal);
+    document.getElementById("mTopBack").addEventListener("click", closeModal);
     document.getElementById("mGo").addEventListener("click", function(){ dupStep(); });
   } else dupStep();
 }
@@ -1535,10 +1558,11 @@ function dupStep(){
       + '<div class="choose"><label><input type="radio" name="dup' + i + '" value="old" checked /> ' + esc(t("dupUseOld")) + ' (' + esc(d.old.code) + ')</label>'
       + '<label><input type="radio" name="dup' + i + '" value="new" /> ' + esc(t("dupUseNew")) + ' (' + esc(d.cur.code) + ')</label></div></div>';
   }).join("");
-  openModal('<h3>' + esc(t("dupT")) + '</h3><p class="desc">' + esc(t("dupD")) + '</p>' + cards
+  openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("dupT")) + '</h3><p class="desc">' + esc(t("dupD")) + '</p>' + cards
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
     + '<button type="button" class="btn primary" id="mGo">' + esc(t("continueExport")) + '</button></div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mGo").addEventListener("click", function(){
     var choices = {};
     dups.forEach(function(d, i){
@@ -1549,12 +1573,13 @@ function dupStep(){
   });
 }
 function managerStep(dupChoices){
-  openModal('<h3>' + esc(t("managerT")) + '</h3><p class="desc">' + esc(t("managerD")) + '</p>'
+  openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("managerT")) + '</h3><p class="desc">' + esc(t("managerD")) + '</p>'
     + '<div class="field"><label>' + esc(t("managerName")) + '</label><input type="text" id="expName" placeholder="' + esc(t("managerPh")) + '" autocomplete="off" /></div>'
     + '<div class="field"><label>' + esc(t("invDate")) + '</label><input type="date" id="expDate" value="' + todayStr() + '" /></div>'
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
     + '<button type="button" class="btn gold" id="mGo">' + esc(t("doExport")) + '</button></div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mGo").addEventListener("click", function(){
     var name = document.getElementById("expName").value.trim();
     var dateStr = document.getElementById("expDate").value || todayStr();
@@ -1795,7 +1820,7 @@ function openSettings(){
       + '<div class="row-btns"><button type="button" class="btn small" data-cview="' + i + '">' + esc(t("view")) + '</button>'
       + '<button type="button" class="btn small danger" data-cdel="' + i + '">' + esc(t("reqDel")) + '</button></div></div>';
   }).join("");
-  openModal('<h3>' + esc(t("settings")) + '</h3>'
+  openModal(modalBackHtml("mBackHome", BACK_HOME_TXT) + '<h3>' + esc(t("settings")) + '</h3>'
     + '<p class="desc" style="margin-top:8px;"><b>' + esc(t("importT")) + '</b><br/>' + esc(t("importD")) + '</p>'
     + '<button type="button" class="btn primary" id="impBtn" style="width:100%;">' + esc(t("chooseFiles")) + '</button>'
     + '<p class="desc" style="margin-top:16px;"><b>' + esc(t("historyT")) + '</b><br/>' + esc(t("historyD")) + '</p>'
@@ -1804,6 +1829,7 @@ function openSettings(){
     + ((state.checkRecords || []).length ? chkRecs : '<p class="desc">' + esc(t("noCheckRec")) + '</p>')
     + '<div class="row-btns"><button type="button" class="btn" id="mClose">' + esc(t("close")) + '</button></div>');
   document.getElementById("mClose").addEventListener("click", closeModal);
+  document.getElementById("mBackHome").addEventListener("click", goHomeView);
   document.getElementById("impBtn").addEventListener("click", function(){
     var inp = document.getElementById("importInput"); inp.value = ""; inp.click();
   });
@@ -1844,9 +1870,10 @@ function viewHistory(idx){
     return '<div class="view-item"><div class="vt">' + esc(nm(getCat(it.catId))) + ' · ' + esc(describeItem(it).split("\n")[1] || "") + '</div>'
       + '<div class="vm">' + esc(describeItem(it)) + '\n' + esc(t("status")) + ': ' + esc(it.confirmed ? t("confirmed") : t("unconfirmed")) + '</div>' + photos + '</div>';
   }).join("");
-  openModal('<h3>' + esc(t("histViewT")) + '</h3><p class="desc">' + esc(h.date || "") + (h.manager ? ' · ' + esc(t("manager")) + ': ' + esc(h.manager) : '') + ' · ' + h.items.length + ' ' + esc(t("entries")) + '</p>'
+  openModal(modalBackHtml("mTopBack", BACK_SETTINGS_TXT) + '<h3>' + esc(t("histViewT")) + '</h3><p class="desc">' + esc(h.date || "") + (h.manager ? ' · ' + esc(t("manager")) + ': ' + esc(h.manager) : '') + ' · ' + h.items.length + ' ' + esc(t("entries")) + '</p>'
     + body + '<div class="row-btns"><button type="button" class="btn" id="mBack">' + esc(t("close")) + '</button></div>');
   document.getElementById("mBack").addEventListener("click", openSettings);
+  document.getElementById("mTopBack").addEventListener("click", openSettings);
 }
 /* ============================== stock check ============================== */
 var checkSession = null;
@@ -2188,16 +2215,18 @@ function finishCheck(){
   if(!checker){ toast(t("checkerNeeded")); var n = document.getElementById("chkName"); if(n) n.focus(); return; }
   var unchecked = checkSession.items.filter(function(r){ return !r.status; }).length;
   if(unchecked > 0){
-    openModal('<h3>' + esc(t("uncheckedT")) + '</h3><p class="desc">' + esc(t("uncheckedD1")) + '<b>' + unchecked + '</b>' + esc(t("uncheckedD2")) + '</p>'
+    openModal(modalBackHtml("mTopBack", BACK_CHECK_TXT) + '<h3>' + esc(t("uncheckedT")) + '</h3><p class="desc">' + esc(t("uncheckedD1")) + '<b>' + unchecked + '</b>' + esc(t("uncheckedD2")) + '</p>'
       + '<div class="row-btns"><button type="button" class="btn primary" id="mBack">' + esc(t("backCheck")) + '</button></div>');
     document.getElementById("mBack").addEventListener("click", closeModal);
+    document.getElementById("mTopBack").addEventListener("click", closeModal);
     return;
   }
   var missing = checkSession.items.filter(function(r){ return r.status === "wrong" && (r.newValue === "" || r.newValue == null || isNaN(Number(r.newValue))); }).length;
   if(missing > 0){
-    openModal('<h3>' + esc(t("wrongQtyT")) + '</h3><p class="desc">' + esc(t("wrongQtyD1")) + '<b>' + missing + '</b>' + esc(t("wrongQtyD2")) + '</p>'
+    openModal(modalBackHtml("mTopBack", BACK_CHECK_TXT) + '<h3>' + esc(t("wrongQtyT")) + '</h3><p class="desc">' + esc(t("wrongQtyD1")) + '<b>' + missing + '</b>' + esc(t("wrongQtyD2")) + '</p>'
       + '<div class="row-btns"><button type="button" class="btn primary" id="mBack">' + esc(t("backCheck")) + '</button></div>');
     document.getElementById("mBack").addEventListener("click", closeModal);
+    document.getElementById("mTopBack").addEventListener("click", closeModal);
     return;
   }
   if(checkSession.mode === "domestic"){ openInboundConfirm(checker); return; }
@@ -2348,12 +2377,13 @@ function openInboundConfirm(checker){
       + '<div class="vm">' + esc(chkMeta(it)) + '\n' + esc(t("purchaseQty")) + ': ' + esc(chkQtyText(it)) + ' · ' + esc(t("inboundQty")) + ': <b>' + esc(q === "" || q == null ? "—" : q) + ' ' + esc(unitLabel(it)) + '</b>'
       + (r.status === "wrong" && r.remark ? '\n' + esc(t("chkRemark")) + ': ' + esc(r.remark) : '') + '</div></div>';
   }).join("");
-  openModal('<h3>' + esc(t("inboundConfirmT")) + '</h3><p class="desc">' + esc(t("inboundConfirmD")) + '</p>'
+  openModal(modalBackHtml("mTopBack", BACK_CHECK_TXT) + '<h3>' + esc(t("inboundConfirmT")) + '</h3><p class="desc">' + esc(t("inboundConfirmD")) + '</p>'
     + '<p class="desc">' + esc(t("purchaseInfo")) + ': ' + purchaseInfoLine() + '</p>'
     + rowsHtml
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
     + '<button type="button" class="btn gold" id="mGo">' + esc(t("inboundConfirmBtn")) + '</button></div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mGo").addEventListener("click", function(){ doInbound(checker, checkSession.date || todayStr()); });
 }
 /* single-sheet xlsx builder for the inbound / difference sheets */
@@ -2652,12 +2682,13 @@ function viewCheckRecord(idx, backTo){
     if(rw.remark) line += '\n' + esc(t("chkRemark")) + ': ' + esc(rw.remark);
     return '<div class="view-item"><div class="vt">' + esc(rw.name) + '</div><div class="vm">' + esc(rw.meta) + '\n' + line + '</div>' + photos + '</div>';
   }).join("");
-  openModal('<h3>' + esc(domestic ? t("inboundRec") : t("checkRecViewT")) + '</h3><p class="desc">' + esc(rec.date || "") + ' · ' + esc(t("checkerLbl")) + ': ' + esc(rec.checker || "")
+  openModal(modalBackHtml("mTopBack", backTo === "page" ? BACK_DOMESTIC_TXT : BACK_SETTINGS_TXT) + '<h3>' + esc(domestic ? t("inboundRec") : t("checkRecViewT")) + '</h3><p class="desc">' + esc(rec.date || "") + ' · ' + esc(t("checkerLbl")) + ': ' + esc(rec.checker || "")
     + ' · ' + esc(t("okRows")) + ' ' + rec.okCount + ' · ' + esc(t("wrongRows")) + ' ' + rec.wrongCount
     + (domestic ? (rec.shipMethod ? '<br/>' + esc(t("shipMethod")) + ': ' + esc(shipMethodLabel(rec.shipMethod)) : '') + (rec.shipDate ? ' · ' + esc(t("shipDate")) + ': ' + esc(rec.shipDate) : '') + (rec.eta ? ' · ' + esc(t("etaDate")) + ': ' + esc(rec.eta) : '') + (rec.fileName ? '<br/>' + esc(rec.fileName) : '')
       : (rec.sourceDate ? '<br/>' + esc(t("origInfo")) + ': ' + esc(rec.sourceDate) + (rec.sourceManager ? ' · ' + esc(rec.sourceManager) : '') : '')) + '</p>'
     + body + '<div class="row-btns"><button type="button" class="btn" id="mBack">' + esc(t("close")) + '</button></div>');
   document.getElementById("mBack").addEventListener("click", function(){ if(backTo === "page") closeModal(); else openSettings(); });
+  document.getElementById("mTopBack").addEventListener("click", function(){ if(backTo === "page") closeModal(); else openSettings(); });
 }
 /* ============================== init ============================== */
 function buildDatalists(){
@@ -2675,10 +2706,11 @@ document.getElementById("addItemBtn").addEventListener("click", addItem);
 document.getElementById("exportBtn").addEventListener("click", startExport);
 document.getElementById("newSheetBtn").addEventListener("click", function(){
   if(state.items.length === 0){ state.lastExportFp = ""; save(); render(); return; }
-  openModal('<h3>' + esc(t("newSheetT")) + '</h3><p class="desc">' + esc(t("newSheetD")) + '</p>'
+  openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("newSheetT")) + '</h3><p class="desc">' + esc(t("newSheetD")) + '</p>'
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
     + '<button type="button" class="btn primary" id="mOk">' + esc(t("newSheetOk")) + '</button></div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mOk").addEventListener("click", archiveAndNew);
 });
 document.getElementById("cameraInput").addEventListener("change", function(e){ if(e.target.files.length) processPhotoFiles(e.target.files); });
@@ -2687,15 +2719,15 @@ document.getElementById("importInput").addEventListener("change", function(e){ i
 /* ---- home / stock-check navigation ---- */
 document.getElementById("homeInvBtn").addEventListener("click", function(){ ui.view = "inventory"; render(); window.scrollTo(0, 0); });
 document.getElementById("homeCheckBtn").addEventListener("click", function(){ ui.view = "checkType"; render(); window.scrollTo(0, 0); });
-document.getElementById("backHomeBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
+document.getElementById("invBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
 document.getElementById("typeBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
 document.getElementById("typeWarehouseBtn").addEventListener("click", function(){ ui.view = "checkSource"; render(); window.scrollTo(0, 0); });
 document.getElementById("typeDomesticBtn").addEventListener("click", function(){ ui.view = "domestic"; render(); window.scrollTo(0, 0); });
 document.getElementById("domBackBtn").addEventListener("click", function(){ ui.view = "checkType"; render(); window.scrollTo(0, 0); });
 document.getElementById("purchaseImportBtn").addEventListener("click", function(){ var inp = document.getElementById("purchaseImportInput"); inp.value = ""; inp.click(); });
 document.getElementById("purchaseImportInput").addEventListener("change", function(e){ if(e.target.files.length) importPurchaseFile(e.target.files[0]); });
-document.getElementById("srcBackBtn").addEventListener("click", function(){ ui.view = "checkType"; render(); window.scrollTo(0, 0); });
-document.getElementById("checkBackBtn").addEventListener("click", function(){ ui.view = (checkSession && checkSession.mode === "domestic") ? "checkType" : "checkSource"; render(); window.scrollTo(0, 0); });
+document.getElementById("srcBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
+document.getElementById("checkBackBtn").addEventListener("click", function(){ ui.view = (checkSession && checkSession.mode === "domestic") ? "domestic" : "checkSource"; render(); window.scrollTo(0, 0); });
 document.getElementById("checkImportBtn").addEventListener("click", function(){ var inp = document.getElementById("checkImportInput"); inp.value = ""; inp.click(); });
 document.getElementById("checkImportInput").addEventListener("change", function(e){ if(e.target.files.length) importFilesForCheck(e.target.files); });
 document.getElementById("finishCheckBtn").addEventListener("click", finishCheck);
@@ -2955,11 +2987,12 @@ function doSync(){
 /* ---------- delete requests ---------- */
 function requestDelete(table, rowId){
   if(!rowId) return;
-  openModal('<h3>' + esc(t("reqDelT")) + '</h3><p class="desc">' + esc(t("reqDelD")) + '</p>'
+  openModal(modalBackHtml("mTopBack", "← 返回 / Back") + '<h3>' + esc(t("reqDelT")) + '</h3><p class="desc">' + esc(t("reqDelD")) + '</p>'
     + '<div class="field"><label>' + esc(t("reasonLbl")) + '</label><input type="text" id="delReason" placeholder="' + esc(t("reasonPh")) + '" autocomplete="off" /></div>'
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
     + '<button type="button" class="btn danger" id="mOk">' + esc(t("reqSubmit")) + '</button></div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mOk").addEventListener("click", function(){
     var reason = document.getElementById("delReason").value.trim();
     apiJson("/api/delete-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ table: table, row_id: rowId, reason: reason }) })
