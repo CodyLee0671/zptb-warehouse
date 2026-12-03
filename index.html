@@ -359,6 +359,22 @@
       .lk-subs .lk-field label{ margin-bottom:6px; }
       .lk-bar{ gap:12px; margin-top:16px; }
       .lk-low-toggle{ min-height:2.6rem; }
+      /* ---------- layout fixes: full header title / stacked view title / lookup bar ---------- */
+      .topbar h1 .t-zh, .topbar h1 .t-en{ white-space:normal; overflow:visible; text-overflow:clip; }
+      @media (max-width:560px){
+        .topbar-in{ gap:9px; padding:12px; }
+        .topbar img.logo{ height:36px; }
+        .topbar h1 .t-zh{ font-size:15px; }
+        .topbar h1 .t-en{ font-size:9.5px; letter-spacing:.01em; }
+        .hub-btn{ min-height:2.2rem; padding:0 9px; font-size:12px; }
+        .hub-txt .hub-en{ font-size:8px; letter-spacing:0; }
+        .topbar .icon-btn{ width:36px; height:36px; }
+        .topbar .icon-btn svg{ width:18px; height:18px; }
+      }
+      #inventoryView .view-head{ flex-direction:column; align-items:flex-start; }
+      #inventoryView .view-head h2{ flex:none; width:100%; min-width:0; }
+      .lk-bar{ flex-wrap:wrap; }
+      .lk-count{ flex:1 1 100%; }
       @media (prefers-reduced-motion: reduce){
         .btn, .cat-chip, input, select, textarea, .measure-seg-row .seg button, .home-card{ transition:none; }
         #toast{ transition:none; }
@@ -1277,7 +1293,7 @@ function itemCard(item, idx){
     h += sizeFieldHtml(item);
   }
   /* ownership */
-  h += '<div class="field"><label>' + esc(t("fOwn")) + '</label><select data-f="ownership"' + dis + '>'
+  h += '<div class="field span2" style="grid-column:1/-1;"><label>' + esc(t("fOwn")) + '</label><select data-f="ownership" style="font-size:14px;"' + dis + '>'
      + '<option value="customer"' + (item.ownership === "customer" ? " selected" : "") + '>' + esc(t("ownCustomer")) + '</option>'
      + '<option value="own"' + (item.ownership === "own" ? " selected" : "") + '>' + esc(t("ownOwn")) + '</option></select></div>';
   /* measure */
