@@ -291,6 +291,37 @@
         <div id="srcList" style="margin-top:16px;"></div>
       </div>
 
+      <div id="checkTypeView" class="hidden">
+        <div class="view-head">
+          <button type="button" class="btn small" id="typeBackBtn"></button>
+          <h2 id="typeTitle"></h2>
+        </div>
+        <p class="view-desc" id="typeDesc"></p>
+        <div class="home-grid" style="margin-top:18px;">
+          <button type="button" class="home-card check" id="typeWarehouseBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></span>
+            <span class="hc-title" id="typeWarehouseTitle"></span>
+            <span class="hc-desc" id="typeWarehouseDesc"></span>
+            <span class="hc-go" data-homego></span>
+          </button>
+          <button type="button" class="home-card" id="typeDomesticBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9z"/></svg></span>
+            <span class="hc-title" id="typeDomesticTitle"></span>
+            <span class="hc-desc" id="typeDomesticDesc"></span>
+            <span class="hc-go" data-homego></span>
+          </button>
+        </div>
+      </div>
+
+      <div id="domesticView" class="hidden">
+        <div class="view-head">
+          <button type="button" class="btn small" id="domBackBtn"></button>
+          <h2 id="domTitle"></h2>
+        </div>
+        <p class="view-desc" id="domDesc"></p>
+        <button type="button" class="btn primary" id="purchaseImportBtn" style="width:100%;min-height:3rem;font-size:16px;"></button>
+      </div>
+
       <div id="checkView" class="hidden">
         <div class="view-head">
           <button type="button" class="btn small" id="checkBackBtn"></button>
@@ -350,6 +381,7 @@
     <input type="file" id="albumInput" accept="image/*" multiple class="hidden" />
     <input type="file" id="importInput" accept=".xlsx" multiple class="hidden" />
     <input type="file" id="checkImportInput" accept=".xlsx" multiple class="hidden" />
+    <input type="file" id="purchaseImportInput" accept=".xlsx" class="hidden" />
     <input type="file" id="chkCameraInput" accept="image/*" capture="environment" class="hidden" />
     <input type="file" id="chkAlbumInput" accept="image/*" multiple class="hidden" />
 
@@ -443,7 +475,25 @@ var I = {
     checkerLbl: "查货人", okRows: "对", wrongRows: "错", totalRows: "共",
     checkRecViewT: "查货记录明细",
     delCheckRecT: "删除这条查货记录？", delCheckRecD: "只删除本机保存的这一条，导出的查货表不受影响。",
-    countedLbl: "盘点", checkedLbl: "查货"
+    countedLbl: "盘点", checkedLbl: "查货",
+    checkTypeT: "选择货物来源", checkTypeD: "先选这次要查的是哪种货：原先仓库里面的货物，还是国内运过去的货物。",
+    srcWarehouse: "原先仓库里面的货物", srcWarehouseDesc: "查以前盘点过的仓库货物：选一张盘点表逐行打勾打叉，查完导出查货表，和原来一样。",
+    srcDomestic: "国内运过去的货物", srcDomesticDesc: "导入国内的采购单，逐项核对实收数量，核对完一键入库，并生成入库表和差异表。",
+    backToType: "← 重新选来源",
+    domT: "导入采购单", domD: "选择国内采购网站导出的 Excel 采购单（.xlsx），导入后显示待核对清单：品名、编码、颜色、规格、采购数量，逐项核对实收数量。",
+    importPurchase: "导入采购单",
+    purchaseInfo: "采购单", shipMethod: "运输方式", shipSea: "海运", shipAir: "空运", shipDate: "发货时间", etaDate: "预计到达时间",
+    purchaseQty: "采购数量", receivedQty: "实收数量",
+    finishInbound: "一键入库",
+    purchaseImportFail: "这个表格没能识别，请选国内采购网站导出的采购单表格。",
+    inboundConfirmT: "确认入库", inboundConfirmD: "下面是将要入库的货物和数量：数量对的按采购数量入库，数量不对的按赞比亚实收数量入库，编码由系统自动生成。确认无误后点「确认入库」。",
+    inboundConfirmBtn: "确认入库", inboundQty: "入库数量",
+    inboundDoneT: "入库完成", inboundDoneD: "货物已加入仓库库存，编码由系统自动生成；这次入库也已存入查货记录（在设置里查看）。下面两个表格都可以下载或分享保存。",
+    dlInbound: "下载入库表（数量正确）", dlDiff: "下载差异表（数量对不上）",
+    inboundSheetName: "入库表 Inbound", diffSheetName: "差异表 Differences",
+    diffCol: "差异", noDiffNote: "没有数量对不上的货物。",
+    inboundRec: "国内入库", purCode: "采购单编码",
+    domesticCheckT: "查货 · 国内货物"
   },
   en: {
     title: "ZPTB Warehouse Inventory System",
@@ -528,7 +578,25 @@ var I = {
     checkerLbl: "Checker", okRows: "correct", wrongRows: "wrong", totalRows: "Total",
     checkRecViewT: "Check Record Details",
     delCheckRecT: "Delete this check record?", delCheckRecD: "Only the copy on this device is deleted; the exported check sheet is unaffected.",
-    countedLbl: "Counted", checkedLbl: "Checked"
+    countedLbl: "Counted", checkedLbl: "Checked",
+    checkTypeT: "Choose Goods Source", checkTypeD: "First choose which goods this check is for: goods already in the warehouse, or goods shipped from China.",
+    srcWarehouse: "Goods Already in the Warehouse", srcWarehouseDesc: "Check goods counted before: pick a count sheet, tick or cross each row, then export a check sheet — same as before.",
+    srcDomestic: "Goods Shipped from China", srcDomesticDesc: "Import a purchase order from China, check the received quantity row by row, then stock everything in with one tap and get an inbound sheet plus a difference sheet.",
+    backToType: "← Choose Source Again",
+    domT: "Import Purchase Order", domD: "Choose the Excel purchase order (.xlsx) exported from the China purchasing site. After import, a list to check appears: name, code, colour, spec and purchase quantity — check the received quantity row by row.",
+    importPurchase: "Import Purchase Order",
+    purchaseInfo: "Purchase order", shipMethod: "Shipping", shipSea: "Sea", shipAir: "Air", shipDate: "Ship Date", etaDate: "Expected Arrival",
+    purchaseQty: "Purchase Qty", receivedQty: "Received Qty",
+    finishInbound: "Stock In (One Tap)",
+    purchaseImportFail: "This spreadsheet could not be recognised — please choose a purchase order exported from the China purchasing site.",
+    inboundConfirmT: "Confirm Stock-In", inboundConfirmD: "The goods and quantities below will be stocked in: correct rows at the purchase quantity, wrong rows at the quantity actually received in Zambia. New warehouse codes are generated automatically. Tap Confirm Stock-In when it looks right.",
+    inboundConfirmBtn: "Confirm Stock-In", inboundQty: "Inbound Qty",
+    inboundDoneT: "Stock-In Complete", inboundDoneD: "The goods have been added to the warehouse stock with new system codes, and this stock-in has been saved to Check Records (see Settings). Both spreadsheets below can be downloaded or shared.",
+    dlInbound: "Download Inbound Sheet (Correct)", dlDiff: "Download Difference Sheet (Mismatched)",
+    inboundSheetName: "Inbound", diffSheetName: "Differences",
+    diffCol: "Difference", noDiffNote: "No quantity mismatches.",
+    inboundRec: "China Stock-In", purCode: "Purchase Code",
+    domesticCheckT: "Stock Check · China Goods"
   }
 };
 function t(k){ return I[state.lang][k] || I.zh[k] || k; }
@@ -699,6 +767,10 @@ function unitLabel(item){
 /* ============================== rendering ============================== */
 var ui = { q: "", filter: "all", view: "home" };
 function esc(s){ return (s == null ? "" : s.toString()).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+/* photos only ever come from the camera/album (data URLs) or an imported file:
+   accept nothing but data:image URLs and escape the attribute, so a crafted
+   spreadsheet cannot break out of the src attribute */
+function photoSrc(p){ return (typeof p === "string" && /^data:image\//i.test(p)) ? esc(p) : ""; }
 var toastTimer = null;
 function toast(msg){
   var el = document.getElementById("toast");
@@ -740,15 +812,29 @@ function render(){
   document.getElementById("homeHeroTitle").textContent = t("title");
   document.getElementById("homeHeroSub").textContent = t("heroSub");
   document.getElementById("backHomeBtn").textContent = t("backHome");
-  document.getElementById("srcBackBtn").textContent = t("backHome");
+  document.getElementById("srcBackBtn").textContent = t("backToType");
   document.getElementById("srcTitle").textContent = t("checkSrcT");
   document.getElementById("srcDesc").textContent = t("checkSrcD");
   document.getElementById("checkImportBtn").textContent = t("importNew");
-  document.getElementById("checkBackBtn").textContent = t("backToSource");
-  document.getElementById("checkTitleEl").textContent = t("checkT");
-  document.getElementById("finishCheckText").textContent = t("finishCheck");
+  document.getElementById("typeBackBtn").textContent = t("backHome");
+  document.getElementById("typeTitle").textContent = t("checkTypeT");
+  document.getElementById("typeDesc").textContent = t("checkTypeD");
+  document.getElementById("typeWarehouseTitle").textContent = t("srcWarehouse");
+  document.getElementById("typeWarehouseDesc").textContent = t("srcWarehouseDesc");
+  document.getElementById("typeDomesticTitle").textContent = t("srcDomestic");
+  document.getElementById("typeDomesticDesc").textContent = t("srcDomesticDesc");
+  document.getElementById("domBackBtn").textContent = t("backToType");
+  document.getElementById("domTitle").textContent = t("domT");
+  document.getElementById("domDesc").textContent = t("domD");
+  document.getElementById("purchaseImportBtn").textContent = t("importPurchase");
+  var isDomestic = !!(typeof checkSession !== "undefined" && checkSession && checkSession.mode === "domestic");
+  document.getElementById("checkBackBtn").textContent = isDomestic ? t("backToType") : t("backToSource");
+  document.getElementById("checkTitleEl").textContent = isDomestic ? t("domesticCheckT") : t("checkT");
+  document.getElementById("finishCheckText").textContent = isDomestic ? t("finishInbound") : t("finishCheck");
   document.getElementById("homeView").classList.toggle("hidden", ui.view !== "home");
   document.getElementById("inventoryView").classList.toggle("hidden", ui.view !== "inventory");
+  document.getElementById("checkTypeView").classList.toggle("hidden", ui.view !== "checkType");
+  document.getElementById("domesticView").classList.toggle("hidden", ui.view !== "domestic");
   document.getElementById("checkSourceView").classList.toggle("hidden", ui.view !== "checkSource");
   document.getElementById("checkView").classList.toggle("hidden", ui.view !== "check");
   document.getElementById("invFab").classList.toggle("hidden", ui.view !== "inventory");
@@ -880,7 +966,7 @@ function itemCard(item, idx){
   /* photos */
   h += '<div class="photos">';
   (item.photos || []).forEach(function(p, pi){
-    h += '<span class="ph"><img src="' + p + '" alt="" />' + (item.confirmed ? "" : '<button type="button" data-delphoto="' + pi + '" aria-label="×">×</button>') + '</span>';
+    h += '<span class="ph"><img src="' + photoSrc(p) + '" alt="" />' + (item.confirmed ? "" : '<button type="button" data-delphoto="' + pi + '" aria-label="×">×</button>') + '</span>';
   });
   if(!item.confirmed){
     h += '<span class="photo-btns"><button type="button" class="btn small" data-photo="camera">'
@@ -1414,7 +1500,7 @@ function importFromDataSheet(wb, fileName){
       composition: rec.composition || "", gsm: rec.gsm || "", shrinkage: rec.shrinkage || "", count: rec.count || "", density: rec.density || "",
       warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", ownership: rec.ownership || "own",
       measure: rec.measure || "qty", value: rec.value == null ? "" : rec.value, unit: rec.unit || "件",
-      remark: rec.remark || "", confirmed: !!rec.confirmed, photos: photosByCode[rec.code] || [], code: rec.code || "" };
+      remark: rec.remark || "", confirmed: !!rec.confirmed, photos: (photosByCode[rec.code] || []).filter(function(x){ return typeof x === "string" && /^data:image\//i.test(x); }), code: rec.code || "" };
   });
   return { id: uid(), date: meta.date, manager: meta.manager, source: "import", fileName: fileName, items: items };
 }
@@ -1528,9 +1614,9 @@ function openSettings(){
       + '<button type="button" class="btn small danger" data-hdel="' + i + '">' + esc(t("delEntry")) + '</button></div></div>';
   }).join("");
   var chkRecs = (state.checkRecords || []).map(function(rec, i){
-    return '<div class="hist-item"><div class="t">' + esc(rec.date || "") + ' · ' + esc(rec.checker || "") + '</div>'
+    return '<div class="hist-item"><div class="t">' + esc(rec.date || "") + ' · ' + esc(rec.checker || "") + (rec.kind === "domestic" ? ' · ' + esc(t("inboundRec")) : '') + '</div>'
       + '<div class="m">' + esc(t("totalRows")) + ' ' + (rec.okCount + rec.wrongCount) + ' ' + esc(t("entries")) + ' · ' + esc(t("okRows")) + ' ' + rec.okCount + ' · ' + esc(t("wrongRows")) + ' ' + rec.wrongCount
-      + (rec.sourceDate ? ' · ' + esc(t("origInfo")) + ' ' + esc(rec.sourceDate) : '') + '</div>'
+      + (rec.kind === "domestic" ? (rec.shipMethod ? ' · ' + esc(shipMethodLabel(rec.shipMethod)) : '') + (rec.fileName ? ' · ' + esc(rec.fileName) : '') : (rec.sourceDate ? ' · ' + esc(t("origInfo")) + ' ' + esc(rec.sourceDate) : '')) + '</div>'
       + '<div class="row-btns"><button type="button" class="btn small" data-cview="' + i + '">' + esc(t("view")) + '</button>'
       + '<button type="button" class="btn small danger" data-cdel="' + i + '">' + esc(t("delEntry")) + '</button></div></div>';
   }).join("");
@@ -1598,7 +1684,7 @@ function openSettings(){
 function viewHistory(idx){
   var h = state.history[idx]; if(!h) return;
   var body = h.items.map(function(it){
-    var photos = (it.photos || []).map(function(p){ return '<img src="' + p + '" alt="" />'; }).join("");
+    var photos = (it.photos || []).map(function(p){ return '<img src="' + photoSrc(p) + '" alt="" />'; }).join("");
     return '<div class="view-item"><div class="vt">' + esc(nm(getCat(it.catId))) + ' · ' + esc(describeItem(it).split("\n")[1] || "") + '</div>'
       + '<div class="vm">' + esc(describeItem(it)) + '\n' + esc(t("status")) + ': ' + esc(it.confirmed ? t("confirmed") : t("unconfirmed")) + '</div>' + photos + '</div>';
   }).join("");
@@ -1627,8 +1713,10 @@ function renderCheckSource(){
     });
   });
 }
-function startCheck(entry){
+function startCheck(entry, mode, purchaseMeta){
   checkSession = {
+    mode: mode || "warehouse",
+    purchase: purchaseMeta || null,
     sourceId: entry.id || "",
     sourceDate: entry.date || "",
     sourceManager: entry.manager || "",
@@ -1641,6 +1729,23 @@ function startCheck(entry){
   ui.view = "check";
   render();
   window.scrollTo(0, 0);
+}
+function shipMethodLabel(m){
+  if(!m) return "";
+  var s = String(m);
+  if(/sea|海/i.test(s)) return t("shipSea");
+  if(/air|空/i.test(s)) return t("shipAir");
+  return s;
+}
+function purchaseInfoLine(){
+  var p = checkSession && checkSession.purchase;
+  if(!p) return "";
+  var bits = [];
+  if(p.fileName) bits.push(esc(p.fileName));
+  if(p.shipMethod) bits.push(esc(t("shipMethod")) + ": " + esc(shipMethodLabel(p.shipMethod)));
+  if(p.shipDate) bits.push(esc(t("shipDate")) + ": " + esc(p.shipDate));
+  if(p.eta) bits.push(esc(t("etaDate")) + ": " + esc(p.eta));
+  return bits.join(" · ");
 }
 function chkQtyText(item){
   if(item.value === "" || item.value == null) return "—";
@@ -1669,8 +1774,13 @@ function renderCheck(){
   var body = document.getElementById("checkBody");
   if(!checkSession){ body.innerHTML = ""; return; }
   var done = checkSession.items.filter(function(r){ return r.status; }).length;
+  var domestic = checkSession.mode === "domestic";
   var h = "";
-  h += '<p class="chk-srcinfo">' + esc(t("origInfo")) + ': ' + esc(checkSession.sourceDate || "—") + (checkSession.sourceManager ? ' · ' + esc(checkSession.sourceManager) : '') + ' · ' + checkSession.items.length + ' ' + esc(t("entries")) + '</p>';
+  if(domestic){
+    h += '<p class="chk-srcinfo">' + esc(t("purchaseInfo")) + ': ' + purchaseInfoLine() + ' · ' + checkSession.items.length + ' ' + esc(t("entries")) + '</p>';
+  } else {
+    h += '<p class="chk-srcinfo">' + esc(t("origInfo")) + ': ' + esc(checkSession.sourceDate || "—") + (checkSession.sourceManager ? ' · ' + esc(checkSession.sourceManager) : '') + ' · ' + checkSession.items.length + ' ' + esc(t("entries")) + '</p>';
+  }
   h += '<div class="chk-fields">'
      + '<div class="field"><label>' + esc(t("checker")) + '</label><input type="text" id="chkName" value="' + esc(checkSession.checker) + '" placeholder="' + esc(t("checkerPh")) + '" autocomplete="off" /></div>'
      + '<div class="field"><label>' + esc(t("checkDate")) + '</label><input type="date" id="chkDate" value="' + esc(checkSession.date) + '" /></div></div>';
@@ -1693,19 +1803,20 @@ function renderCheck(){
          + '<div class="chk-main"><div class="chk-info">'
          + '<div class="chk-name">' + esc(chkDisplayName(it)) + '</div>'
          + '<div class="chk-meta">' + esc(chkMeta(it)) + '</div>'
-         + '<div class="chk-counted">' + esc(t("countedQty")) + ': <b>' + esc(chkQtyText(it)) + '</b></div>'
+         + '<div class="chk-counted">' + esc(domestic ? t("purchaseQty") : t("countedQty")) + ': <b>' + esc(chkQtyText(it)) + '</b></div>'
+         + ((domestic && it.photos && it.photos.length) ? '<div class="photos" style="margin-top:8px;">' + it.photos.slice(0, 3).map(function(p){ return '<span class="ph"><img src="' + photoSrc(p) + '" alt="" /></span>'; }).join("") + '</div>' : '')
          + '</div><div class="chk-btns">'
          + '<button type="button" class="ok' + (r.status === "ok" ? " on" : "") + '" data-chk="ok" aria-label="✓">✓</button>'
          + '<button type="button" class="wrong' + (r.status === "wrong" ? " on" : "") + '" data-chk="wrong" aria-label="✗">✗</button>'
          + '</div></div>';
       if(r.status === "wrong"){
-        h += '<div class="chk-new"><label>' + esc(t("newQty")) + '</label>'
+        h += '<div class="chk-new"><label>' + esc(domestic ? t("receivedQty") : t("newQty")) + '</label>'
            + '<input type="number" inputmode="decimal" step="any" data-chknew value="' + esc(r.newValue) + '" placeholder="' + esc(t("newQtyPh")) + '" />'
            + '<span class="unit">' + esc(unitLabel(it)) + '</span></div>';
         h += '<div class="chk-extra">'
            + '<div class="field"><label>' + esc(t("chkRemark")) + '</label><input type="text" data-chkremark value="' + esc(r.remark) + '" placeholder="' + esc(t("chkRemarkPh")) + '" autocomplete="off" /></div>'
            + '<div class="photos" style="margin-top:0;">'
-           + r.photos.map(function(p, pi){ return '<span class="ph"><img src="' + p + '" alt="" /><button type="button" data-chkdelphoto="' + pi + '" aria-label="×">×</button></span>'; }).join("")
+           + r.photos.map(function(p, pi){ return '<span class="ph"><img src="' + photoSrc(p) + '" alt="" /><button type="button" data-chkdelphoto="' + pi + '" aria-label="×">×</button></span>'; }).join("")
            + '<span class="photo-btns"><button type="button" class="btn small" data-chkphoto="camera">'
            + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
            + esc(t("chkTakePhoto")) + '</button>'
@@ -1933,6 +2044,7 @@ function finishCheck(){
     document.getElementById("mBack").addEventListener("click", closeModal);
     return;
   }
+  if(checkSession.mode === "domestic"){ openInboundConfirm(checker); return; }
   doCheckExport(checker, checkSession.date || todayStr());
 }
 function doCheckExport(checker, dateStr){
@@ -1989,6 +2101,325 @@ function doCheckExport(checker, dateStr){
   document.getElementById("mHome").addEventListener("click", function(){ closeModal(); ui.view = "home"; render(); window.scrollTo(0, 0); });
   toast(t("checkDone"));
 }
+/* ============================== domestic (China) purchase check & stock-in ============================== */
+function parsePurchaseDataSheet(wb){
+  var ds = null;
+  wb.eachSheet(function(ws){ if(ws.name === "_DATA") ds = ws; });
+  if(!ds) return null;
+  var meta = {}, recs = [], photosByCode = {};
+  ds.eachRow(function(row){
+    var kind = cellText(ds, row.number, 1);
+    function joinFrom(startCol){
+      var parts = [];
+      row.eachCell(function(cell, col){ if(col >= startCol) parts.push(cellText(ds, row.number, col)); });
+      return parts.join("");
+    }
+    if(kind === "META"){ try{ meta = JSON.parse(joinFrom(2)); }catch(e){} }
+    else if(kind === "ITEM"){ try{ recs.push(JSON.parse(joinFrom(3))); }catch(e){} }
+    else if(kind === "PHOTO"){
+      var code = cellText(ds, row.number, 2);
+      (photosByCode[code] = photosByCode[code] || []).push(joinFrom(4));
+    }
+  });
+  if(recs.length === 0) return null;
+  var items = recs.map(function(rec){
+    var cat = findOrCreateCat(rec.catZh, rec.catEn, rec.catCode, rec.catKind);
+    var sub = findOrCreateSub(cat, rec.subZh, rec.subEn, rec.subCode);
+    return { id: uid(), catId: cat.id, subId: sub ? sub.id : "", name: rec.name || "", color: rec.color || "", size: rec.size || "",
+      composition: rec.composition || "", gsm: rec.gsm || "", shrinkage: rec.shrinkage || "", count: rec.count || "", density: rec.density || "",
+      warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", ownership: rec.ownership || "own",
+      measure: rec.measure || "qty", value: rec.value == null ? "" : rec.value, unit: rec.unit || "件",
+      remark: rec.remark || "", confirmed: false, photos: (photosByCode[rec.code] || []).filter(function(x){ return typeof x === "string" && /^data:image\//i.test(x); }), code: rec.code || "" };
+  });
+  return { meta: meta, items: items };
+}
+function scanPurchaseMetaFromVisible(wb){
+  var meta = {};
+  wb.eachSheet(function(ws){
+    if(ws.name === "_DATA") return;
+    for(var r = 1; r <= Math.min(8, ws.rowCount); r++){
+      for(var c = 1; c <= Math.min(4, ws.columnCount); c++){
+        var tx = cellText(ws, r, c);
+        if(!tx) continue;
+        if(!meta.shipMethod){ if(/海运/.test(tx) || /\bsea\b/i.test(tx)) meta.shipMethod = "sea"; else if(/空运/.test(tx) || /\bair\b/i.test(tx)) meta.shipMethod = "air"; }
+        var dm = /\d{4}-\d{2}-\d{2}/.exec(tx);
+        if(dm){
+          if(!meta.shipDate && (/发货/.test(tx) || /ship/i.test(tx))) meta.shipDate = dm[0];
+          if(!meta.eta && (/预计/.test(tx) || /到达/.test(tx) || /arrival/i.test(tx) || /eta/i.test(tx))) meta.eta = dm[0];
+        }
+      }
+    }
+  });
+  return meta;
+}
+function importPurchaseFile(file){
+  ensureExcelJS(function(ok){
+    if(!ok){ toast(state.lang === "en" ? "Excel library failed to load — check your network and retry." : "Excel 组件加载失败，请检查网络后重试。"); return; }
+    file.arrayBuffer().then(function(buf){
+      var wb = new ExcelJS.Workbook();
+      return wb.xlsx.load(buf).then(function(){
+        var parsed = parsePurchaseDataSheet(wb);
+        var meta = {}, items = null, entryDate = todayStr();
+        if(parsed){
+          meta = parsed.meta || {};
+          items = parsed.items;
+          entryDate = meta.date || meta.shipDate || todayStr();
+        } else {
+          var entry = importFromVisibleSheets(wb, file.name);
+          if(entry){ items = entry.items; entryDate = entry.date || todayStr(); meta = scanPurchaseMetaFromVisible(wb); }
+        }
+        if(!items || !items.length){ toast(t("purchaseImportFail")); return; }
+        var pmeta = {
+          fileName: file.name,
+          shipMethod: meta.shipMethod || meta.transport || meta.method || "",
+          shipDate: meta.shipDate || meta.shippingDate || meta.sendDate || "",
+          eta: meta.eta || meta.expectedArrival || meta.arrivalDate || meta.expectedDate || ""
+        };
+        save();
+        startCheck({ id: uid(), date: entryDate, manager: "", items: items }, "domestic", pmeta);
+      });
+    }).catch(function(){ toast(t("purchaseImportFail")); });
+  });
+}
+function inboundQtyOf(r){
+  return r.status === "ok" ? r.src.value : Number(r.newValue);
+}
+function openInboundConfirm(checker){
+  var rowsHtml = checkSession.items.map(function(r, i){
+    var it = r.src;
+    var q = inboundQtyOf(r);
+    return '<div class="view-item"><div class="vt">' + (i + 1) + '. ' + esc(chkDisplayName(it)) + (r.status === "wrong" ? ' · <span style="color:var(--red);">' + esc(t("resultWrongTxt")) + ' ✗</span>' : ' · <span style="color:var(--green);">' + esc(t("resultOkTxt")) + ' ✓</span>') + '</div>'
+      + '<div class="vm">' + esc(chkMeta(it)) + '\n' + esc(t("purchaseQty")) + ': ' + esc(chkQtyText(it)) + ' · ' + esc(t("inboundQty")) + ': <b>' + esc(q === "" || q == null ? "—" : q) + ' ' + esc(unitLabel(it)) + '</b>'
+      + (r.status === "wrong" && r.remark ? '\n' + esc(t("chkRemark")) + ': ' + esc(r.remark) : '') + '</div></div>';
+  }).join("");
+  openModal('<h3>' + esc(t("inboundConfirmT")) + '</h3><p class="desc">' + esc(t("inboundConfirmD")) + '</p>'
+    + '<p class="desc">' + esc(t("purchaseInfo")) + ': ' + purchaseInfoLine() + '</p>'
+    + rowsHtml
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn gold" id="mGo">' + esc(t("inboundConfirmBtn")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mGo").addEventListener("click", function(){ doInbound(checker, checkSession.date || todayStr()); });
+}
+/* single-sheet xlsx builder for the inbound / difference sheets */
+function buildSimpleSheetBlob(opts){
+  var XMLNS_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  var XMLNS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  var XMLNS_REL = "http://schemas.openxmlformats.org/package/2006/relationships";
+  var headers = opts.headers, lastCol = headers.length;
+  var cols = "<cols>";
+  for(var ci = 1; ci <= lastCol; ci++){ var w = ci === lastCol ? 15 : 16; if(ci === 1) w = 17; if(ci === 3) w = 22; cols += '<col min="' + ci + '" max="' + ci + '" width="' + w + '" customWidth="1"/>'; }
+  cols += "</cols>";
+  var out = "";
+  out += '<row r="1">' + xlsxCell(1, 1, opts.title, 1) + "</row>";
+  opts.headLines.forEach(function(line, i){ out += '<row r="' + (2 + i) + '">' + xlsxCell(2 + i, 1, line, 3) + "</row>"; });
+  var hr = 2 + opts.headLines.length;
+  var hrXml = '<row r="' + hr + '">';
+  headers.forEach(function(hd, i){ hrXml += xlsxCell(hr, i + 1, hd, 2); });
+  out += hrXml + "</row>";
+  var mediaFiles = [], anchors = "", sheetMedia = [], imgCount = 0;
+  opts.rows.forEach(function(rw, ri){
+    var r = hr + 1 + ri;
+    var rowAttr = (rw.photos && rw.photos.length) ? ' ht="52" customHeight="1"' : "";
+    var rowXml = '<row r="' + r + '"' + rowAttr + ">";
+    rw.vals.forEach(function(v, i){ rowXml += xlsxCell(r, i + 1, v, 3); });
+    out += rowXml + "</row>";
+    if(rw.photos && rw.photos.length){
+      rw.photos.slice(0, 3).forEach(function(p, pi){
+        var b64 = p.split(",")[1]; if(!b64) return;
+        imgCount++;
+        var mediaName = "image" + (mediaFiles.length + 1) + ".jpeg";
+        mediaFiles.push({ name: "xl/media/" + mediaName, data: b64ToBytes(b64) });
+        sheetMedia.push(mediaName);
+        anchors += '<xdr:oneCellAnchor><xdr:from><xdr:col>' + (lastCol - 1) + '</xdr:col><xdr:colOff>' + (pi * 365760 + 22860) + '</xdr:colOff><xdr:row>' + (r - 1) + '</xdr:row><xdr:rowOff>22860</xdr:rowOff></xdr:from><xdr:ext cx="438150" cy="438150"/>'
+          + '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (imgCount + 1) + '" name="Photo' + imgCount + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId' + imgCount + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="438150" cy="438150"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
+      });
+    }
+  });
+  if(opts.emptyNote){
+    var er = hr + 1;
+    out += '<row r="' + er + '">' + xlsxCell(er, 1, opts.emptyNote, 3) + "</row>";
+  }
+  var merges = '<mergeCells count="' + (1 + opts.headLines.length) + '">';
+  for(var mi = 1; mi <= 1 + opts.headLines.length; mi++) merges += '<mergeCell ref="A' + mi + ':' + colName(lastCol) + mi + '"/>';
+  merges += "</mergeCells>";
+  var hasDraw = anchors.length > 0;
+  var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<worksheet xmlns="' + XMLNS_MAIN + '" xmlns:r="' + XMLNS_R + '">'
+    + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + hr + '" topLeftCell="A' + (hr + 1) + '" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A' + (hr + 1) + '" sqref="A' + (hr + 1) + '"/></sheetView></sheetViews>'
+    + '<sheetFormatPr defaultRowHeight="15"/>' + cols + "<sheetData>" + out + "</sheetData>" + merges
+    + (hasDraw ? '<drawing r:id="rId1"/>' : "") + "</worksheet>";
+  var meta = JSON.stringify(opts.dataMeta || {});
+  var drows = '<row r="1">' + xlsxCell(1, 1, "META", 0);
+  chunkStr(meta, 15000).forEach(function(part, i){ drows += xlsxCell(1, 2 + i, part, 0); });
+  drows += "</row>";
+  var dataXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<worksheet xmlns="' + XMLNS_MAIN + '"><sheetData>' + drows + "</sheetData></worksheet>";
+  var workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<workbook xmlns="' + XMLNS_MAIN + '" xmlns:r="' + XMLNS_R + '"><sheets>'
+    + '<sheet name="' + xmlEsc(opts.sheetName) + '" sheetId="1" r:id="rId1"/>'
+    + '<sheet name="_DATA" sheetId="2" state="veryHidden" r:id="rId2"/></sheets></workbook>';
+  var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + XMLNS_REL + '">'
+    + '<Relationship Id="rId1" Type="' + XMLNS_R + '/worksheet" Target="worksheets/sheet1.xml"/>'
+    + '<Relationship Id="rId2" Type="' + XMLNS_R + '/worksheet" Target="worksheets/sheet2.xml"/>'
+    + '<Relationship Id="rId3" Type="' + XMLNS_R + '/styles" Target="styles.xml"/></Relationships>';
+  var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<styleSheet xmlns="' + XMLNS_MAIN + '">'
+    + '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF0D2C4E"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF12406F"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    + '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Default Extension="jpeg" ContentType="image/jpeg"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+    + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    + '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    + (hasDraw ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '')
+    + "</Types>";
+  var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="' + XMLNS_REL + '"><Relationship Id="rId1" Type="' + XMLNS_R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  var files = [
+    { name: "[Content_Types].xml", data: ct },
+    { name: "_rels/.rels", data: rootRels },
+    { name: "xl/workbook.xml", data: workbookXml },
+    { name: "xl/_rels/workbook.xml.rels", data: wbRels },
+    { name: "xl/styles.xml", data: stylesXml },
+    { name: "xl/worksheets/sheet1.xml", data: sheetXml },
+    { name: "xl/worksheets/sheet2.xml", data: dataXml }
+  ];
+  if(hasDraw){
+    var dxml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + XMLNS_R + '">' + anchors + "</xdr:wsDr>";
+    var drels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + XMLNS_REL + '">'
+      + sheetMedia.map(function(mn, i){ return '<Relationship Id="rId' + (i + 1) + '" Type="' + XMLNS_R + '/image" Target="../media/' + mn + '"/>'; }).join("") + "</Relationships>";
+    files.push({ name: "xl/drawings/drawing1.xml", data: dxml });
+    files.push({ name: "xl/drawings/_rels/drawing1.xml.rels", data: drels });
+    files.push({ name: "xl/worksheets/_rels/sheet1.xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + XMLNS_REL + '"><Relationship Id="rId1" Type="' + XMLNS_R + '/drawing" Target="../drawings/drawing1.xml"/></Relationships>' });
+  }
+  mediaFiles.forEach(function(mf){ files.push(mf); });
+  return zipStore(files);
+}
+function doInbound(checker, dateStr){
+  closeModal();
+  var p = checkSession.purchase || {};
+  /* 1) stock in: new warehouse items with system-generated codes, at the inbound quantities */
+  checkSession.items.forEach(function(r){
+    var it = r.src;
+    var ni = JSON.parse(JSON.stringify(it));
+    ni.id = uid();
+    ni.value = inboundQtyOf(r);
+    ni.code = "";
+    ni.confirmed = true;
+    ni.photos = (it.photos || []).concat(r.status === "wrong" ? (r.photos || []) : []);
+    if(r.status === "wrong" && r.remark) ni.remark = (ni.remark ? ni.remark + " " : "") + r.remark;
+    ensureCode(ni);
+    r.newCode = ni.code;
+    state.items.push(ni);
+  });
+  if(checkSession.items.length) state.activeCat = checkSession.items[0].src.catId;
+  /* 2) save the record (viewable under Check Records in Settings) */
+  var okCount = checkSession.items.filter(function(r){ return r.status === "ok"; }).length;
+  var rec = { id: uid(), kind: "domestic", date: dateStr, checker: checker, sourceId: checkSession.sourceId,
+    sourceDate: checkSession.sourceDate, sourceManager: "",
+    shipMethod: p.shipMethod || "", shipDate: p.shipDate || "", eta: p.eta || "", fileName: p.fileName || "",
+    okCount: okCount, wrongCount: checkSession.items.length - okCount,
+    rows: checkSession.items.map(function(r){
+      var it = r.src;
+      var pur = (it.value === "" || it.value == null) ? null : Number(it.value);
+      var rec2 = r.status === "ok" ? pur : Number(r.newValue);
+      return { code: it.code || "", newCode: r.newCode || "", catId: it.catId, name: chkDisplayName(it), meta: chkMeta(it),
+        counted: chkQtyText(it), checked: (rec2 == null ? "—" : rec2 + " " + unitLabel(it)),
+        diff: (pur != null && rec2 != null) ? (rec2 - pur) : null,
+        result: r.status, remark: r.status === "wrong" ? (r.remark || "") : "", photos: r.status === "wrong" ? (r.photos || []).slice() : [] };
+    }) };
+  if(!state.checkRecords) state.checkRecords = [];
+  state.checkRecords.unshift(rec);
+  save();
+  /* 3) build the two spreadsheets */
+  var headLines = [
+    (state.lang === "en" ? "Check / Stock-In Date: " : "查货 / 入库日期：") + dateStr,
+    (state.lang === "en" ? "Checker: " : "查货人：") + checker,
+    t("purchaseInfo") + ": " + (p.fileName || "") + (p.shipMethod ? " · " + t("shipMethod") + ": " + shipMethodLabel(p.shipMethod) : "") + (p.shipDate ? " · " + t("shipDate") + ": " + p.shipDate : "") + (p.eta ? " · " + t("etaDate") + ": " + p.eta : "")
+  ];
+  var nameOf = function(it){ return subNameBoth(it) ? (subNameBoth(it) + (it.name ? " " + it.name : "")) : (it.name || ""); };
+  var specOf = function(it){ var cat = getCat(it.catId); return cat && cat.kind === "fabric" ? "" : (it.size || ""); };
+  var inboundRows = [], diffRows = [];
+  checkSession.items.forEach(function(r){
+    var it = r.src;
+    var pur = (it.value === "" || it.value == null) ? "" : Number(it.value);
+    var finalQ = inboundQtyOf(r);
+    var photos = (r.photos && r.photos.length) ? r.photos : (it.photos || []);
+    if(r.status === "ok"){
+      inboundRows.push({ vals: [r.newCode || "", it.code || "", nameOf(it), it.color || "", specOf(it), finalQ === "" || finalQ == null ? "" : Number(finalQ), unitLabel(it), it.remark || "", ""], photos: photos });
+    } else {
+      var recv = Number(r.newValue);
+      diffRows.push({ vals: [r.newCode || "", it.code || "", nameOf(it), it.color || "", specOf(it), pur, recv, (pur === "" ? "" : recv - pur), unitLabel(it), r.remark || "", ""], photos: photos });
+    }
+  });
+  var inboundBlob, diffBlob;
+  try{
+    inboundBlob = buildSimpleSheetBlob({
+      sheetName: state.lang === "en" ? "Inbound" : "入库表",
+      title: "ZPTB " + t("inboundSheetName") + "  ZPTB Inbound Sheet",
+      headLines: headLines,
+      headers: ["编码 Code", t("purCode") + " Purchase Code", "品名 Name", "颜色 Colour", "码数/规格 Size / Spec", t("inboundQty") + " Inbound Qty", "单位 Unit", "备注 Remark", "照片 Photo"],
+      rows: inboundRows,
+      emptyNote: inboundRows.length ? "" : (state.lang === "en" ? "No correct-quantity goods." : "没有数量正确的货物。"),
+      dataMeta: { app: "ZPTB-Inbound", version: 1, date: dateStr, checker: checker }
+    });
+    diffBlob = buildSimpleSheetBlob({
+      sheetName: state.lang === "en" ? "Differences" : "差异表",
+      title: "ZPTB " + t("diffSheetName") + "  ZPTB Difference Sheet",
+      headLines: headLines,
+      headers: ["编码 Code", t("purCode") + " Purchase Code", "品名 Name", "颜色 Colour", "码数/规格 Size / Spec", t("purchaseQty") + " Purchase Qty", t("receivedQty") + " Received Qty", t("diffCol") + " Difference", "单位 Unit", "备注 Remark", "照片 Photo"],
+      rows: diffRows,
+      emptyNote: diffRows.length ? "" : t("noDiffNote"),
+      dataMeta: { app: "ZPTB-PurchaseDiff", version: 1, date: dateStr, checker: checker }
+    });
+  }catch(e){ toast("Excel error: " + (e && e.message ? e.message : e)); render(); return; }
+  var inName = (state.lang === "en" ? "ZPTB_Inbound_" : "ZPTB入库表_") + dateStr + ".xlsx";
+  var diffName = (state.lang === "en" ? "ZPTB_Differences_" : "ZPTB差异表_") + dateStr + ".xlsx";
+  var inUrl = URL.createObjectURL(inboundBlob);
+  var diffUrl = URL.createObjectURL(diffBlob);
+  try{
+    var tmp = document.createElement("a");
+    tmp.href = inUrl; tmp.download = inName;
+    document.body.appendChild(tmp); tmp.click(); tmp.remove();
+  }catch(e){}
+  setTimeout(function(){ URL.revokeObjectURL(inUrl); URL.revokeObjectURL(diffUrl); }, 300000);
+  function shareFileFor(blob, name){
+    try{
+      if(navigator.canShare && window.File){
+        var f = new File([blob], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        if(navigator.canShare({ files: [f] })) return f;
+      }
+    }catch(e){}
+    return null;
+  }
+  var inShare = shareFileFor(inboundBlob, inName), diffShare = shareFileFor(diffBlob, diffName);
+  openModal('<h3>' + esc(t("inboundDoneT")) + '</h3><p class="desc">' + esc(t("inboundDoneD")) + '</p>'
+    + '<p class="desc">' + esc(t("dlNote")) + '</p>'
+    + '<a class="btn gold" href="' + inUrl + '" download="' + esc(inName) + '" style="width:100%;min-height:3rem;font-size:16px;text-decoration:none;">' + esc(t("dlInbound")) + '</a>'
+    + (inShare ? '<button type="button" class="btn" id="mShareIn" style="width:100%;margin-top:9px;">' + esc(t("shareBtn")) + ' · ' + esc(t("inboundSheetName")) + '</button>' : '')
+    + '<a class="btn gold" href="' + diffUrl + '" download="' + esc(diffName) + '" style="width:100%;min-height:3rem;font-size:16px;text-decoration:none;margin-top:12px;">' + esc(t("dlDiff")) + '</a>'
+    + (diffShare ? '<button type="button" class="btn" id="mShareDiff" style="width:100%;margin-top:9px;">' + esc(t("shareBtn")) + ' · ' + esc(t("diffSheetName")) + '</button>' : '')
+    + '<div class="row-btns"><button type="button" class="btn" id="mKeep">' + esc(t("keepChecking")) + '</button>'
+    + '<button type="button" class="btn primary" id="mHome">' + esc(t("backHome")) + '</button></div>');
+  if(inShare) document.getElementById("mShareIn").addEventListener("click", function(){ navigator.share({ files: [inShare] }).catch(function(){}); });
+  if(diffShare) document.getElementById("mShareDiff").addEventListener("click", function(){ navigator.share({ files: [diffShare] }).catch(function(){}); });
+  document.getElementById("mKeep").addEventListener("click", closeModal);
+  document.getElementById("mHome").addEventListener("click", function(){ closeModal(); ui.view = "home"; render(); window.scrollTo(0, 0); });
+  render();
+  toast(t("inboundDoneT"));
+}
 /* ---- import a sheet straight into a check ---- */
 function importFilesForCheck(files){
   ensureExcelJS(function(ok){
@@ -2024,16 +2455,20 @@ function importFilesForCheck(files){
 function viewCheckRecord(idx){
   var recs = state.checkRecords || [];
   var rec = recs[idx]; if(!rec) return;
+  var domestic = rec.kind === "domestic";
   var body = rec.rows.map(function(rw){
-    var photos = (rw.photos || []).map(function(p){ return '<img src="' + p + '" alt="" />'; }).join("");
-    var line = esc(t("countedLbl")) + ': ' + esc(rw.counted) + ' · ' + esc(t("checkedLbl")) + ': ' + esc(rw.checked)
+    var photos = (rw.photos || []).map(function(p){ return '<img src="' + photoSrc(p) + '" alt="" />'; }).join("");
+    var line = esc(domestic ? t("purchaseQty") : t("countedLbl")) + ': ' + esc(rw.counted) + ' · ' + esc(domestic ? t("receivedQty") : t("checkedLbl")) + ': ' + esc(rw.checked)
       + ' · ' + (rw.result === "ok" ? esc(t("resultOkTxt")) + ' ✓' : esc(t("resultWrongTxt")) + ' ✗');
+    if(domestic && rw.diff != null && rw.result === "wrong") line += ' · ' + esc(t("diffCol")) + ': ' + (rw.diff > 0 ? '+' : '') + rw.diff;
+    if(domestic && rw.newCode) line += '\n' + esc(t("codeIs")) + esc(rw.newCode);
     if(rw.remark) line += '\n' + esc(t("chkRemark")) + ': ' + esc(rw.remark);
     return '<div class="view-item"><div class="vt">' + esc(rw.name) + '</div><div class="vm">' + esc(rw.meta) + '\n' + line + '</div>' + photos + '</div>';
   }).join("");
-  openModal('<h3>' + esc(t("checkRecViewT")) + '</h3><p class="desc">' + esc(rec.date || "") + ' · ' + esc(t("checkerLbl")) + ': ' + esc(rec.checker || "")
+  openModal('<h3>' + esc(domestic ? t("inboundRec") : t("checkRecViewT")) + '</h3><p class="desc">' + esc(rec.date || "") + ' · ' + esc(t("checkerLbl")) + ': ' + esc(rec.checker || "")
     + ' · ' + esc(t("okRows")) + ' ' + rec.okCount + ' · ' + esc(t("wrongRows")) + ' ' + rec.wrongCount
-    + (rec.sourceDate ? '<br/>' + esc(t("origInfo")) + ': ' + esc(rec.sourceDate) + (rec.sourceManager ? ' · ' + esc(rec.sourceManager) : '') : '') + '</p>'
+    + (domestic ? (rec.shipMethod ? '<br/>' + esc(t("shipMethod")) + ': ' + esc(shipMethodLabel(rec.shipMethod)) : '') + (rec.shipDate ? ' · ' + esc(t("shipDate")) + ': ' + esc(rec.shipDate) : '') + (rec.eta ? ' · ' + esc(t("etaDate")) + ': ' + esc(rec.eta) : '') + (rec.fileName ? '<br/>' + esc(rec.fileName) : '')
+      : (rec.sourceDate ? '<br/>' + esc(t("origInfo")) + ': ' + esc(rec.sourceDate) + (rec.sourceManager ? ' · ' + esc(rec.sourceManager) : '') : '')) + '</p>'
     + body + '<div class="row-btns"><button type="button" class="btn" id="mBack">' + esc(t("close")) + '</button></div>');
   document.getElementById("mBack").addEventListener("click", openSettings);
 }
@@ -2064,10 +2499,16 @@ document.getElementById("albumInput").addEventListener("change", function(e){ if
 document.getElementById("importInput").addEventListener("change", function(e){ if(e.target.files.length) importFiles(e.target.files); });
 /* ---- home / stock-check navigation ---- */
 document.getElementById("homeInvBtn").addEventListener("click", function(){ ui.view = "inventory"; render(); window.scrollTo(0, 0); });
-document.getElementById("homeCheckBtn").addEventListener("click", function(){ ui.view = "checkSource"; render(); window.scrollTo(0, 0); });
+document.getElementById("homeCheckBtn").addEventListener("click", function(){ ui.view = "checkType"; render(); window.scrollTo(0, 0); });
 document.getElementById("backHomeBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
-document.getElementById("srcBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
-document.getElementById("checkBackBtn").addEventListener("click", function(){ ui.view = "checkSource"; render(); window.scrollTo(0, 0); });
+document.getElementById("typeBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
+document.getElementById("typeWarehouseBtn").addEventListener("click", function(){ ui.view = "checkSource"; render(); window.scrollTo(0, 0); });
+document.getElementById("typeDomesticBtn").addEventListener("click", function(){ ui.view = "domestic"; render(); window.scrollTo(0, 0); });
+document.getElementById("domBackBtn").addEventListener("click", function(){ ui.view = "checkType"; render(); window.scrollTo(0, 0); });
+document.getElementById("purchaseImportBtn").addEventListener("click", function(){ var inp = document.getElementById("purchaseImportInput"); inp.value = ""; inp.click(); });
+document.getElementById("purchaseImportInput").addEventListener("change", function(e){ if(e.target.files.length) importPurchaseFile(e.target.files[0]); });
+document.getElementById("srcBackBtn").addEventListener("click", function(){ ui.view = "checkType"; render(); window.scrollTo(0, 0); });
+document.getElementById("checkBackBtn").addEventListener("click", function(){ ui.view = (checkSession && checkSession.mode === "domestic") ? "checkType" : "checkSource"; render(); window.scrollTo(0, 0); });
 document.getElementById("checkImportBtn").addEventListener("click", function(){ var inp = document.getElementById("checkImportInput"); inp.value = ""; inp.click(); });
 document.getElementById("checkImportInput").addEventListener("change", function(e){ if(e.target.files.length) importFilesForCheck(e.target.files); });
 document.getElementById("finishCheckBtn").addEventListener("click", finishCheck);
