@@ -250,6 +250,13 @@
       .lookup-row .lk-qty{ font-size:17px; font-weight:800; color:var(--navy); white-space:nowrap; }
       @media (prefers-color-scheme: dark){ .lookup-row .lk-qty{ color:#8fc3ee; } }
       .lookup-row .lk-meta{ color:var(--ink2); font-size:13px; margin-top:3px; word-break:break-word; }
+      .lookup-row.low{ background:var(--red-bg); border-color:var(--red-line); }
+      .lookup-row.low .lk-name{ color:var(--red); }
+      .lookup-row.low .lk-qty{ color:var(--red); }
+      .lookup-row.low .lk-meta{ color:var(--red); }
+      .lk-low-badge{ font-size:11.5px; font-weight:700; background:var(--red); color:#fff; border-radius:999px; padding:2px 9px; white-space:nowrap; flex:none; align-self:center; }
+      .lk-low-toggle{ display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:600; color:var(--red); cursor:pointer; flex:none; min-height:2.25rem; }
+      .lk-low-toggle input{ width:18px; height:18px; min-height:18px; accent-color:var(--red); margin:0; flex:none; cursor:pointer; }
       .lk-filters{ margin-bottom:14px; }
       .lk-cats{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:11px; }
       .lk-subs{ display:flex; flex-wrap:wrap; gap:10px; }
@@ -419,6 +426,7 @@
           <div class="lk-subs" id="lookupSubFilters"></div>
           <div class="lk-bar">
             <span class="lk-count" id="lookupCount"></span>
+            <label class="lk-low-toggle"><input type="checkbox" id="lkLowOnly" /><span id="lkLowOnlyLbl"></span></label>
             <button type="button" class="btn small" id="lookupClearBtn"></button>
           </div>
         </div>
@@ -637,6 +645,7 @@ var I = {
     lookupEmpty: "没有查到符合的货物。", lookupQty: "最新数量", catLbl: "分类",
     lkCatAll: "全部", lkSub: "小分类", lkColor: "颜色", lkSize: "尺码", lkComp: "成分", lkOptAll: "全部",
     lkClear: "清除筛选", lkCountA: "共 ", lkCountB: " 条",
+    lkLowOnly: "只看库存不足 / Low stock only", lkLowBadge: "库存不足 / Low stock", lkLowA: "库存不足 ", lkLowB: " 条",
     poListT: "服务器上的采购单", poListD: "国内采购上传到服务器的采购单会显示在这里，点一张就能开始查货，不用再手动导入 Excel（下面的导入按钮保留作备用）。",
     poNone: "服务器上暂时没有可查货的采购单。等采购在采购网站点了「一键上传服务器」后，回到本页刷新即可。",
     poRefresh: "刷新采购单", poStart: "开始查货", poItemsN: "项货物", poLoading: "正在从服务器读取采购单…",
@@ -753,6 +762,7 @@ var I = {
     lookupEmpty: "No matching goods found.", lookupQty: "Latest Qty", catLbl: "Category",
     lkCatAll: "All", lkSub: "Type", lkColor: "Colour", lkSize: "Size", lkComp: "Composition", lkOptAll: "All",
     lkClear: "Clear Filters", lkCountA: "", lkCountB: " item(s)",
+    lkLowOnly: "只看库存不足 / Low stock only", lkLowBadge: "库存不足 / Low stock", lkLowA: "Low stock: ", lkLowB: "",
     poListT: "Purchase Orders on the Server", poListD: "Purchase orders uploaded from the China purchasing site appear here — tap one to start checking, no Excel import needed (the import button below stays as a backup).",
     poNone: "No purchase orders on the server yet. Once purchasing taps “Upload to Server” on the purchasing site, come back here and refresh.",
     poRefresh: "Refresh Purchase Orders", poStart: "Start Check", poItemsN: "items", poLoading: "Loading purchase orders from the server…",
@@ -2997,7 +3007,30 @@ function lookupRows(){
   return out;
 }
 /* ---------- lookup filters (category / type / colour / size / composition) ---------- */
-var lkFilter = { cat: "all", sub: "", color: "", size: "", comp: "" };
+var lkFilter = { cat: "all", sub: "", color: "", size: "", comp: "", lowOnly: false };
+/* ---------- low stock (latest qty per code <= threshold) ---------- */
+var lowStockThreshold = 10;
+function fetchLowStockThreshold(){
+  apiJson("/api/settings").then(function(j){
+    var v = null;
+    if(j){
+      if(j.low_stock_threshold != null) v = j.low_stock_threshold;
+      else if(j.settings && j.settings.low_stock_threshold != null) v = j.settings.low_stock_threshold;
+      else if(j.data && j.data.low_stock_threshold != null) v = j.data.low_stock_threshold;
+    }
+    var n = parseFloat(v);
+    if(isFinite(n) && n >= 0){ lowStockThreshold = n; if(ui.view === "lookup") renderLookup(); }
+  }).catch(function(){ /* no settings endpoint: keep the default of 10 */ });
+}
+function lkQtyNum(r){
+  if(r.qty === "—" || r.qty === "" || r.qty == null) return null;
+  var n = parseFloat(r.qty);
+  return isFinite(n) ? n : null;
+}
+function lkIsLow(r){
+  var n = lkQtyNum(r);
+  return n !== null && n <= lowStockThreshold;
+}
 function lkSelectHtml(id, label, options, current){
   var h = '<div class="lk-field"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '">';
   h += '<option value="">' + esc(t("lkOptAll")) + '</option>';
@@ -3016,6 +3049,10 @@ function renderLookupFilters(){
     b.classList.toggle("on", lkFilter.cat === k);
   });
   document.getElementById("lookupClearBtn").textContent = t("lkClear");
+  var lowLbl = document.getElementById("lkLowOnlyLbl");
+  if(lowLbl) lowLbl.textContent = t("lkLowOnly");
+  var lowCb = document.getElementById("lkLowOnly");
+  if(lowCb && lowCb.checked !== !!lkFilter.lowOnly) lowCb.checked = !!lkFilter.lowOnly;
   var L = state.lang === "en";
   var colorOpts = COLORS.map(function(c){ return { value: c[0], label: L ? c[1] : c[0] }; });
   var html = "";
@@ -3056,8 +3093,17 @@ function renderLookup(){
     if(!q) return true;
     return [r.name, r.code, r.color, r.size, r.catName].join(" ").toLowerCase().indexOf(q) >= 0;
   });
+  var lowCount = rows.filter(lkIsLow).length;
+  if(lkFilter.lowOnly) rows = rows.filter(lkIsLow);
+  rows.sort(function(a, b){
+    var la = lkIsLow(a), lb = lkIsLow(b);
+    if(la && lb) return lkQtyNum(a) - lkQtyNum(b);
+    if(la) return -1;
+    if(lb) return 1;
+    return 0;
+  });
   var cnt = document.getElementById("lookupCount");
-  if(cnt) cnt.textContent = t("lkCountA") + rows.length + t("lkCountB");
+  if(cnt) cnt.textContent = t("lkCountA") + rows.length + t("lkCountB") + (lowCount ? " · " + t("lkLowA") + lowCount + t("lkLowB") : "");
   if(!rows.length){ wrap.innerHTML = '<div class="empty"><p>' + esc(t("lookupEmpty")) + '</p></div>'; return; }
   wrap.innerHTML = rows.map(function(r){
     var meta = [];
@@ -3067,7 +3113,9 @@ function renderLookup(){
     if(r.size) meta.push(esc(r.size));
     meta.push(esc(r.own));
     if(r.date) meta.push(esc(r.date));
-    return '<div class="lookup-row"><div class="lk-top"><span class="lk-name">' + esc(r.name) + '</span>'
+    var low = lkIsLow(r);
+    return '<div class="lookup-row' + (low ? " low" : "") + '"><div class="lk-top"><span class="lk-name">' + esc(r.name) + '</span>'
+      + (low ? '<span class="lk-low-badge">' + esc(t("lkLowBadge")) + '</span>' : '')
       + '<span class="lk-qty">' + esc(r.qty) + (r.qty !== "—" ? ' <small style="font-size:12.5px;font-weight:600;">' + esc(r.unit) + '</small>' : '') + '</span></div>'
       + '<div class="lk-meta">' + meta.join(" · ") + '</div></div>';
   }).join("");
@@ -3187,6 +3235,7 @@ document.getElementById("homeLookupBtn").addEventListener("click", function(){
   if(!hasPerm("warehouse", "view")) return;
   ui.view = "lookup"; render(); window.scrollTo(0, 0);
   refreshLookupFromServer();
+  fetchLowStockThreshold();
 });
 document.getElementById("lookupBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
 document.getElementById("lookupInput").addEventListener("input", function(){ renderLookup(); });
@@ -3200,7 +3249,13 @@ document.querySelectorAll(".lk-cat").forEach(function(b){
   });
 });
 document.getElementById("lookupClearBtn").addEventListener("click", function(){
-  lkFilter = { cat: "all", sub: "", color: "", size: "", comp: "" };
+  lkFilter = { cat: "all", sub: "", color: "", size: "", comp: "", lowOnly: false };
+  var cb = document.getElementById("lkLowOnly");
+  if(cb) cb.checked = false;
+  renderLookup();
+});
+document.getElementById("lkLowOnly").addEventListener("change", function(){
+  lkFilter.lowOnly = this.checked;
   renderLookup();
 });
 /* ---------- init: first-login wipe, /me, then start ---------- */
