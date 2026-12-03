@@ -55,6 +55,11 @@
         background:transparent; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:background .15s; }
       .icon-btn:hover{ background:rgba(255,255,255,.12); }
       .icon-btn svg{ width:21px; height:21px; }
+      .hub-btn{ flex:none; display:inline-flex; align-items:center; gap:6px; border:1px solid rgba(255,255,255,.45); border-radius:999px;
+        color:#fff; text-decoration:none; font-size:13.5px; font-weight:600; padding:0 13px; min-height:2.25rem; transition:background .15s; white-space:nowrap; }
+      .hub-btn:hover{ background:rgba(255,255,255,.12); }
+      .hub-btn svg{ width:16px; height:16px; flex:none; }
+      @media (max-width:560px){ .hub-btn{ padding:0 10px; font-size:12.5px; } .hub-btn svg{ display:none; } }
       /* ---------- warning ---------- */
       .warn{ background:var(--warn-bg); color:var(--warn-ink); border-bottom:1px solid var(--warn-line); }
       .warn-in{ max-width:1060px; margin:0 auto; padding:9px 16px; display:flex; gap:9px; align-items:flex-start; font-size:13px; line-height:1.55; }
@@ -245,6 +250,10 @@
           <button id="langZh" type="button">中文</button>
           <button id="langEn" type="button">EN</button>
         </div>
+        <a class="hub-btn" id="hubBtn" href="https://zptb-hub.1316668677.workers.dev/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+          <span id="hubBtnText"></span>
+        </a>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
         </button>
@@ -320,6 +329,9 @@
         </div>
         <p class="view-desc" id="domDesc"></p>
         <button type="button" class="btn primary" id="purchaseImportBtn" style="width:100%;min-height:3rem;font-size:16px;"></button>
+        <h3 class="chk-group-title" id="domRecTitle" style="margin-top:30px;"></h3>
+        <p class="view-desc" id="domRecDesc"></p>
+        <div id="domRecList"></div>
       </div>
 
       <div id="checkView" class="hidden">
@@ -488,12 +500,15 @@ var I = {
     purchaseImportFail: "这个表格没能识别，请选国内采购网站导出的采购单表格。",
     inboundConfirmT: "确认入库", inboundConfirmD: "下面是将要入库的货物和数量：数量对的按采购数量入库，数量不对的按赞比亚实收数量入库，编码由系统自动生成。确认无误后点「确认入库」。",
     inboundConfirmBtn: "确认入库", inboundQty: "入库数量",
-    inboundDoneT: "入库完成", inboundDoneD: "货物已加入仓库库存，编码由系统自动生成；这次入库也已存入查货记录（在设置里查看）。下面两个表格都可以下载或分享保存。",
+    inboundDoneT: "入库完成", inboundDoneD: "货物已加入仓库库存，编码由系统自动生成；这次入库已存入记录，在本页下面的「入库记录」和设置里的「查货记录」都能点开看每一行对错。下面两个表格都可以下载或分享保存。",
     dlInbound: "下载入库表（数量正确）", dlDiff: "下载差异表（数量对不上）",
     inboundSheetName: "入库表 Inbound", diffSheetName: "差异表 Differences",
     diffCol: "差异", noDiffNote: "没有数量对不上的货物。",
     inboundRec: "国内入库", purCode: "采购单编码",
-    domesticCheckT: "查货 · 国内货物"
+    domesticCheckT: "查货 · 国内货物",
+    backToHub: "返回工作台",
+    domRecT: "入库记录", domRecD: "每次一键入库都会保存在这里：查货人、日期、运输方式、发货和预计到达时间，以及每一行的品名、编码、采购数量、实收数量、对错和备注，点开就能看（和仓库查货的查货记录一样）。",
+    noDomRec: "暂无入库记录。导入采购单、查货并一键入库后，记录会显示在这里。"
   },
   en: {
     title: "ZPTB Warehouse Inventory System",
@@ -591,12 +606,15 @@ var I = {
     purchaseImportFail: "This spreadsheet could not be recognised — please choose a purchase order exported from the China purchasing site.",
     inboundConfirmT: "Confirm Stock-In", inboundConfirmD: "The goods and quantities below will be stocked in: correct rows at the purchase quantity, wrong rows at the quantity actually received in Zambia. New warehouse codes are generated automatically. Tap Confirm Stock-In when it looks right.",
     inboundConfirmBtn: "Confirm Stock-In", inboundQty: "Inbound Qty",
-    inboundDoneT: "Stock-In Complete", inboundDoneD: "The goods have been added to the warehouse stock with new system codes, and this stock-in has been saved to Check Records (see Settings). Both spreadsheets below can be downloaded or shared.",
+    inboundDoneT: "Stock-In Complete", inboundDoneD: "The goods have been added to the warehouse stock with new system codes. This stock-in has been saved — open it any time under Stock-In Records on this page or Check Records in Settings to see each row's result. Both spreadsheets below can be downloaded or shared.",
     dlInbound: "Download Inbound Sheet (Correct)", dlDiff: "Download Difference Sheet (Mismatched)",
     inboundSheetName: "Inbound", diffSheetName: "Differences",
     diffCol: "Difference", noDiffNote: "No quantity mismatches.",
     inboundRec: "China Stock-In", purCode: "Purchase Code",
-    domesticCheckT: "Stock Check · China Goods"
+    domesticCheckT: "Stock Check · China Goods",
+    backToHub: "Back to Workbench",
+    domRecT: "Stock-In Records", domRecD: "Every one-tap stock-in is saved here: checker, date, shipping method, ship date, expected arrival, and each row's name, code, purchase quantity, received quantity, result and remark. Tap one to view — just like the warehouse check records.",
+    noDomRec: "No stock-in records yet. Import a purchase order, check it and stock in with one tap — the record will appear here."
   }
 };
 function t(k){ return I[state.lang][k] || I.zh[k] || k; }
@@ -827,6 +845,9 @@ function render(){
   document.getElementById("domTitle").textContent = t("domT");
   document.getElementById("domDesc").textContent = t("domD");
   document.getElementById("purchaseImportBtn").textContent = t("importPurchase");
+  document.getElementById("hubBtnText").textContent = t("backToHub");
+  document.getElementById("domRecTitle").textContent = t("domRecT");
+  document.getElementById("domRecDesc").textContent = t("domRecD");
   var isDomestic = !!(typeof checkSession !== "undefined" && checkSession && checkSession.mode === "domestic");
   document.getElementById("checkBackBtn").textContent = isDomestic ? t("backToType") : t("backToSource");
   document.getElementById("checkTitleEl").textContent = isDomestic ? t("domesticCheckT") : t("checkT");
@@ -839,6 +860,7 @@ function render(){
   document.getElementById("checkView").classList.toggle("hidden", ui.view !== "check");
   document.getElementById("invFab").classList.toggle("hidden", ui.view !== "inventory");
   document.getElementById("checkFab").classList.toggle("hidden", ui.view !== "check");
+  if(ui.view === "domestic" && typeof renderDomRecords === "function") renderDomRecords();
   if(ui.view === "checkSource" && typeof renderCheckSource === "function") renderCheckSource();
   if(ui.view === "check" && typeof renderCheck === "function") renderCheck();
   /* category chips */
@@ -2451,8 +2473,43 @@ function importFilesForCheck(files){
     });
   });
 }
+/* ---- stock-in records on the domestic page ---- */
+function renderDomRecords(){
+  var wrap = document.getElementById("domRecList");
+  if(!wrap) return;
+  var dom = [];
+  (state.checkRecords || []).forEach(function(rec, i){ if(rec.kind === "domestic") dom.push({ rec: rec, idx: i }); });
+  if(!dom.length){
+    wrap.innerHTML = '<div class="empty"><p>' + esc(t("noDomRec")) + '</p></div>';
+    return;
+  }
+  wrap.innerHTML = dom.map(function(x){
+    var rec = x.rec;
+    return '<div class="hist-item"><div class="t">' + esc(rec.date || "") + ' · ' + esc(rec.checker || "") + ' · ' + esc(t("inboundRec")) + '</div>'
+      + '<div class="m">' + esc(t("totalRows")) + ' ' + (rec.okCount + rec.wrongCount) + ' ' + esc(t("entries")) + ' · ' + esc(t("okRows")) + ' ' + rec.okCount + ' · ' + esc(t("wrongRows")) + ' ' + rec.wrongCount
+      + (rec.shipMethod ? ' · ' + esc(t("shipMethod")) + ': ' + esc(shipMethodLabel(rec.shipMethod)) : '')
+      + (rec.shipDate ? ' · ' + esc(t("shipDate")) + ': ' + esc(rec.shipDate) : '')
+      + (rec.eta ? ' · ' + esc(t("etaDate")) + ': ' + esc(rec.eta) : '')
+      + (rec.fileName ? ' · ' + esc(rec.fileName) : '') + '</div>'
+      + '<div class="row-btns"><button type="button" class="btn small" data-domview="' + x.idx + '">' + esc(t("view")) + '</button>'
+      + '<button type="button" class="btn small danger" data-domdel="' + x.idx + '">' + esc(t("delEntry")) + '</button></div></div>';
+  }).join("");
+  wrap.querySelectorAll("[data-domview]").forEach(function(b){
+    b.addEventListener("click", function(){ viewCheckRecord(parseInt(b.getAttribute("data-domview"), 10), "page"); });
+  });
+  wrap.querySelectorAll("[data-domdel]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var idx = parseInt(b.getAttribute("data-domdel"), 10);
+      openModal('<h3>' + esc(t("delCheckRecT")) + '</h3><p class="desc">' + esc(t("delCheckRecD")) + '</p>'
+        + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+        + '<button type="button" class="btn danger" id="mOk">' + esc(t("okDelete")) + '</button></div>');
+      document.getElementById("mCancel").addEventListener("click", closeModal);
+      document.getElementById("mOk").addEventListener("click", function(){ state.checkRecords.splice(idx, 1); save(); closeModal(); render(); });
+    });
+  });
+}
 /* ---- check records in Settings ---- */
-function viewCheckRecord(idx){
+function viewCheckRecord(idx, backTo){
   var recs = state.checkRecords || [];
   var rec = recs[idx]; if(!rec) return;
   var domestic = rec.kind === "domestic";
@@ -2470,7 +2527,7 @@ function viewCheckRecord(idx){
     + (domestic ? (rec.shipMethod ? '<br/>' + esc(t("shipMethod")) + ': ' + esc(shipMethodLabel(rec.shipMethod)) : '') + (rec.shipDate ? ' · ' + esc(t("shipDate")) + ': ' + esc(rec.shipDate) : '') + (rec.eta ? ' · ' + esc(t("etaDate")) + ': ' + esc(rec.eta) : '') + (rec.fileName ? '<br/>' + esc(rec.fileName) : '')
       : (rec.sourceDate ? '<br/>' + esc(t("origInfo")) + ': ' + esc(rec.sourceDate) + (rec.sourceManager ? ' · ' + esc(rec.sourceManager) : '') : '')) + '</p>'
     + body + '<div class="row-btns"><button type="button" class="btn" id="mBack">' + esc(t("close")) + '</button></div>');
-  document.getElementById("mBack").addEventListener("click", openSettings);
+  document.getElementById("mBack").addEventListener("click", function(){ if(backTo === "page") closeModal(); else openSettings(); });
 }
 /* ============================== init ============================== */
 function buildDatalists(){
