@@ -250,6 +250,14 @@
       .lookup-row .lk-qty{ font-size:17px; font-weight:800; color:var(--navy); white-space:nowrap; }
       @media (prefers-color-scheme: dark){ .lookup-row .lk-qty{ color:#8fc3ee; } }
       .lookup-row .lk-meta{ color:var(--ink2); font-size:13px; margin-top:3px; word-break:break-word; }
+      .lk-filters{ margin-bottom:14px; }
+      .lk-cats{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:11px; }
+      .lk-subs{ display:flex; flex-wrap:wrap; gap:10px; }
+      .lk-subs .lk-field{ flex:1 1 140px; min-width:128px; }
+      .lk-subs .lk-field label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink2); margin-bottom:4px; }
+      .lk-bar{ display:flex; align-items:center; gap:10px; margin-top:12px; }
+      .lk-count{ flex:1; min-width:0; color:var(--ink2); font-size:13.5px; font-weight:600; }
+      .lk-bar .btn{ flex:none; }
       @media (prefers-reduced-motion: reduce){
         .btn, .cat-chip, input, select, textarea, .lang-switch button, .measure-seg-row .seg button, .home-card{ transition:none; }
         #toast{ transition:none; }
@@ -399,6 +407,19 @@
           <div class="search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
             <input id="lookupInput" type="search" />
+          </div>
+        </div>
+        <div class="lk-filters">
+          <div class="lk-cats" id="lookupCats">
+            <button type="button" class="cat-chip lk-cat on" data-lkcat="all"></button>
+            <button type="button" class="cat-chip lk-cat" data-lkcat="garment"></button>
+            <button type="button" class="cat-chip lk-cat" data-lkcat="accessory"></button>
+            <button type="button" class="cat-chip lk-cat" data-lkcat="fabric"></button>
+          </div>
+          <div class="lk-subs" id="lookupSubFilters"></div>
+          <div class="lk-bar">
+            <span class="lk-count" id="lookupCount"></span>
+            <button type="button" class="btn small" id="lookupClearBtn"></button>
           </div>
         </div>
         <div id="lookupList"></div>
@@ -614,6 +635,8 @@ var I = {
     homeLookup: "仓库货物查询", homeLookupDesc: "按品名、编码、颜色、码数查仓库里还有什么货，显示每种货的最新数量；国内和赞比亚都能查。",
     lookupT: "仓库货物查询", lookupPh: "输入品名、编码、颜色或码数…", lookupD: "显示每种货最新一次盘点的数量。打开本页时会自动从服务器拉取最新数据（只拉取，不上传）。",
     lookupEmpty: "没有查到符合的货物。", lookupQty: "最新数量", catLbl: "分类",
+    lkCatAll: "全部", lkSub: "小分类", lkColor: "颜色", lkSize: "尺码", lkComp: "成分", lkOptAll: "全部",
+    lkClear: "清除筛选", lkCountA: "共 ", lkCountB: " 条",
     poListT: "服务器上的采购单", poListD: "国内采购上传到服务器的采购单会显示在这里，点一张就能开始查货，不用再手动导入 Excel（下面的导入按钮保留作备用）。",
     poNone: "服务器上暂时没有可查货的采购单。等采购在采购网站点了「一键上传服务器」后，回到本页刷新即可。",
     poRefresh: "刷新采购单", poStart: "开始查货", poItemsN: "项货物", poLoading: "正在从服务器读取采购单…",
@@ -728,6 +751,8 @@ var I = {
     homeLookup: "Warehouse Goods Lookup", homeLookupDesc: "Search the warehouse by name, code, colour or size and see the latest quantity of every item — from China or Zambia.",
     lookupT: "Warehouse Goods Lookup", lookupPh: "Type a name, code, colour or size…", lookupD: "Shows the quantity from the latest count of each item. Opening this page pulls the newest data from the server (download only, nothing is uploaded).",
     lookupEmpty: "No matching goods found.", lookupQty: "Latest Qty", catLbl: "Category",
+    lkCatAll: "All", lkSub: "Type", lkColor: "Colour", lkSize: "Size", lkComp: "Composition", lkOptAll: "All",
+    lkClear: "Clear Filters", lkCountA: "", lkCountB: " item(s)",
     poListT: "Purchase Orders on the Server", poListD: "Purchase orders uploaded from the China purchasing site appear here — tap one to start checking, no Excel import needed (the import button below stays as a backup).",
     poNone: "No purchase orders on the server yet. Once purchasing taps “Upload to Server” on the purchasing site, come back here and refresh.",
     poRefresh: "Refresh Purchase Orders", poStart: "Start Check", poItemsN: "items", poLoading: "Loading purchase orders from the server…",
@@ -2963,20 +2988,76 @@ function lookupRows(){
         code: item.code || "", name: nameParts.join(" · ") || t("itemWord"),
         catName: cat ? nm(cat) : "", color: item.color || "", size: (cat && cat.kind === "fabric") ? (item.composition || "") : sizeLabel(item.size || ""),
         qty: (item.value === "" || item.value == null) ? "—" : item.value, unit: unitLabel(item),
-        own: item.ownership === "customer" ? t("ownCustomer") : t("ownOwn"), date: sess.date || ""
+        own: item.ownership === "customer" ? t("ownCustomer") : t("ownOwn"), date: sess.date || "",
+        kind: cat ? (cat.kind || "") : "", subZh: sub ? (sub.zh || "") : "",
+        colorZh: item.color || "", sizeRaw: item.size || "", comp: item.composition || ""
       });
     });
   });
   return out;
 }
+/* ---------- lookup filters (category / type / colour / size / composition) ---------- */
+var lkFilter = { cat: "all", sub: "", color: "", size: "", comp: "" };
+function lkSelectHtml(id, label, options, current){
+  var h = '<div class="lk-field"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '">';
+  h += '<option value="">' + esc(t("lkOptAll")) + '</option>';
+  options.forEach(function(o){
+    h += '<option value="' + esc(o.value) + '"' + (o.value === current ? " selected" : "") + '>' + esc(o.label) + '</option>';
+  });
+  return h + '</select></div>';
+}
+function renderLookupFilters(){
+  var catsWrap = document.getElementById("lookupCats");
+  if(!catsWrap) return;
+  var catLabels = { all: t("lkCatAll"), garment: t("catGarment"), accessory: t("catAccessory"), fabric: t("catFabric") };
+  catsWrap.querySelectorAll(".lk-cat").forEach(function(b){
+    var k = b.getAttribute("data-lkcat");
+    b.textContent = catLabels[k] || k;
+    b.classList.toggle("on", lkFilter.cat === k);
+  });
+  document.getElementById("lookupClearBtn").textContent = t("lkClear");
+  var L = state.lang === "en";
+  var colorOpts = COLORS.map(function(c){ return { value: c[0], label: L ? c[1] : c[0] }; });
+  var html = "";
+  if(lkFilter.cat === "garment"){
+    html += lkSelectHtml("lkSubSel", t("lkSub"), garmentSubs().map(function(s){ return { value: s.zh, label: nm(s) }; }), lkFilter.sub);
+    html += lkSelectHtml("lkColorSel", t("lkColor"), colorOpts, lkFilter.color);
+    html += lkSelectHtml("lkSizeSel", t("lkSize"), SIZES.map(function(s){ return { value: s, label: sizeLabel(s) }; }), lkFilter.size);
+  } else if(lkFilter.cat === "accessory"){
+    html += lkSelectHtml("lkSubSel", t("lkSub"), accessorySubs().map(function(s){ return { value: s.zh, label: nm(s) }; }), lkFilter.sub);
+    html += lkSelectHtml("lkColorSel", t("lkColor"), colorOpts, lkFilter.color);
+  } else if(lkFilter.cat === "fabric"){
+    html += lkSelectHtml("lkColorSel", t("lkColor"), colorOpts, lkFilter.color);
+    var comps = [], seenC = {};
+    lookupRows().forEach(function(r){ if(r.kind === "fabric" && r.comp && !seenC[r.comp]){ seenC[r.comp] = 1; comps.push(r.comp); } });
+    if(comps.length) html += lkSelectHtml("lkCompSel", t("lkComp"), comps.map(function(c){ return { value: c, label: c }; }), lkFilter.comp);
+  } else {
+    html += lkSelectHtml("lkColorSel", t("lkColor"), colorOpts, lkFilter.color);
+  }
+  var box = document.getElementById("lookupSubFilters");
+  box.innerHTML = html;
+  function bind(id, key){
+    var el = document.getElementById(id);
+    if(el) el.addEventListener("change", function(){ lkFilter[key] = el.value; renderLookup(); });
+  }
+  bind("lkSubSel", "sub"); bind("lkColorSel", "color"); bind("lkSizeSel", "size"); bind("lkCompSel", "comp");
+}
 function renderLookup(){
   var wrap = document.getElementById("lookupList");
   if(!wrap) return;
+  renderLookupFilters();
   var q = (document.getElementById("lookupInput").value || "").trim().toLowerCase();
   var rows = lookupRows().filter(function(r){
+    if(lkFilter.cat !== "all" && r.kind !== lkFilter.cat) return false;
+    if(lkFilter.sub && r.subZh !== lkFilter.sub) return false;
+    if(lkFilter.color && r.colorZh !== lkFilter.color) return false;
+    if(lkFilter.size && r.sizeRaw !== lkFilter.size) return false;
+    if(lkFilter.comp && r.comp !== lkFilter.comp) return false;
     if(!q) return true;
     return [r.name, r.code, r.color, r.size, r.catName].join(" ").toLowerCase().indexOf(q) >= 0;
   });
+  var cnt = document.getElementById("lookupCount");
+  if(cnt) cnt.textContent = t("lkCountA") + rows.length + t("lkCountB");
   if(!rows.length){ wrap.innerHTML = '<div class="empty"><p>' + esc(t("lookupEmpty")) + '</p></div>'; return; }
   wrap.innerHTML = rows.map(function(r){
     var meta = [];
@@ -3109,6 +3190,19 @@ document.getElementById("homeLookupBtn").addEventListener("click", function(){
 });
 document.getElementById("lookupBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
 document.getElementById("lookupInput").addEventListener("input", function(){ renderLookup(); });
+document.querySelectorAll(".lk-cat").forEach(function(b){
+  b.addEventListener("click", function(){
+    var k = b.getAttribute("data-lkcat");
+    if(k === lkFilter.cat) return;
+    lkFilter.cat = k;
+    lkFilter.sub = ""; lkFilter.size = ""; lkFilter.comp = "";
+    renderLookup();
+  });
+});
+document.getElementById("lookupClearBtn").addEventListener("click", function(){
+  lkFilter = { cat: "all", sub: "", color: "", size: "", comp: "" };
+  renderLookup();
+});
 /* ---------- init: first-login wipe, /me, then start ---------- */
 window.__authReady.then(function(){
   if(!cloud.wiped){
