@@ -1,0 +1,1433 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ZPTB仓库盘点系统</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root{
+        color-scheme: light dark;
+        --bg:#f2f5f8; --surface:#ffffff; --surface2:#f7f9fc; --ink:#1b2c40; --ink2:#5c7189;
+        --line:#dde4ed; --line-soft:#e7edf3; --navy:#10304f; --blue:#1280cf; --blue-d:#0d6ab0;
+        --yellow:#f5b921; --red:#c93a2e; --red-bg:#fdf0ee; --red-line:#ecc6c1;
+        --green:#1d7a46; --green-bg:#e7f4ec;
+        --warn-bg:#fbf3da; --warn-ink:#71591a; --warn-line:#eadfae;
+        --chip:#e8eff6; --focus-ring:rgba(18,128,207,.16);
+        --shadow:0 1px 2px rgba(16,48,79,.05),0 8px 22px rgba(16,48,79,.05);
+        --radius:14px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0b131e; --surface:#16222f; --surface2:#1a2838; --ink:#e9eff6; --ink2:#9db1c6;
+          --line:#2b3f58; --line-soft:#243650; --chip:#1e3049;
+          --red-bg:#3a1c17; --red-line:#6e3a33; --green-bg:#153420;
+          --warn-bg:#38300f; --warn-ink:#eed88a; --warn-line:#66591d;
+          --focus-ring:rgba(64,156,224,.28);
+          --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.25);
+        }
+      }
+      html{ -webkit-text-size-adjust:100%; }
+      body{ margin:0; background:var(--bg); color:var(--ink);
+        font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;
+        font-size:15px; line-height:1.5; }
+      button{ font:inherit; }
+      :focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
+      /* ---------- header ---------- */
+      header.topbar{
+        position:sticky; top:0; z-index:40;
+        background:var(--navy); color:#fff;
+        box-shadow:0 1px 0 rgba(0,0,0,.12),0 4px 14px rgba(9,30,52,.18);
+      }
+      .topbar-in{ max-width:1060px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:12px; }
+      .topbar img.logo{ height:44px; width:auto; display:block; }
+      .topbar h1{ font-size:18px; margin:0; font-weight:700; letter-spacing:.01em; line-height:1.3; flex:1; min-width:0; }
+      .lang-switch{ display:flex; border:1px solid rgba(255,255,255,.45); border-radius:999px; overflow:hidden; flex:none; }
+      .lang-switch button{ border:0; background:transparent; color:#cfe2f3; font-size:14px; font-weight:600; padding:0 15px; min-height:2.25rem; cursor:pointer; transition:background .15s,color .15s; }
+      .lang-switch button.on{ background:var(--yellow); color:#22303d; }
+      .icon-btn{ flex:none; width:40px; height:40px; border-radius:50%; border:1px solid rgba(255,255,255,.45);
+        background:transparent; color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:background .15s; }
+      .icon-btn:hover{ background:rgba(255,255,255,.12); }
+      .icon-btn svg{ width:21px; height:21px; }
+      /* ---------- warning ---------- */
+      .warn{ background:var(--warn-bg); color:var(--warn-ink); border-bottom:1px solid var(--warn-line); }
+      .warn-in{ max-width:1060px; margin:0 auto; padding:9px 16px; display:flex; gap:9px; align-items:flex-start; font-size:13px; line-height:1.55; }
+      .warn svg{ width:17px; height:17px; flex:none; margin-top:2px; opacity:.85; }
+      /* ---------- layout ---------- */
+      main{ max-width:1060px; margin:0 auto; padding:18px 16px 104px; }
+      .toolbar{ display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-bottom:16px; }
+      .toolbar .search{ flex:1 1 220px; position:relative; }
+      .toolbar .search input{ width:100%; padding:0 12px 0 38px; }
+      .toolbar .search svg{ position:absolute; left:12px; top:50%; transform:translateY(-50%); width:17px; height:17px; color:var(--ink2); pointer-events:none; }
+      input, select, textarea{
+        font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line);
+        border-radius:9px; padding:7px 11px; min-height:2.5rem; width:100%;
+        transition:border-color .15s, box-shadow .15s;
+      }
+      input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--focus-ring); }
+      input:disabled, select:disabled, textarea:disabled{ background:var(--surface2); color:var(--ink2); box-shadow:none; }
+      input::placeholder{ color:var(--ink2); opacity:.75; }
+      textarea{ resize:vertical; }
+      .btn{ border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:9px;
+        padding:7px 16px; font-size:14.5px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:7px; justify-content:center;
+        transition:background .15s, border-color .15s; }
+      .btn svg{ width:17px; height:17px; flex:none; }
+      .btn:hover{ background:var(--surface2); }
+      .btn:active{ transform:translateY(1px); }
+      .btn.primary{ background:var(--blue); border-color:var(--blue); color:#fff; }
+      .btn.primary:hover{ background:var(--blue-d); border-color:var(--blue-d); }
+      .btn.gold{ background:var(--yellow); border-color:var(--yellow); color:#22303d; }
+      .btn.gold:hover{ background:#eda90e; border-color:#eda90e; }
+      .btn.danger{ color:var(--red); border-color:var(--red-line); background:var(--surface); }
+      .btn.danger:hover{ background:var(--red-bg); }
+      .btn.ghost{ border-color:transparent; background:transparent; color:var(--blue); padding:6px 8px; }
+      .btn.small{ min-height:2.15rem; padding:4px 12px; font-size:13.5px; }
+      .btn:disabled{ opacity:.5; cursor:not-allowed; }
+      /* ---------- category chips ---------- */
+      .cats{ display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 18px; }
+      .cat-chip{ border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:999px;
+        padding:7px 15px; font-size:15px; font-weight:600; cursor:pointer; min-height:2.5rem; display:inline-flex; align-items:center; gap:8px;
+        transition:background .15s, border-color .15s, color .15s; }
+      .cat-chip:hover{ border-color:#c3d2e2; }
+      @media (prefers-color-scheme: dark){ .cat-chip:hover{ border-color:#3a5474; } }
+      .cat-chip .n{ background:var(--chip); color:var(--ink2); border-radius:999px; font-size:12px; padding:1px 8px; font-weight:700; }
+      .cat-chip.on{ background:var(--navy); border-color:var(--navy); color:#fff; }
+      .cat-chip.on .n{ background:rgba(255,255,255,.22); color:#fff; }
+      @media (prefers-color-scheme: dark){ .cat-chip.on{ background:var(--blue); border-color:var(--blue); } }
+      .cat-chip.add{ border-style:dashed; color:var(--blue); font-weight:600; }
+      .panel-head{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px; }
+      .panel-head h2{ font-size:17px; margin:0; flex:1; min-width:120px; font-weight:700; }
+      .sub-row{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:16px; }
+      .sub-row .lbl{ font-size:13px; color:var(--ink2); font-weight:600; margin-right:3px; }
+      .sub-chip{ border:1px solid var(--line-soft); background:var(--surface2); border-radius:7px; padding:3px 10px; font-size:13px; min-height:1.9rem; color:var(--ink2); display:inline-flex; align-items:center; }
+      .sub-chip.add{ border-style:dashed; border-color:var(--line); color:var(--blue); background:transparent; cursor:pointer; font-weight:600; }
+      /* ---------- item cards ---------- */
+      .item{ background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--radius); box-shadow:var(--shadow);
+        padding:16px 16px 14px; margin-bottom:14px; }
+      .item.locked{ background:var(--surface2); box-shadow:none; }
+      .item-top{ display:flex; align-items:center; gap:10px; margin-bottom:13px; }
+      .item-top .idx{ width:26px; height:26px; border-radius:50%; background:var(--navy); color:#fff; font-size:13px; font-weight:700;
+        display:flex; align-items:center; justify-content:center; flex:none; }
+      @media (prefers-color-scheme: dark){ .item-top .idx{ background:var(--blue); } }
+      .item-top .subname{ font-weight:700; font-size:16px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .badge{ font-size:12px; font-weight:700; border-radius:999px; padding:3px 11px; flex:none; }
+      .badge.ok{ background:var(--green-bg); color:var(--green); }
+      .badge.no{ background:var(--chip); color:var(--ink2); }
+      .grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:11px 12px; }
+      @media (min-width:720px){ .grid{ grid-template-columns:repeat(4,1fr); } .grid .span2{ grid-column:span 2; } }
+      .field label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink2); margin-bottom:4px; }
+      .measure-wrap{ display:flex; flex-direction:column; gap:8px; }
+      .measure-seg-row{ display:flex; }
+      .measure-seg-row .seg{ display:flex; flex:1; background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; }
+      .measure-seg-row .seg button{ border:0; background:transparent; color:var(--ink2); font-size:14px; font-weight:600; padding:0 18px; cursor:pointer; min-height:2.2rem; white-space:nowrap; flex:1; border-radius:7px; transition:background .15s,color .15s; }
+      .measure-seg-row .seg button.on{ background:var(--navy); color:#fff; }
+      @media (prefers-color-scheme: dark){ .measure-seg-row .seg button.on{ background:var(--blue); } }
+      .measure-input-row{ display:flex; gap:8px; align-items:stretch; }
+      .measure-input-row input[type=number]{ flex:1 1 auto; min-width:0; font-size:18px; font-weight:700; }
+      .measure-input-row select{ width:100px; flex:0 0 100px; }
+      .photos{ display:flex; flex-wrap:wrap; gap:8px; margin-top:13px; align-items:flex-start; }
+      .ph{ position:relative; width:62px; height:62px; border-radius:10px; overflow:hidden; border:1px solid var(--line); flex:none; }
+      .ph img{ width:100%; height:100%; object-fit:cover; display:block; }
+      .ph button{ position:absolute; top:0; right:0; width:24px; height:24px; min-height:24px; border:0; border-radius:0 0 0 9px;
+        background:rgba(0,0,0,.62); color:#fff; font-size:15px; line-height:1; cursor:pointer; padding:0; }
+      .photo-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+      .item-foot{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding-top:13px; border-top:1px solid var(--line-soft); align-items:center; }
+      .item-foot .sp{ flex:1; }
+      .empty{ text-align:center; color:var(--ink2); padding:42px 16px; border:1.5px dashed var(--line); border-radius:var(--radius); background:var(--surface); }
+      .empty p{ margin:0 0 14px; }
+      .hidden{ display:none !important; }
+      /* ---------- modal ---------- */
+      .overlay{ position:fixed; inset:0; background:rgba(8,20,34,.55); z-index:60; display:flex; align-items:flex-end; justify-content:center; }
+      @media (min-width:640px){ .overlay{ align-items:center; padding:18px; } }
+      .modal{ background:var(--surface); color:var(--ink); width:100%; max-width:560px; max-height:88vh; overflow-y:auto;
+        border-radius:18px 18px 0 0; padding:20px; box-shadow:0 16px 44px rgba(0,0,0,.3); }
+      @media (min-width:640px){ .modal{ border-radius:16px; } }
+      .modal h3{ margin:0 0 6px; font-size:17.5px; }
+      .modal .desc{ color:var(--ink2); font-size:14px; margin:0 0 13px; line-height:1.6; }
+      .modal .field{ margin-bottom:12px; }
+      .modal .row-btns{ display:flex; gap:9px; margin-top:16px; flex-wrap:wrap; }
+      .modal .row-btns .btn{ flex:1; }
+      .dup-card{ border:1px solid var(--warn-line); background:var(--warn-bg); border-radius:12px; padding:12px 13px; margin-bottom:12px; color:var(--ink); }
+      .dup-card h4{ margin:0 0 8px; font-size:14.5px; }
+      .dup-cols{ display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:13px; }
+      .dup-cols .box{ background:var(--surface); border:1px solid var(--line); border-radius:9px; padding:9px 10px; }
+      .dup-cols .box b{ display:block; margin-bottom:4px; font-size:12.5px; color:var(--ink2); }
+      .dup-cols .box div{ white-space:pre-wrap; word-break:break-word; }
+      .dup-card .choose{ display:flex; gap:14px; margin-top:10px; flex-wrap:wrap; }
+      .dup-card .choose label{ display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; min-height:2.25rem; cursor:pointer; }
+      .dup-card .choose input{ width:19px; height:19px; min-height:19px; accent-color:var(--blue); }
+      .hist-item{ border:1px solid var(--line); border-radius:12px; padding:12px 13px; margin-bottom:10px; background:var(--surface2); }
+      .hist-item .t{ font-weight:700; font-size:15px; }
+      .hist-item .m{ color:var(--ink2); font-size:13px; margin:3px 0 10px; }
+      .hist-item .row-btns{ display:flex; gap:8px; flex-wrap:wrap; }
+      .view-item{ border-bottom:1px solid var(--line-soft); padding:10px 2px; font-size:14px; }
+      .view-item:last-child{ border-bottom:0; }
+      .view-item .vt{ font-weight:700; }
+      .view-item .vm{ color:var(--ink2); font-size:13px; white-space:pre-wrap; }
+      .view-item img{ width:52px; height:52px; object-fit:cover; border-radius:8px; margin:5px 5px 0 0; border:1px solid var(--line); }
+      /* ---------- toast & bottom bar ---------- */
+      #toast{ position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(16px); background:#12293f; color:#fff;
+        padding:11px 18px; border-radius:10px; font-size:14.5px; z-index:90; opacity:0; pointer-events:none; transition:.25s; max-width:88vw; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+      #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+      .fab-bar{ position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--surface); border-top:1px solid var(--line);
+        padding:10px 16px calc(10px + env(safe-area-inset-bottom)); box-shadow:0 -4px 16px rgba(16,48,79,.06); }
+      .fab-bar .in{ max-width:1060px; margin:0 auto; display:flex; gap:9px; width:100%; }
+      .fab-bar .btn{ flex:1; min-height:3rem; font-size:16px; border-radius:10px; }
+      @media (prefers-color-scheme: dark){ #toast{ background:#e8eff6; color:#12293f; } .fab-bar{ box-shadow:none; } }
+      @media (prefers-reduced-motion: reduce){
+        .btn, .cat-chip, input, select, textarea, .lang-switch button, .measure-seg-row .seg button{ transition:none; }
+        #toast{ transition:none; }
+      }
+</style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-in">
+        <img class="logo" src="assets/zptb-logo.png" alt="ZPTB" />
+        <h1><span id="appTitle">ZPTB仓库盘点系统</span></h1>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button id="langZh" type="button">中文</button>
+          <button id="langEn" type="button">EN</button>
+        </div>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="warn">
+      <div class="warn-in">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span id="warnText"></span>
+      </div>
+    </div>
+
+    <main>
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+          <input id="searchInput" type="search" />
+        </div>
+        <select id="filterSelect" style="width:auto;flex:0 1 auto;">
+          <option value="all"></option>
+          <option value="unconfirmed"></option>
+          <option value="confirmed"></option>
+          <option value="customer"></option>
+          <option value="own"></option>
+        </select>
+        <button class="btn" id="newSheetBtn" type="button"></button>
+      </div>
+
+      <div class="cats" id="catChips"></div>
+
+      <div class="panel-head">
+        <h2 id="panelTitle"></h2>
+        <button class="btn small" id="addItemBtn" type="button"></button>
+      </div>
+      <div class="sub-row" id="subRow"></div>
+
+      <div id="itemsWrap"></div>
+    </main>
+
+    <div class="fab-bar">
+      <div class="in">
+        <button class="btn gold" id="exportBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="exportBtnText"></span>
+        </button>
+      </div>
+    </div>
+
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" />
+    <input type="file" id="albumInput" accept="image/*" multiple class="hidden" />
+    <input type="file" id="importInput" accept=".xlsx" multiple class="hidden" />
+
+    <div id="modalRoot"></div>
+    <div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================== i18n ============================== */
+var I = {
+  zh: {
+    title: "ZPTB仓库盘点系统",
+    warn: "数据自动保存在本设备浏览器中，刷新、退出重进都不会丢失；但换设备、换浏览器或清理浏览器数据会丢失。盘点完成后请及时导出 Excel 备份，并把表格发给需要核对的人。",
+    searchPh: "搜索品名、颜色、备注…",
+    fAll: "全部", fUnconf: "只看未确认", fConf: "只看已确认", fCustomer: "客户订单货品", fOwn: "自有货品",
+    newSheet: "新建盘点", exportExcel: "导出 Excel",
+    addItem: "＋ 添加一行", addSub: "＋ 添加分类", addCat: "＋ 添加大分类",
+    subCats: "小分类：", noSubYet: "还没有小分类，点右边添加",
+    emptyCat: "这个分类还没有盘点记录。", emptyFilter: "没有符合搜索 / 筛选条件的记录。",
+    addFirst: "添加第一行",
+    fSub: "小分类", fName: "品名 / 款号", fColor: "颜色", fSize: "码数 / 规格", fOwn: "货品归属",
+    ownCustomer: "客户订单货品", ownOwn: "自有货品",
+    fMeasureQty: "数量", fMeasureWeight: "重量", fRemark: "备注", remarkPh: "如破损、缺货等情况，可随手记一句",
+    fFabricType: "布料类型", fComposition: "成分", fGsm: "克重 (g/m²)", fShrink: "缩率 (%)", fCount: "支数",
+    fDensity: "密度", fWarp: "经向", fWeft: "纬向", fWidth: "门幅 (cm)",
+    takePhoto: "拍照", fromAlbum: "相册选图",
+    confirm: "确认", confirmed: "已确认", unconfirmed: "未确认", reopen: "重新打开", del: "删除",
+    delConfirmT: "删除这一行？", delConfirmD: "删除后不能恢复。", cancel: "取消", okDelete: "删除",
+    catGarment: "成品衣服", catAccessory: "辅料", catFabric: "布料",
+    addCatT: "添加大分类", addCatD: "名称填中文和英文（英文可不填）。编码由系统自动生成，不能手动设置。",
+    catNameZh: "中文名称", catNameEn: "英文名称（可不填）", catTemplate: "字段样式",
+    tplGarment: "成品 / 辅料样式（小分类＋颜色＋码数）", tplFabric: "布料样式（成分、克重、支数等）",
+    add: "添加", nameRequired: "请填写名称",
+    addSubT: "添加小分类", addSubD: "编码由系统自动生成，不能手动设置。添加后可在每一行里选用。",
+    subNameZh: "中文名称", subNameEn: "英文名称（可不填）",
+    codeIs: "编码：",
+    newSheetT: "新建一张盘点？", newSheetD: "当前清单会存入历史记录（本地保留，不删除），然后开始一张空白的新清单。确定要新建吗？",
+    newSheetOk: "新建盘点",
+    settings: "设置", importT: "导入表格", importD: "选择之前导出的 Excel 表格（可一次选多个），系统会自动识别并存入历史记录，照片也会一起导入。不是本系统导出的表格会被跳过。",
+    chooseFiles: "选择 Excel 文件（可多选）",
+    historyT: "历史记录", historyD: "以前导出、归档或导入的盘点都保存在本机，不会自动删除。打开一份可查看明细，也可把里面的货品加入当前盘点继续盘。",
+    noHistory: "暂无历史记录。",
+    view: "查看", merge: "加入当前盘点", delEntry: "删除",
+    entries: "条", manager: "盘点负责人", date: "盘点日期", sourceExport: "本机导出", sourceArchive: "新建时归档", sourceImport: "导入",
+    mergeDone: "已把该份记录的货品加入当前盘点",
+    delEntryT: "删除这份历史记录？", delEntryD: "只删除本机保存的这一份，导出的 Excel 文件不受影响。",
+    clearT: "清空本机全部数据", clearD: "删除当前清单、历史记录和所有分类设置，恢复到初始状态。此操作不能恢复，请先导出备份。",
+    clearBtn: "清空全部数据", clearOk: "确认清空",
+    close: "关闭",
+    exportEmpty: "当前清单是空的，先添加几行再导出。",
+    unconfT: "还有未确认的记录", unconfD1: "当前共有 ", unconfD2: " 行还没有点“确认”。未确认的行可能还没盘完或数字没核对好，建议返回检查；也可以继续导出，表格里会标明状态。",
+    backCheck: "返回检查", continueExport: "继续导出",
+    dupT: "发现疑似相同的货品", dupD: "下面这些货品和历史记录里的参数一致，可能是同一种货。请选择沿用旧编码（Excel 里和以前用同一个码），或使用新编码。逐条核对参数后再选。",
+    dupCurrent: "本次（新编码 ", dupHistory: "历史记录（", dupUseOld: "沿用旧编码", dupUseNew: "使用新编码",
+    managerT: "填写导出信息", managerD: "盘点负责人会写在导出表格的表头里。",
+    managerName: "盘点负责人姓名", managerPh: "请输入姓名", invDate: "盘点日期",
+    doExport: "导出", nameNeeded: "请填写盘点负责人姓名",
+    exporting: "正在生成 Excel…", exportDone: "导出完成，表格已下载",
+    dlBtn: "下载 Excel 表格", dlNote: "表格已经生成好了。点导出时会自动下载一次；如果没有自动下载（有些手机浏览器会拦截），请点下面的按钮手动下载，或用“分享保存”把表格发到微信、文件里保存。",
+    shareBtn: "分享 / 保存到文件",
+    exportDoneT: "导出完成", exportDoneD: "表格已生成并下载。这份记录已存入历史记录。接下来要新建一张空白盘点吗？",
+    keepEditing: "继续编辑当前清单", archiveNew: "存档并新建盘点",
+    importOk1: "已导入 ", importOk2: " 份表格，共 ", importOk3: " 条记录", importSkip: "，跳过无法识别的文件 ",
+    photoFail: "照片保存失败：本机存储空间可能不足，请先导出并删掉部分照片。",
+    savedTip: "已自动保存",
+    chooseSubFirst: "请先选择小分类",
+    histViewT: "历史记录明细",
+    status: "状态", photo: "照片", photosN: "张照片",
+    itemWord: "货品"
+  },
+  en: {
+    title: "ZPTB Warehouse Inventory System",
+    warn: "Data is saved automatically in this device's browser — refreshing or reopening will not lose it. But switching device/browser or clearing browser data will. After counting, export an Excel backup and share the file with whoever needs to check it.",
+    searchPh: "Search name, colour, remark…",
+    fAll: "All", fUnconf: "Unconfirmed only", fConf: "Confirmed only", fCustomer: "Customer order goods", fOwn: "Own stock",
+    newSheet: "New Count", exportExcel: "Export Excel",
+    addItem: "＋ Add Row", addSub: "＋ Add Type", addCat: "＋ Add Category",
+    subCats: "Types:", noSubYet: "No types yet — add one on the right",
+    emptyCat: "No items in this category yet.", emptyFilter: "No items match the search / filter.",
+    addFirst: "Add the first row",
+    fSub: "Type", fName: "Item Name / Style No.", fColor: "Colour", fSize: "Size / Spec", fOwn: "Ownership",
+    ownCustomer: "Customer Order Goods", ownOwn: "Own Stock",
+    fMeasureQty: "Qty", fMeasureWeight: "Weight", fRemark: "Remark", remarkPh: "e.g. damaged, short stock…",
+    fFabricType: "Fabric Type", fComposition: "Composition", fGsm: "GSM (g/m²)", fShrink: "Shrinkage (%)", fCount: "Yarn Count",
+    fDensity: "Density", fWarp: "Warp", fWeft: "Weft", fWidth: "Width (cm)",
+    takePhoto: "Take Photo", fromAlbum: "From Album",
+    confirm: "Confirm", confirmed: "Confirmed", unconfirmed: "Unconfirmed", reopen: "Reopen", del: "Delete",
+    delConfirmT: "Delete this row?", delConfirmD: "This cannot be undone.", cancel: "Cancel", okDelete: "Delete",
+    catGarment: "Finished Garments", catAccessory: "Accessories", catFabric: "Fabrics",
+    addCatT: "Add Category", addCatD: "Enter the Chinese and English names (English optional). The code is generated automatically and cannot be set manually.",
+    catNameZh: "Chinese name", catNameEn: "English name (optional)", catTemplate: "Field style",
+    tplGarment: "Garment / accessory style (type + colour + size)", tplFabric: "Fabric style (composition, GSM, count…)",
+    add: "Add", nameRequired: "Please enter a name",
+    addSubT: "Add Type", addSubD: "The code is generated automatically and cannot be set manually. After adding, it can be chosen in every row.",
+    subNameZh: "Chinese name", subNameEn: "English name (optional)",
+    codeIs: "Code: ",
+    newSheetT: "Start a new count?", newSheetD: "The current list will be kept in History (stored on this device, not deleted), and a blank new list will start. Continue?",
+    newSheetOk: "New Count",
+    settings: "Settings", importT: "Import Spreadsheets", importD: "Choose Excel files exported from this system (multiple files allowed). They are recognised automatically and saved to History, photos included. Files not exported from this system are skipped.",
+    chooseFiles: "Choose Excel files (multiple)",
+    historyT: "History", historyD: "Past exported, archived and imported counts stay on this device and are never deleted automatically. Open one to view details, or merge its goods into the current count.",
+    noHistory: "No history yet.",
+    view: "View", merge: "Merge into Current Count", delEntry: "Delete",
+    entries: "items", manager: "Inventory Manager", date: "Inventory Date", sourceExport: "Exported here", sourceArchive: "Archived", sourceImport: "Imported",
+    mergeDone: "Goods from that record were merged into the current count",
+    delEntryT: "Delete this history record?", delEntryD: "Only the copy on this device is deleted; exported Excel files are unaffected.",
+    clearT: "Clear All Data on This Device", clearD: "Deletes the current list, history and all category settings, back to the initial state. This cannot be undone — export a backup first.",
+    clearBtn: "Clear All Data", clearOk: "Yes, Clear Everything",
+    close: "Close",
+    exportEmpty: "The current list is empty — add some rows first.",
+    unconfT: "Some rows are not confirmed", unconfD1: "There are ", unconfD2: " rows that have not been confirmed. They may be unfinished or unchecked. You can go back to check, or export anyway — the status is shown in the spreadsheet.",
+    backCheck: "Go Back & Check", continueExport: "Export Anyway",
+    dupT: "Possible duplicates found", dupD: "The items below match records in History on all key parameters — they may be the same goods. Choose to reuse the old code (same code in Excel as before) or keep the new code. Check the parameters side by side first.",
+    dupCurrent: "This count (new code ", dupHistory: "History (", dupUseOld: "Reuse old code", dupUseNew: "Use new code",
+    managerT: "Export Details", managerD: "The inventory manager's name goes into the spreadsheet header.",
+    managerName: "Inventory Manager", managerPh: "Enter name", invDate: "Inventory Date",
+    doExport: "Export", nameNeeded: "Please enter the inventory manager's name",
+    exporting: "Building Excel…", exportDone: "Export complete — file downloaded",
+    dlBtn: "Download Excel File", dlNote: "The spreadsheet is ready. A download starts automatically; if it doesn't (some in-app browsers block it), tap the button below to download it, or use Share to save / send the file.",
+    shareBtn: "Share / Save to Files",
+    exportDoneT: "Export Complete", exportDoneD: "The spreadsheet has been downloaded and this count saved to History. Start a new blank count now?",
+    keepEditing: "Keep Editing Current List", archiveNew: "Archive & New Count",
+    importOk1: "Imported ", importOk2: " file(s), ", importOk3: " items in total", importSkip: "; skipped unrecognised file(s): ",
+    photoFail: "Photo could not be saved: device storage may be full. Export first and delete some photos.",
+    savedTip: "Saved",
+    chooseSubFirst: "Choose a type first",
+    histViewT: "History Details",
+    status: "Status", photo: "Photo", photosN: "photo(s)",
+    itemWord: "Item"
+  }
+};
+function t(k){ return I[state.lang][k] || I.zh[k] || k; }
+function nm(o){ if(!o) return ""; return state.lang === "en" ? (o.en || o.zh || "") : (o.zh || o.en || ""); }
+</script>
+<script>
+"use strict";
+/* ============================== presets & codes ============================== */
+var PINYIN = {"卫":"W","衣":"Y","包":"B","装":"Z","材":"C","料":"L","布":"B","成":"C","品":"P","辅":"F","服":"F","裤":"K","裙":"Q","帽":"M","鞋":"X","袜":"W","手":"S","套":"T","巾":"J","围":"W","领":"L","带":"D","扣":"K","拉":"L","链":"L","线":"X","标":"B","签":"Q","织":"Z","唛":"M","吊":"D","牌":"P","松":"S","紧":"J","魔":"M","术":"S","贴":"T","铆":"M","钉":"D","衬":"C","肩":"J","垫":"D","纸":"Z","箱":"X","架":"J","气":"Q","眼":"Y","抽":"C","绳":"S","徽":"H","章":"Z","反":"F","光":"G","条":"T","丝":"S","花":"H","边":"B","蕾":"L","撑":"C","插":"C","腰":"Y","棉":"M","涤":"D","纶":"L","牛":"N","仔":"Z","针":"Z","梭":"S","网":"W","里":"L","津":"J","帆":"F","雪":"X","纺":"F","绒":"R","毛":"M","呢":"N","麻":"M","丝绸":"S","皮":"P","革":"G","羽":"Y","夹":"J","克":"K","风":"F","西":"X","长":"C","短":"D","连":"L","校":"X","工":"G","作":"Z","白":"B","大":"D","褂":"G","厨":"C","师":"S","毕":"B","业":"Y","袍":"P","刷":"S","运":"Y","动":"D","背":"B","心":"X","马":"M","甲":"J","恤":"X","衫":"S","货":"H","仓":"C","库":"K","其":"Q","他":"T","杂":"Z","项":"X","原":"Y","半":"B","电":"D","子":"Z","五":"W","金":"J","塑":"S","胶":"J","木":"M","玻":"B","璃":"L","金屬":"J","属":"S","饰":"S","玩":"W","具":"J","日":"R","用":"Y","清":"Q","洁":"J","办":"B","公":"G","食":"S","品类":"P","类":"L","组":"Z","件":"J","器":"Q","械":"X","设":"S","备":"B","零":"L","部":"B","产":"C","商":"S","客":"K","户":"H","订":"D","单":"D","自":"Z","有":"Y","新":"X","款":"K","式":"S","号":"H","颜":"Y","色":"S","码":"M","数":"S","重":"Z","量":"L","卷":"J","米":"M","公":"G","斤":"J","吨":"D","个":"G","只":"Z","双":"S","对":"D","批":"P","次":"C","日用":"R","百":"B","货架":"H","区":"Q","域":"Y","位":"W","置":"Z","备":"B","注":"Z","盘":"P","点":"D","查":"C","核":"H","对账":"D","账":"Z","表":"B","格":"G","导":"D","入":"R","出":"C","设":"S","置":"Z","历":"L","史":"S","记":"J","录":"L","当":"D","前":"Q","正":"Z","在":"Z","进":"J","行":"X","中":"Z","完":"W","毕":"B","已":"Y","未":"W","确":"Q","认":"R","打":"D","开":"K","关":"G","闭":"B","删":"S","除":"C","添":"T","加":"J","选":"X","择":"Z","图":"T","片":"P","照":"Z","相":"X","册":"C","拍":"P","摄":"S","像":"X","头":"T","机":"J","器人":"R","人":"R"};
+function autoCode(name, taken){
+  name = (name || "").trim();
+  var code = "";
+  var latin = name.replace(/[^A-Za-z ]/g, "").trim();
+  if(latin){
+    var words = latin.split(/\s+/);
+    if(words.length >= 2) code = (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+    else code = words[0].slice(0, 2).toUpperCase();
+  } else {
+    var initials = "";
+    for(var i = 0; i < name.length && initials.length < 3; i++){
+      var ch = name.charAt(i);
+      if(PINYIN[ch]) initials += PINYIN[ch];
+    }
+    code = initials.slice(0, 2) || "XX";
+    if(code.length < 2) code = code + "X";
+  }
+  var base = code, suffix = ["", "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "M", "N", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
+  for(var s = 0; s < suffix.length; s++){
+    var cand = base + suffix[s];
+    if(!taken[cand]) return cand;
+  }
+  return base + "Z" + Math.floor(Math.random() * 90 + 10);
+}
+function garmentSubs(){ return [
+  ["T恤","T-Shirt","TS"],["Polo衫","Polo Shirt","PO"],["衬衫","Shirt","SH"],["卫衣","Hoodie / Sweatshirt","HO"],
+  ["夹克","Jacket","JA"],["风衣","Windbreaker","WI"],["毛衣","Knit Sweater","SW"],["西装","Suit","SU"],
+  ["西裤","Suit Trousers","TR"],["长裤","Trousers","PA"],["短裤","Shorts","SO"],["裙子","Skirt","SK"],
+  ["连衣裙","Dress","DR"],["校服","School Uniform","SC"],["工作服","Workwear","WO"],["白大褂","Lab Coat","LC"],
+  ["厨师服","Chef Uniform","CH"],["毕业袍","Graduation Gown","GR"],["刷手服","Scrubs","SR"],["反光服","Hi-Vis Clothing","HV"],
+  ["运动服","Sportswear","SP"],["背心","Vest","VE"],["大衣","Coat","CO"],["马甲","Waistcoat","WA"],
+  ["羽绒服","Down Jacket","DO"],["棉服","Padded Jacket","CF"]
+].map(function(a){ return {id: uid(), zh:a[0], en:a[1], code:a[2]}; }); }
+function accessorySubs(){ return [
+  ["纽扣","Button","BU"],["拉链","Zipper","ZI"],["拉链头","Zipper Puller","SL"],["码标","Size Label","LA"],
+  ["主标/织唛","Main Label / Woven Label","ML"],["洗水标","Care Label","CL"],["吊牌","Hang Tag","HT"],["缝纫线","Sewing Thread","TH"],
+  ["松紧带","Elastic Band","EL"],["织带","Webbing","WB"],["魔术贴","Velcro Tape","VC"],["按扣/四合扣","Snap Button","SN"],
+  ["铆钉","Rivet","RI"],["衬布","Interlining","IL"],["肩垫","Shoulder Pad","PD"],["包装袋","Packaging Bag","PB"],
+  ["纸箱","Carton","CT"],["衣架","Hanger","HA"],["气眼","Eyelet","EY"],["抽绳","Drawcord","CD"],
+  ["徽章/贴布","Badge / Patch","BA"],["反光条","Reflective Tape","RT"],["丝带","Ribbon","RB"],["花边/蕾丝","Lace","LS"],
+  ["领撑","Collar Stay","CS"],["插扣","Side Buckle","BK"],["腰带","Belt","BE"]
+].map(function(a){ return {id: uid(), zh:a[0], en:a[1], code:a[2]}; }); }
+function fabricSubs(){ return [
+  ["棉布","Cotton Fabric","CO"],["涤纶布","Polyester Fabric","PL"],["牛仔布","Denim","DE"],["针织布","Knit Fabric","KN"],
+  ["梭织布","Woven Fabric","WV"],["网布","Mesh Fabric","ME"],["里布","Lining","LI"],["牛津布","Oxford Fabric","OX"],
+  ["帆布","Canvas","CV"],["雪纺","Chiffon","CH"]
+].map(function(a){ return {id: uid(), zh:a[0], en:a[1], code:a[2]}; }); }
+var COLORS = [["白色","White"],["黑色","Black"],["红色","Red"],["黄色","Yellow"],["蓝色","Blue"],["绿色","Green"],["灰色","Grey"],["藏青色","Navy"],["粉色","Pink"],["橙色","Orange"],["紫色","Purple"],["棕色","Brown"]];
+var SIZES = ["XS","S","M","L","XL","2XL","3XL","4XL","5XL","6XL","均码"];
+var UNITS_QTY = [["件","pcs"],["个","pcs"],["卷","rolls"],["包","packs"],["箱","boxes"],["米","m"],["码","yd"],["条","strips"],["套","sets"],["双","pairs"]];
+var UNITS_WT = [["kg","kg"],["g","g"],["吨","t"],["斤","jin"]];
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function todayStr(){ var d = new Date(); function p(n){ return (n<10?"0":"")+n; } return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+
+function defaultState(){
+  return {
+    v: 1, lang: "zh",
+    categories: [
+      {id:"cat_fg", zh:"成品衣服", en:"Finished Garments", code:"FG", kind:"garment", subs: garmentSubs()},
+      {id:"cat_ac", zh:"辅料", en:"Accessories", code:"AC", kind:"accessory", subs: accessorySubs()},
+      {id:"cat_fb", zh:"布料", en:"Fabrics", code:"FB", kind:"fabric", subs: fabricSubs()}
+    ],
+    activeCat: "cat_fg",
+    items: [],
+    history: [],
+    counters: {},
+    lastExportFp: ""
+  };
+}
+var LS_KEY = "zptb_inventory_v1";
+var state = loadState();
+function loadState(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){ var s = JSON.parse(raw); if(s && s.categories && s.items) return s; }
+  }catch(e){}
+  return defaultState();
+}
+var saveWarned = false;
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch(e){ if(!saveWarned){ saveWarned = true; toast(t("photoFail")); } }
+}
+function getCat(id){ for(var i=0;i<state.categories.length;i++) if(state.categories[i].id===id) return state.categories[i]; return state.categories[0]; }
+function getSub(cat, subId){ if(!cat||!subId) return null; for(var i=0;i<cat.subs.length;i++) if(cat.subs[i].id===subId) return cat.subs[i]; return null; }
+function nextCode(cat, sub){
+  var prefix = cat.code + (sub ? "-" + sub.code : "");
+  var n = (state.counters[prefix] || 0) + 1;
+  state.counters[prefix] = n;
+  return prefix + "-" + ("00" + n).slice(-3);
+}
+function registerCode(code){
+  if(!code) return;
+  var m = /^(.*)-(\d+)$/.exec(code);
+  if(!m) return;
+  var n = parseInt(m[2], 10);
+  if((state.counters[m[1]] || 0) < n) state.counters[m[1]] = n;
+}
+function newItem(cat){
+  return { id: uid(), catId: cat.id, subId: "", name: "", color: "", size: "",
+    composition: "", gsm: "", shrinkage: "", count: "", density: "", warp: "", weft: "", width: "",
+    ownership: "own", measure: "qty", value: "", unit: cat.kind === "fabric" ? "卷" : "件",
+    remark: "", confirmed: false, photos: [], code: "" };
+}
+function ensureCode(item){
+  if(item.code) return item.code;
+  var cat = getCat(item.catId);
+  var sub = getSub(cat, item.subId);
+  item.code = nextCode(cat, sub);
+  return item.code;
+}
+/* item identity key for duplicate detection */
+function itemKey(item){
+  var cat = getCat(item.catId);
+  var sub = getSub(cat, item.subId);
+  var subName = sub ? sub.zh : "";
+  function nrm(s){ return (s || "").toString().trim().toLowerCase(); }
+  if(cat && cat.kind === "fabric"){
+    return ["fabric", nrm(subName), nrm(item.color), nrm(item.composition), nrm(item.gsm), nrm(item.count), nrm(item.name), item.ownership].join("|");
+  }
+  return ["std", cat ? cat.code : item.catId, nrm(subName), nrm(item.color), nrm(item.size), nrm(item.name), item.ownership].join("|");
+}
+function describeItem(item){
+  var cat = getCat(item.catId);
+  var sub = getSub(cat, item.subId);
+  var L = state.lang === "en";
+  var lines = [];
+  lines.push((L ? "Category: " : "大分类：") + nm(cat));
+  lines.push((L ? "Type: " : "小分类：") + (sub ? nm(sub) : "—"));
+  if(item.name) lines.push((L ? "Name/Style: " : "品名/款号：") + item.name);
+  if(item.color) lines.push((L ? "Colour: " : "颜色：") + item.color);
+  if(cat && cat.kind === "fabric"){
+    if(item.composition) lines.push((L ? "Composition: " : "成分：") + item.composition);
+    if(item.gsm) lines.push((L ? "GSM: " : "克重：") + item.gsm);
+    if(item.shrinkage) lines.push((L ? "Shrinkage: " : "缩率：") + item.shrinkage + "%");
+    if(item.count) lines.push((L ? "Count: " : "支数：") + item.count);
+    if(item.density) lines.push((L ? "Density: " : "密度：") + item.density);
+    if(item.warp) lines.push((L ? "Warp: " : "经向：") + item.warp);
+    if(item.weft) lines.push((L ? "Weft: " : "纬向：") + item.weft);
+    if(item.width) lines.push((L ? "Width: " : "门幅：") + item.width + "cm");
+  } else {
+    if(item.size) lines.push((L ? "Size: " : "码数：") + item.size);
+  }
+  lines.push((L ? "Ownership: " : "货品归属：") + (item.ownership === "customer" ? t("ownCustomer") : t("ownOwn")));
+  lines.push((item.measure === "weight" ? (L ? "Weight: " : "重量：") : (L ? "Qty: " : "数量：")) + (item.value === "" ? "—" : item.value) + " " + unitLabel(item));
+  if(item.remark) lines.push((L ? "Remark: " : "备注：") + item.remark);
+  return lines.join("\n");
+}
+function unitLabel(item){
+  var all = UNITS_QTY.concat(UNITS_WT);
+  for(var i=0;i<all.length;i++) if(all[i][0] === item.unit) return state.lang === "en" ? all[i][1] : all[i][0];
+  return item.unit || "";
+}
+</script>
+
+<script>
+"use strict";
+/* ============================== rendering ============================== */
+var ui = { q: "", filter: "all" };
+function esc(s){ return (s == null ? "" : s.toString()).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+var toastTimer = null;
+function toast(msg){
+  var el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
+function itemMatches(item){
+  if(ui.filter === "unconfirmed" && item.confirmed) return false;
+  if(ui.filter === "confirmed" && !item.confirmed) return false;
+  if(ui.filter === "customer" && item.ownership !== "customer") return false;
+  if(ui.filter === "own" && item.ownership !== "own") return false;
+  if(ui.q){
+    var cat = getCat(item.catId), sub = getSub(cat, item.subId);
+    var hay = [item.name, item.color, item.size, item.remark, item.composition, sub ? sub.zh : "", sub ? sub.en : "", cat ? cat.zh : "", cat ? cat.en : ""].join(" ").toLowerCase();
+    if(hay.indexOf(ui.q.toLowerCase()) < 0) return false;
+  }
+  return true;
+}
+function render(){
+  document.documentElement.lang = state.lang === "en" ? "en" : "zh-CN";
+  document.title = t("title");
+  document.getElementById("appTitle").textContent = t("title");
+  document.getElementById("langZh").classList.toggle("on", state.lang === "zh");
+  document.getElementById("langEn").classList.toggle("on", state.lang === "en");
+  document.getElementById("warnText").textContent = t("warn");
+  document.getElementById("searchInput").placeholder = t("searchPh");
+  var fs = document.getElementById("filterSelect");
+  fs.options[0].textContent = t("fAll"); fs.options[1].textContent = t("fUnconf"); fs.options[2].textContent = t("fConf");
+  fs.options[3].textContent = t("fCustomer"); fs.options[4].textContent = t("fOwn");
+  fs.value = ui.filter;
+  document.getElementById("newSheetBtn").textContent = t("newSheet");
+  document.getElementById("exportBtnText").textContent = t("exportExcel");
+  /* category chips */
+  var chips = "";
+  state.categories.forEach(function(cat){
+    var n = state.items.filter(function(it){ return it.catId === cat.id; }).length;
+    chips += '<button type="button" class="cat-chip' + (cat.id === state.activeCat ? " on" : "") + '" data-cat="' + cat.id + '">' + esc(nm(cat)) + '<span class="n">' + n + '</span></button>';
+  });
+  chips += '<button type="button" class="cat-chip add" id="addCatBtn">' + esc(t("addCat")) + '</button>';
+  document.getElementById("catChips").innerHTML = chips;
+  document.getElementById("addCatBtn").addEventListener("click", openAddCategory);
+  document.querySelectorAll("[data-cat]").forEach(function(b){
+    b.addEventListener("click", function(){ state.activeCat = b.getAttribute("data-cat"); save(); render(); });
+  });
+  var cat = getCat(state.activeCat);
+  document.getElementById("panelTitle").textContent = nm(cat);
+  document.getElementById("addItemBtn").textContent = t("addItem");
+  /* sub chips */
+  var subHtml = '<span class="lbl">' + esc(t("subCats")) + '</span>';
+  if(cat.subs.length === 0) subHtml += '<span class="lbl">' + esc(t("noSubYet")) + '</span>';
+  cat.subs.forEach(function(s){ subHtml += '<span class="sub-chip">' + esc(nm(s)) + '</span>'; });
+  subHtml += '<button type="button" class="sub-chip add" id="addSubBtn">' + esc(t("addSub")) + '</button>';
+  document.getElementById("subRow").innerHTML = subHtml;
+  document.getElementById("addSubBtn").addEventListener("click", openAddSub);
+  /* items */
+  var list = state.items.filter(function(it){ return it.catId === cat.id && itemMatches(it); });
+  var wrap = document.getElementById("itemsWrap");
+  if(state.items.filter(function(it){ return it.catId === cat.id; }).length === 0){
+    wrap.innerHTML = '<div class="empty"><p>' + esc(t("emptyCat")) + '</p><button type="button" class="btn primary" id="emptyAdd">' + esc(t("addFirst")) + '</button></div>';
+    document.getElementById("emptyAdd").addEventListener("click", addItem);
+  } else if(list.length === 0){
+    wrap.innerHTML = '<div class="empty"><p>' + esc(t("emptyFilter")) + '</p></div>';
+  } else {
+    wrap.innerHTML = list.map(function(it, i){ return itemCard(it, i); }).join("");
+    bindItems(wrap);
+  }
+}
+function fieldHtml(item, field, label, opts){
+  opts = opts || {};
+  var dis = item.confirmed ? " disabled" : "";
+  var v = esc(item[field] || "");
+  var inner;
+  if(opts.datalist){
+    inner = '<input type="text" value="' + v + '"' + dis + ' list="' + opts.datalist + '" data-f="' + field + '" autocomplete="off" />';
+  } else if(opts.type === "number"){
+    inner = '<input type="number" inputmode="decimal" step="any" value="' + v + '"' + dis + ' data-f="' + field + '" />';
+  } else {
+    inner = '<input type="text" value="' + v + '"' + dis + ' data-f="' + field + '" autocomplete="off" />';
+  }
+  return '<div class="field' + (opts.span2 ? " span2" : "") + '"><label>' + esc(label) + '</label>' + inner + '</div>';
+}
+function colorFieldHtml(item){
+  var dis = item.confirmed ? " disabled" : "";
+  var cur = (item.color || "").toString().trim();
+  var opts = '<option value="">—</option>';
+  var matched = false;
+  COLORS.forEach(function(c){
+    var zh = c[0], en = c[1];
+    var isSel = (cur === zh || cur === en);
+    if(isSel) matched = true;
+    opts += '<option value="' + esc(zh) + '"' + (isSel ? " selected" : "") + '>' + esc(state.lang === "en" ? en : zh) + '</option>';
+  });
+  if(cur && !matched) opts += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
+  return '<div class="field"><label>' + esc(t("fColor")) + '</label><select data-f="color"' + dis + '>' + opts + '</select></div>';
+}
+function sizeLabel(s){ return s === "均码" ? (state.lang === "en" ? "Free Size" : "均码") : s; }
+function sizeFieldHtml(item){
+  var dis = item.confirmed ? " disabled" : "";
+  var cur = (item.size || "").toString().trim();
+  if(cur === "均码 / Free Size" || cur === "Free Size") cur = "均码";
+  var opts = '<option value="">—</option>';
+  var matched = false;
+  SIZES.forEach(function(s){
+    var isSel = (cur === s);
+    if(isSel) matched = true;
+    opts += '<option value="' + esc(s) + '"' + (isSel ? " selected" : "") + '>' + esc(sizeLabel(s)) + '</option>';
+  });
+  if(cur && !matched) opts += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
+  return '<div class="field"><label>' + esc(t("fSize")) + '</label><select data-f="size"' + dis + '>' + opts + '</select></div>';
+}
+function itemCard(item, idx){
+  var cat = getCat(item.catId);
+  var sub = getSub(cat, item.subId);
+  var dis = item.confirmed ? " disabled" : "";
+  var h = '<div class="item' + (item.confirmed ? " locked" : "") + '" data-item="' + item.id + '">';
+  h += '<div class="item-top"><span class="idx">' + (idx + 1) + '</span><span class="subname">' + esc(sub ? nm(sub) : (item.name || t("itemWord"))) + '</span>'
+     + '<span class="badge ' + (item.confirmed ? "ok" : "no") + '">' + esc(item.confirmed ? t("confirmed") : t("unconfirmed")) + '</span></div>';
+  h += '<div class="grid">';
+  /* subcategory select */
+  var subOpts = '<option value="">—</option>' + cat.subs.map(function(s){
+    return '<option value="' + s.id + '"' + (s.id === item.subId ? " selected" : "") + '>' + esc(nm(s)) + '</option>';
+  }).join("");
+  h += '<div class="field span2"><label>' + esc(cat.kind === "fabric" ? t("fFabricType") : t("fSub")) + '</label><select data-f="subId"' + dis + '>' + subOpts + '</select></div>';
+  h += fieldHtml(item, "name", t("fName"), {span2: cat.kind === "fabric"});
+  h += colorFieldHtml(item);
+  if(cat.kind === "fabric"){
+    h += fieldHtml(item, "composition", t("fComposition"));
+    h += fieldHtml(item, "gsm", t("fGsm"), {type:"number"});
+    h += fieldHtml(item, "shrinkage", t("fShrink"), {type:"number"});
+    h += fieldHtml(item, "count", t("fCount"));
+    h += fieldHtml(item, "density", t("fDensity"));
+    h += fieldHtml(item, "warp", t("fWarp"));
+    h += fieldHtml(item, "weft", t("fWeft"));
+    h += fieldHtml(item, "width", t("fWidth"), {type:"number"});
+  } else {
+    h += sizeFieldHtml(item);
+  }
+  /* ownership */
+  h += '<div class="field"><label>' + esc(t("fOwn")) + '</label><select data-f="ownership"' + dis + '>'
+     + '<option value="customer"' + (item.ownership === "customer" ? " selected" : "") + '>' + esc(t("ownCustomer")) + '</option>'
+     + '<option value="own"' + (item.ownership === "own" ? " selected" : "") + '>' + esc(t("ownOwn")) + '</option></select></div>';
+  /* measure */
+  var units = (item.measure === "weight" ? UNITS_WT : UNITS_QTY);
+  var unitOpts = units.map(function(u){ return '<option value="' + esc(u[0]) + '"' + (u[0] === item.unit ? " selected" : "") + '>' + esc(state.lang === "en" ? u[1] : u[0]) + '</option>'; }).join("");
+  if(item.unit && !units.some(function(u){ return u[0] === item.unit; })) unitOpts += '<option value="' + esc(item.unit) + '" selected>' + esc(item.unit) + '</option>';
+  h += '<div class="field span2" style="grid-column:1/-1;"><label>' + esc(t("fMeasureQty")) + ' / ' + esc(t("fMeasureWeight")) + '</label>'
+     + '<div class="measure-wrap"><div class="measure-seg-row"><span class="seg">'
+     + '<button type="button" data-measure="qty" class="' + (item.measure === "qty" ? "on" : "") + '"' + dis + '>' + esc(t("fMeasureQty")) + '</button>'
+     + '<button type="button" data-measure="weight" class="' + (item.measure === "weight" ? "on" : "") + '"' + dis + '>' + esc(t("fMeasureWeight")) + '</button></span></div>'
+     + '<div class="measure-input-row"><input type="number" inputmode="decimal" step="any" value="' + esc(item.value) + '"' + dis + ' data-f="value" />'
+     + '<select data-f="unit"' + dis + '>' + unitOpts + '</select></div></div></div>';
+  h += '<div class="field span2" style="grid-column:1/-1;"><label>' + esc(t("fRemark")) + '</label>'
+     + '<input type="text" value="' + esc(item.remark || "") + '"' + dis + ' data-f="remark" placeholder="' + esc(t("remarkPh")) + '" autocomplete="off" /></div>';
+  h += '</div>';
+  /* photos */
+  h += '<div class="photos">';
+  (item.photos || []).forEach(function(p, pi){
+    h += '<span class="ph"><img src="' + p + '" alt="" />' + (item.confirmed ? "" : '<button type="button" data-delphoto="' + pi + '" aria-label="×">×</button>') + '</span>';
+  });
+  if(!item.confirmed){
+    h += '<span class="photo-btns"><button type="button" class="btn small" data-photo="camera">'
+       + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
+       + esc(t("takePhoto")) + '</button>'
+       + '<button type="button" class="btn small" data-photo="album">' + esc(t("fromAlbum")) + '</button></span>';
+  }
+  h += '</div>';
+  /* footer */
+  h += '<div class="item-foot">';
+  if(item.confirmed){
+    h += '<button type="button" class="btn" data-act="reopen">' + esc(t("reopen")) + '</button>';
+  } else {
+    h += '<button type="button" class="btn primary" data-act="confirm">' + esc(t("confirm")) + '</button>'
+       + '<span class="sp"></span><button type="button" class="btn danger" data-act="del">' + esc(t("del")) + '</button>';
+  }
+  h += '</div></div>';
+  return h;
+}
+function findItem(id){ for(var i=0;i<state.items.length;i++) if(state.items[i].id===id) return state.items[i]; return null; }
+function bindItems(wrap){
+  wrap.querySelectorAll(".item").forEach(function(card){
+    var id = card.getAttribute("data-item");
+    var item = findItem(id); if(!item) return;
+    card.querySelectorAll("[data-f]").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        var f = inp.getAttribute("data-f");
+        item[f] = inp.value;
+        if(f === "subId" && item.subId){ ensureCode(item); }
+        save(); render();
+      });
+    });
+    card.querySelectorAll("[data-measure]").forEach(function(b){
+      b.addEventListener("click", function(){
+        item.measure = b.getAttribute("data-measure");
+        item.unit = item.measure === "weight" ? "kg" : (getCat(item.catId).kind === "fabric" ? "卷" : "件");
+        save(); render();
+      });
+    });
+    card.querySelectorAll("[data-photo]").forEach(function(b){
+      b.addEventListener("click", function(){ openPhotoPicker(id, b.getAttribute("data-photo")); });
+    });
+    card.querySelectorAll("[data-delphoto]").forEach(function(b){
+      b.addEventListener("click", function(){
+        item.photos.splice(parseInt(b.getAttribute("data-delphoto"), 10), 1); save(); render();
+      });
+    });
+    var confirmBtn = card.querySelector('[data-act="confirm"]');
+    if(confirmBtn) confirmBtn.addEventListener("click", function(){ item.confirmed = true; ensureCode(item); save(); render(); });
+    var reopenBtn = card.querySelector('[data-act="reopen"]');
+    if(reopenBtn) reopenBtn.addEventListener("click", function(){ item.confirmed = false; save(); render(); });
+    var delBtn = card.querySelector('[data-act="del"]');
+    if(delBtn) delBtn.addEventListener("click", function(){
+      openModal('<h3>' + esc(t("delConfirmT")) + '</h3><p class="desc">' + esc(t("delConfirmD")) + '</p>'
+        + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+        + '<button type="button" class="btn danger" id="mOk">' + esc(t("okDelete")) + '</button></div>');
+      document.getElementById("mCancel").addEventListener("click", closeModal);
+      document.getElementById("mOk").addEventListener("click", function(){
+        state.items = state.items.filter(function(x){ return x.id !== id; }); save(); closeModal(); render();
+      });
+    });
+  });
+}
+function addItem(){
+  var cat = getCat(state.activeCat);
+  var it = newItem(cat);
+  state.items.push(it); save(); render();
+  var cards = document.querySelectorAll(".item");
+  if(cards.length) cards[cards.length - 1].scrollIntoView({behavior:"smooth", block:"center"});
+}
+/* ============================== photos ============================== */
+var photoTargetId = null;
+function openPhotoPicker(itemId, mode){
+  photoTargetId = itemId;
+  var inp = document.getElementById(mode === "camera" ? "cameraInput" : "albumInput");
+  inp.value = ""; inp.click();
+}
+function processPhotoFiles(files){
+  var item = findItem(photoTargetId); if(!item) return;
+  var pending = files.length;
+  Array.prototype.forEach.call(files, function(file){
+    var reader = new FileReader();
+    reader.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var max = 900, w = img.width, h = img.height;
+        var scale = Math.min(1, max / Math.max(w, h));
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        item.photos.push(cv.toDataURL("image/jpeg", 0.72));
+        if(--pending === 0){ save(); render(); }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+/* ============================== modals ============================== */
+function openModal(html){
+  document.getElementById("modalRoot").innerHTML = '<div class="overlay" id="ovl"><div class="modal">' + html + '</div></div>';
+  document.getElementById("ovl").addEventListener("click", function(e){ if(e.target === this) closeModal(); });
+}
+function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
+function openAddCategory(){
+  openModal('<h3>' + esc(t("addCatT")) + '</h3><p class="desc">' + esc(t("addCatD")) + '</p>'
+    + '<div class="field"><label>' + esc(t("catNameZh")) + '</label><input type="text" id="ncZh" autocomplete="off" /></div>'
+    + '<div class="field"><label>' + esc(t("catNameEn")) + '</label><input type="text" id="ncEn" autocomplete="off" /></div>'
+    + '<div class="field"><label>' + esc(t("catTemplate")) + '</label><select id="ncTpl"><option value="garment">' + esc(t("tplGarment")) + '</option><option value="fabric">' + esc(t("tplFabric")) + '</option></select></div>'
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn primary" id="mOk">' + esc(t("add")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mOk").addEventListener("click", function(){
+    var zh = document.getElementById("ncZh").value.trim();
+    var en = document.getElementById("ncEn").value.trim();
+    if(!zh && !en){ toast(t("nameRequired")); return; }
+    var taken = {}; state.categories.forEach(function(c){ taken[c.code] = 1; });
+    var code = autoCode(zh || en, taken);
+    var cat = { id: uid(), zh: zh || en, en: en || zh, code: code, kind: document.getElementById("ncTpl").value, subs: [] };
+    state.categories.push(cat); state.activeCat = cat.id; save(); closeModal(); render();
+    toast(t("codeIs") + code);
+  });
+}
+function openAddSub(){
+  var cat = getCat(state.activeCat);
+  openModal('<h3>' + esc(t("addSubT")) + ' · ' + esc(nm(cat)) + '</h3><p class="desc">' + esc(t("addSubD")) + '</p>'
+    + '<div class="field"><label>' + esc(t("subNameZh")) + '</label><input type="text" id="nsZh" autocomplete="off" /></div>'
+    + '<div class="field"><label>' + esc(t("subNameEn")) + '</label><input type="text" id="nsEn" autocomplete="off" /></div>'
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn primary" id="mOk">' + esc(t("add")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mOk").addEventListener("click", function(){
+    var zh = document.getElementById("nsZh").value.trim();
+    var en = document.getElementById("nsEn").value.trim();
+    if(!zh && !en){ toast(t("nameRequired")); return; }
+    var taken = {}; cat.subs.forEach(function(s){ taken[s.code] = 1; });
+    var code = autoCode(zh || en, taken);
+    cat.subs.push({ id: uid(), zh: zh || en, en: en || zh, code: code });
+    save(); closeModal(); render();
+    toast(t("codeIs") + cat.code + "-" + code);
+  });
+}
+</script>
+<script>
+"use strict";
+/* ============================== export ============================== */
+var STD_HEADERS = ["编码 Code","小分类 Type","品名/款号 Name / Style No.","颜色 Colour","码数/规格 Size / Spec","货品归属 Ownership","计量方式 Measure","数量/重量 Value","单位 Unit","备注 Remark","状态 Status","照片 Photo"];
+var FAB_HEADERS = ["编码 Code","布料类型 Fabric Type","品名 Name","颜色 Colour","成分 Composition","克重 GSM","缩率% Shrinkage %","支数 Yarn Count","密度 Density","经向 Warp","纬向 Weft","门幅cm Width cm","货品归属 Ownership","计量方式 Measure","卷数/重量 Value","单位 Unit","备注 Remark","状态 Status","照片 Photo"];
+function ownText(o){ return o === "customer" ? "客户订单货品 Customer Order Goods" : "自有货品 Own Stock"; }
+function measureText(m){ return m === "weight" ? "重量 Weight" : "数量 Quantity"; }
+function statusText(c){ return c ? "已确认 Confirmed" : "未确认 Unconfirmed"; }
+function subNameBoth(item){
+  var cat = getCat(item.catId), sub = getSub(cat, item.subId);
+  return sub ? (sub.zh + (sub.en && sub.en !== sub.zh ? " " + sub.en : "")) : "";
+}
+function chunkStr(s, size){
+  var out = []; for(var i = 0; i < s.length; i += size) out.push(s.slice(i, i + size)); return out.length ? out : [""];
+}
+/* ---- built-in XLSX writer: no external library, works offline ---- */
+function xmlEsc(s){ return (s == null ? "" : s.toString()).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function colName(n){ var s = ""; while(n > 0){ var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+var CRC_TABLE = null;
+function crc32(bytes){
+  if(!CRC_TABLE){ CRC_TABLE = []; for(var n = 0; n < 256; n++){ var c = n; for(var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); CRC_TABLE[n] = c >>> 0; } }
+  var crc = 0xFFFFFFFF;
+  for(var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function b64ToBytes(b64){
+  var bin = atob(b64); var out = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function zipStore(files){
+  var enc = new TextEncoder();
+  var parts = [], central = [], offset = 0;
+  var now = new Date();
+  var dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  var dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  files.forEach(function(f){
+    var nameBytes = enc.encode(f.name);
+    var data = typeof f.data === "string" ? enc.encode(f.data) : f.data;
+    var crc = crc32(data);
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, nameBytes.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer)); parts.push(nameBytes); parts.push(data);
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, nameBytes.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer)); central.push(nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  });
+  var centralSize = 0; central.forEach(function(p){ centralSize += p.length; });
+  var eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, files.length, true); eo.setUint16(10, files.length, true);
+  eo.setUint32(12, centralSize, true); eo.setUint32(16, offset, true);
+  var all = parts.concat(central); all.push(new Uint8Array(eo.buffer));
+  return new Blob(all, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function xlsxCell(r, c, v, style){
+  var ref = colName(c) + r;
+  if(v === "" || v == null) return '<c r="' + ref + '" s="' + style + '"/>';
+  if(typeof v === "number" && isFinite(v)) return '<c r="' + ref + '" s="' + style + '"><v>' + v + '</v></c>';
+  return '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+}
+function buildXlsxBlob(manager, dateStr){
+  var XMLNS_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  var XMLNS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  var XMLNS_REL = "http://schemas.openxmlformats.org/package/2006/relationships";
+  var mediaFiles = [], sheetXmls = [], sheetDrawings = [];
+  var byCat = {};
+  state.items.forEach(function(it){ (byCat[it.catId] = byCat[it.catId] || []).push(it); });
+  var usedNames = {}, sheetNames = [];
+  Object.keys(byCat).forEach(function(catId){
+    var cat = getCat(catId);
+    var items = byCat[catId];
+    var sheetName = (cat.zh || "Sheet").replace(/[\\\/\?\*\[\]:]/g, " ").slice(0, 28) || "Sheet";
+    if(usedNames[sheetName]) sheetName = sheetName.slice(0, 24) + " " + cat.code;
+    usedNames[sheetName] = 1; sheetNames.push(sheetName);
+    var headers = cat.kind === "fabric" ? FAB_HEADERS : STD_HEADERS;
+    var lastCol = headers.length;
+    var cols = "<cols>";
+    for(var ci = 1; ci <= lastCol; ci++){ var w = ci === lastCol ? 15 : 16; if(ci === 1) w = 17; if(ci === 3) w = 20; cols += '<col min="' + ci + '" max="' + ci + '" width="' + w + '" customWidth="1"/>'; }
+    cols += "</cols>";
+    var rows = "";
+    rows += '<row r="1">' + xlsxCell(1, 1, "ZPTB仓库盘点系统  ZPTB Warehouse Inventory System", 1) + "</row>";
+    rows += '<row r="2">' + xlsxCell(2, 1, "盘点日期 Inventory Date: " + dateStr, 3) + "</row>";
+    rows += '<row r="3">' + xlsxCell(3, 1, "盘点负责人 Inventory Manager: " + manager, 3) + "</row>";
+    rows += '<row r="4">' + xlsxCell(4, 1, "大分类 Category: " + cat.zh + (cat.en && cat.en !== cat.zh ? " " + cat.en : ""), 3) + "</row>";
+    var hr = '<row r="5">';
+    headers.forEach(function(hd, i){ hr += xlsxCell(5, i + 1, hd, 2); });
+    rows += hr + "</row>";
+    var anchors = "", sheetMedia = [], imgCount = 0;
+    items.forEach(function(item, ri){
+      var r = 6 + ri;
+      var vals;
+      if(cat.kind === "fabric"){
+        vals = [item.code, subNameBoth(item), item.name, item.color, item.composition, item.gsm, item.shrinkage, item.count, item.density, item.warp, item.weft, item.width, ownText(item.ownership), measureText(item.measure), item.value === "" ? "" : Number(item.value), item.unit, item.remark, statusText(item.confirmed), ""];
+      } else {
+        vals = [item.code, subNameBoth(item), item.name, item.color, item.size, ownText(item.ownership), measureText(item.measure), item.value === "" ? "" : Number(item.value), item.unit, item.remark, statusText(item.confirmed), ""];
+      }
+      var rowAttr = (item.photos && item.photos.length) ? ' ht="52" customHeight="1"' : "";
+      var row = '<row r="' + r + '"' + rowAttr + ">";
+      vals.forEach(function(v, i){ row += xlsxCell(r, i + 1, v, 3); });
+      rows += row + "</row>";
+      if(item.photos && item.photos.length){
+        item.photos.slice(0, 3).forEach(function(p, pi){
+          var b64 = p.split(",")[1]; if(!b64) return;
+          imgCount++;
+          var mediaName = "image" + (mediaFiles.length + 1) + ".jpeg";
+          var mf = { name: "xl/media/" + mediaName, data: b64ToBytes(b64) };
+          mediaFiles.push(mf); sheetMedia.push(mediaName);
+          anchors += '<xdr:oneCellAnchor><xdr:from><xdr:col>' + (lastCol - 1) + '</xdr:col><xdr:colOff>' + (pi * 365760 + 22860) + '</xdr:colOff><xdr:row>' + (r - 1) + '</xdr:row><xdr:rowOff>22860</xdr:rowOff></xdr:from><xdr:ext cx="438150" cy="438150"/>'
+            + '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (imgCount + 1) + '" name="Photo' + imgCount + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId' + imgCount + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="438150" cy="438150"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
+        });
+      }
+    });
+    var merges = '<mergeCells count="4"><mergeCell ref="A1:' + colName(lastCol) + '1"/><mergeCell ref="A2:' + colName(lastCol) + '2"/><mergeCell ref="A3:' + colName(lastCol) + '3"/><mergeCell ref="A4:' + colName(lastCol) + '4"/></mergeCells>';
+    var hasDraw = anchors.length > 0;
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<worksheet xmlns="' + XMLNS_MAIN + '" xmlns:r="' + XMLNS_R + '">'
+      + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A6" sqref="A6"/></sheetView></sheetViews>'
+      + '<sheetFormatPr defaultRowHeight="15"/>' + cols + "<sheetData>" + rows + "</sheetData>" + merges
+      + (hasDraw ? '<drawing r:id="rId1"/>' : "") + "</worksheet>";
+    sheetXmls.push(xml);
+    if(hasDraw){
+      var dxml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + XMLNS_R + '">' + anchors + "</xdr:wsDr>";
+      var drels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + XMLNS_REL + '">'
+        + sheetMedia.map(function(mn, i){ return '<Relationship Id="rId' + (i + 1) + '" Type="' + XMLNS_R + '/image" Target="../media/' + mn + '"/>'; }).join("") + "</Relationships>";
+      sheetDrawings.push({ xml: dxml, rels: drels });
+    } else sheetDrawings.push(null);
+  });
+  /* hidden data sheet for reliable re-import (same layout as before) */
+  var dataRows = [];
+  var meta = JSON.stringify({ app: "ZPTB-Inventory", version: 1, date: dateStr, manager: manager });
+  dataRows.push(["META"].concat(chunkStr(meta, 15000)));
+  state.items.forEach(function(item){
+    var cat = getCat(item.catId), sub = getSub(cat, item.subId);
+    var rec = { code: item.code, catZh: cat.zh, catEn: cat.en, catCode: cat.code, catKind: cat.kind,
+      subZh: sub ? sub.zh : "", subEn: sub ? sub.en : "", subCode: sub ? sub.code : "",
+      name: item.name, color: item.color, size: item.size, composition: item.composition, gsm: item.gsm,
+      shrinkage: item.shrinkage, count: item.count, density: item.density, warp: item.warp, weft: item.weft, width: item.width,
+      ownership: item.ownership, measure: item.measure, value: item.value, unit: item.unit, remark: item.remark, confirmed: item.confirmed };
+    dataRows.push(["ITEM", item.code].concat(chunkStr(JSON.stringify(rec), 15000)));
+    (item.photos || []).forEach(function(p, pi){ dataRows.push(["PHOTO", item.code, pi].concat(chunkStr(p, 15000))); });
+  });
+  var drows = "";
+  dataRows.forEach(function(rw, ri){
+    var row = '<row r="' + (ri + 1) + '">';
+    rw.forEach(function(v, ci){ row += xlsxCell(ri + 1, ci + 1, v, 0); });
+    drows += row + "</row>";
+  });
+  var dataXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<worksheet xmlns="' + XMLNS_MAIN + '"><sheetData>' + drows + "</sheetData></worksheet>";
+  var totalSheets = sheetXmls.length + 1;
+  /* workbook */
+  var sheetsXml = "", i;
+  for(i = 0; i < sheetNames.length; i++) sheetsXml += '<sheet name="' + xmlEsc(sheetNames[i]) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
+  sheetsXml += '<sheet name="_DATA" sheetId="' + totalSheets + '" state="veryHidden" r:id="rId' + totalSheets + '"/>';
+  var workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<workbook xmlns="' + XMLNS_MAIN + '" xmlns:r="' + XMLNS_R + '"><sheets>' + sheetsXml + "</sheets></workbook>";
+  var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + XMLNS_REL + '">';
+  for(i = 1; i <= totalSheets; i++) wbRels += '<Relationship Id="rId' + i + '" Type="' + XMLNS_R + '/worksheet" Target="worksheets/sheet' + i + '.xml"/>';
+  wbRels += '<Relationship Id="rId' + (totalSheets + 1) + '" Type="' + XMLNS_R + '/styles" Target="styles.xml"/></Relationships>';
+  var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<styleSheet xmlns="' + XMLNS_MAIN + '">'
+    + '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF0D2C4E"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+    + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF12406F"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    + '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  /* content types */
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Default Extension="jpeg" ContentType="image/jpeg"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
+  for(i = 1; i <= totalSheets; i++) ct += '<Override PartName="/xl/worksheets/sheet' + i + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+  var drawingCount = 0;
+  sheetDrawings.forEach(function(d){ if(d){ drawingCount++; ct += '<Override PartName="/xl/drawings/drawing' + drawingCount + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>'; } });
+  ct += "</Types>";
+  var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="' + XMLNS_REL + '"><Relationship Id="rId1" Type="' + XMLNS_R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  /* assemble zip */
+  var files = [
+    { name: "[Content_Types].xml", data: ct },
+    { name: "_rels/.rels", data: rootRels },
+    { name: "xl/workbook.xml", data: workbookXml },
+    { name: "xl/_rels/workbook.xml.rels", data: wbRels },
+    { name: "xl/styles.xml", data: stylesXml }
+  ];
+  drawingCount = 0;
+  sheetXmls.forEach(function(sx, si){
+    files.push({ name: "xl/worksheets/sheet" + (si + 1) + ".xml", data: sx });
+    var d = sheetDrawings[si];
+    if(d){
+      drawingCount++;
+      files.push({ name: "xl/drawings/drawing" + drawingCount + ".xml", data: d.xml });
+      files.push({ name: "xl/drawings/_rels/drawing" + drawingCount + ".xml.rels", data: d.rels });
+      files.push({ name: "xl/worksheets/_rels/sheet" + (si + 1) + ".xml.rels", data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="' + XMLNS_REL + '"><Relationship Id="rId1" Type="' + XMLNS_R + '/drawing" Target="../drawings/drawing' + drawingCount + '.xml"/></Relationships>' });
+    }
+  });
+  files.push({ name: "xl/worksheets/sheet" + totalSheets + ".xml", data: dataXml });
+  mediaFiles.forEach(function(mf){ files.push(mf); });
+  return zipStore(files);
+}
+function findDuplicates(){
+  var histByKey = {};
+  state.history.forEach(function(h){
+    h.items.forEach(function(hi){ var k = itemKey(hi); if(hi.code && !histByKey[k]) histByKey[k] = { item: hi, entry: h }; });
+  });
+  var dups = [];
+  state.items.forEach(function(it){
+    var found = histByKey[itemKey(it)];
+    if(found && found.item.code && found.item.code !== it.code) dups.push({ cur: it, old: found.item, entry: found.entry });
+  });
+  return dups;
+}
+function startExport(){
+  if(state.items.length === 0){ toast(t("exportEmpty")); return; }
+  state.items.forEach(function(it){ ensureCode(it); });
+  save();
+  var unconf = state.items.filter(function(it){ return !it.confirmed; }).length;
+  if(unconf > 0){
+    openModal('<h3>' + esc(t("unconfT")) + '</h3><p class="desc">' + esc(t("unconfD1")) + '<b>' + unconf + '</b>' + esc(t("unconfD2")) + '</p>'
+      + '<div class="row-btns"><button type="button" class="btn" id="mBack">' + esc(t("backCheck")) + '</button>'
+      + '<button type="button" class="btn primary" id="mGo">' + esc(t("continueExport")) + '</button></div>');
+    document.getElementById("mBack").addEventListener("click", closeModal);
+    document.getElementById("mGo").addEventListener("click", function(){ dupStep(); });
+  } else dupStep();
+}
+function dupStep(){
+  var dups = findDuplicates();
+  if(dups.length === 0){ managerStep({}); return; }
+  var cards = dups.map(function(d, i){
+    return '<div class="dup-card"><h4>' + esc(t("itemWord")) + ' ' + (i + 1) + '</h4><div class="dup-cols">'
+      + '<div class="box"><b>' + esc(t("dupCurrent")) + esc(d.cur.code) + ')</b><div>' + esc(describeItem(d.cur)) + '</div></div>'
+      + '<div class="box"><b>' + esc(t("dupHistory")) + esc(d.entry.date || "") + ' · ' + esc(d.old.code) + ')</b><div>' + esc(describeItem(d.old)) + '</div></div></div>'
+      + '<div class="choose"><label><input type="radio" name="dup' + i + '" value="old" checked /> ' + esc(t("dupUseOld")) + ' (' + esc(d.old.code) + ')</label>'
+      + '<label><input type="radio" name="dup' + i + '" value="new" /> ' + esc(t("dupUseNew")) + ' (' + esc(d.cur.code) + ')</label></div></div>';
+  }).join("");
+  openModal('<h3>' + esc(t("dupT")) + '</h3><p class="desc">' + esc(t("dupD")) + '</p>' + cards
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn primary" id="mGo">' + esc(t("continueExport")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mGo").addEventListener("click", function(){
+    var choices = {};
+    dups.forEach(function(d, i){
+      var sel = document.querySelector('input[name="dup' + i + '"]:checked');
+      choices[d.cur.id] = (sel && sel.value === "old") ? d.old.code : null;
+    });
+    managerStep(choices);
+  });
+}
+function managerStep(dupChoices){
+  openModal('<h3>' + esc(t("managerT")) + '</h3><p class="desc">' + esc(t("managerD")) + '</p>'
+    + '<div class="field"><label>' + esc(t("managerName")) + '</label><input type="text" id="expName" placeholder="' + esc(t("managerPh")) + '" autocomplete="off" /></div>'
+    + '<div class="field"><label>' + esc(t("invDate")) + '</label><input type="date" id="expDate" value="' + todayStr() + '" /></div>'
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn gold" id="mGo">' + esc(t("doExport")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mGo").addEventListener("click", function(){
+    var name = document.getElementById("expName").value.trim();
+    var dateStr = document.getElementById("expDate").value || todayStr();
+    if(!name){ toast(t("nameNeeded")); return; }
+    Object.keys(dupChoices).forEach(function(itemId){
+      if(dupChoices[itemId]){ var it = findItem(itemId); if(it) it.code = dupChoices[itemId]; }
+    });
+    doExport(name, dateStr);
+  });
+}
+function doExport(manager, dateStr){
+  closeModal(); toast(t("exporting"));
+  var blob;
+  try{ blob = buildXlsxBlob(manager, dateStr); }
+  catch(e){ toast("Excel error: " + (e && e.message ? e.message : e)); return; }
+  var fileName = (state.lang === "en" ? "ZPTB_Inventory_" : "ZPTB仓库盘点_") + dateStr + ".xlsx";
+  var url = URL.createObjectURL(blob);
+  var fp = state.items.map(function(i){ return i.id + ":" + i.code; }).join(",") + "|" + dateStr + "|" + manager;
+  if(fp !== state.lastExportFp){
+    state.history.unshift({ id: uid(), date: dateStr, manager: manager, source: "export", fileName: fileName,
+      items: JSON.parse(JSON.stringify(state.items)) });
+    state.lastExportFp = fp;
+  }
+  save(); render();
+  /* first try the automatic download */
+  try{
+    var tmp = document.createElement("a");
+    tmp.href = url; tmp.download = fileName;
+    document.body.appendChild(tmp); tmp.click(); tmp.remove();
+  }catch(e){}
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 300000);
+  /* some in-app browsers block automatic downloads, so also offer a big manual
+     download button (a real user tap) and a share-sheet save option */
+  var shareFile = null;
+  try{
+    if(navigator.canShare && window.File){
+      var f = new File([blob], fileName, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      if(navigator.canShare({ files: [f] })) shareFile = f;
+    }
+  }catch(e){}
+  openModal('<h3>' + esc(t("exportDoneT")) + '</h3><p class="desc">' + esc(t("exportDoneD")) + '</p>'
+    + '<p class="desc">' + esc(t("dlNote")) + '</p>'
+    + '<a class="btn gold" href="' + url + '" download="' + esc(fileName) + '" style="width:100%;min-height:3rem;font-size:16px;text-decoration:none;">' + esc(t("dlBtn")) + '</a>'
+    + (shareFile ? '<button type="button" class="btn" id="mShare" style="width:100%;margin-top:9px;">' + esc(t("shareBtn")) + '</button>' : '')
+    + '<div class="row-btns"><button type="button" class="btn" id="mKeep">' + esc(t("keepEditing")) + '</button>'
+    + '<button type="button" class="btn primary" id="mNew">' + esc(t("archiveNew")) + '</button></div>');
+  if(shareFile){
+    document.getElementById("mShare").addEventListener("click", function(){
+      navigator.share({ files: [shareFile] }).catch(function(){});
+    });
+  }
+  document.getElementById("mKeep").addEventListener("click", closeModal);
+  document.getElementById("mNew").addEventListener("click", function(){ archiveAndNew(); });
+  toast(t("exportDone"));
+}
+function archiveAndNew(){
+  var fp = state.items.map(function(i){ return i.id + ":" + i.code; }).join(",");
+  var already = state.lastExportFp && state.lastExportFp.indexOf(fp) === 0 && fp !== "";
+  if(state.items.length && !already){
+    state.history.unshift({ id: uid(), date: todayStr(), manager: "", source: "archive", fileName: "",
+      items: JSON.parse(JSON.stringify(state.items)) });
+  }
+  state.items = []; state.lastExportFp = "";
+  save(); closeModal(); render(); toast(t("savedTip"));
+}
+/* ============================== import ============================== */
+function cellText(ws, r, c){
+  var cell = ws.getCell(r, c);
+  var v = cell ? cell.value : null;
+  if(v == null) return "";
+  if(typeof v === "object"){ if(v.text) return v.text; if(v.richText) return v.richText.map(function(x){ return x.text; }).join(""); if(v.result != null) return String(v.result); return ""; }
+  return String(v);
+}
+function findOrCreateCat(zh, en, code, kind){
+  var found = null;
+  state.categories.forEach(function(c){ if(code && c.code === code && (c.zh === zh || c.en === en)) found = c; });
+  if(!found) state.categories.forEach(function(c){ if(c.zh === zh || (en && c.en === en)) found = c; });
+  if(found) return found;
+  var taken = {}; state.categories.forEach(function(c){ taken[c.code] = 1; });
+  var cat = { id: uid(), zh: zh || en || "Category", en: en || zh || "Category", code: (code && !taken[code]) ? code : autoCode(zh || en, taken), kind: kind || "garment", subs: [] };
+  state.categories.push(cat); return cat;
+}
+function findOrCreateSub(cat, zh, en, code){
+  if(!zh && !en) return null;
+  var found = null;
+  cat.subs.forEach(function(s){ if(s.zh === zh || (en && s.en === en)) found = s; });
+  if(found) return found;
+  var taken = {}; cat.subs.forEach(function(s){ taken[s.code] = 1; });
+  var sub = { id: uid(), zh: zh || en, en: en || zh, code: (code && !taken[code]) ? code : autoCode(zh || en, taken) };
+  cat.subs.push(sub); return sub;
+}
+function importFromDataSheet(wb, fileName){
+  var ds = null;
+  wb.eachSheet(function(ws){ if(ws.name === "_DATA") ds = ws; });
+  if(!ds) return null;
+  var meta = { date: todayStr(), manager: "" };
+  var recs = [], photosByCode = {};
+  ds.eachRow(function(row){
+    var kind = cellText(ds, row.number, 1);
+    function joinFrom(startCol){
+      var parts = [];
+      row.eachCell(function(cell, col){ if(col >= startCol) parts.push(cellText(ds, row.number, col)); });
+      return parts.join("");
+    }
+    if(kind === "META"){ try{ var m = JSON.parse(joinFrom(2)); meta.date = m.date || meta.date; meta.manager = m.manager || ""; }catch(e){} }
+    else if(kind === "ITEM"){ try{ recs.push(JSON.parse(joinFrom(3))); }catch(e){} }
+    else if(kind === "PHOTO"){
+      var code = cellText(ds, row.number, 2);
+      (photosByCode[code] = photosByCode[code] || []).push(joinFrom(4));
+    }
+  });
+  if(recs.length === 0) return null;
+  var items = recs.map(function(rec){
+    var cat = findOrCreateCat(rec.catZh, rec.catEn, rec.catCode, rec.catKind);
+    var sub = findOrCreateSub(cat, rec.subZh, rec.subEn, rec.subCode);
+    registerCode(rec.code);
+    return { id: uid(), catId: cat.id, subId: sub ? sub.id : "", name: rec.name || "", color: rec.color || "", size: rec.size || "",
+      composition: rec.composition || "", gsm: rec.gsm || "", shrinkage: rec.shrinkage || "", count: rec.count || "", density: rec.density || "",
+      warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", ownership: rec.ownership || "own",
+      measure: rec.measure || "qty", value: rec.value == null ? "" : rec.value, unit: rec.unit || "件",
+      remark: rec.remark || "", confirmed: !!rec.confirmed, photos: photosByCode[rec.code] || [], code: rec.code || "" };
+  });
+  return { id: uid(), date: meta.date, manager: meta.manager, source: "import", fileName: fileName, items: items };
+}
+function importFromVisibleSheets(wb, fileName){
+  var items = [], manager = "", dateStr = todayStr();
+  var COLMAP = [
+    ["code", ["编码","code"]], ["sub", ["小分类","布料类型","type"]], ["name", ["品名","name"]], ["color", ["颜色","colour","color"]],
+    ["size", ["码数","规格","size"]], ["composition", ["成分","composition"]], ["gsm", ["克重","gsm"]], ["shrinkage", ["缩率","shrinkage"]],
+    ["count", ["支数","count"]], ["density", ["密度","density"]], ["warp", ["经向","warp"]], ["weft", ["纬向","weft"]],
+    ["width", ["门幅","width"]], ["ownership", ["归属","ownership"]], ["measure", ["计量","measure"]], ["value", ["数量","卷数","value"]],
+    ["unit", ["单位","unit"]], ["remark", ["备注","remark"]], ["status", ["状态","status"]]
+  ];
+  wb.eachSheet(function(ws){
+    if(ws.name === "_DATA") return;
+    var headerRow = 0, colIdx = {};
+    for(var r = 1; r <= Math.min(10, ws.rowCount); r++){
+      var foundCode = false;
+      for(var c = 1; c <= ws.columnCount; c++){
+        var txt = cellText(ws, r, c).toLowerCase();
+        COLMAP.forEach(function(pair){
+          if(colIdx[pair[0]] == null && pair[1].some(function(k){ return txt.indexOf(k) >= 0; })) colIdx[pair[0]] = c;
+        });
+        if(txt.indexOf("编码") >= 0 || txt === "code") foundCode = true;
+      }
+      if(foundCode){ headerRow = r; break; } else colIdx = {};
+    }
+    if(!headerRow) return;
+    for(var rr = 1; rr < headerRow; rr++){
+      for(var cc = 1; cc <= Math.min(4, ws.columnCount); cc++){
+        var tx = cellText(ws, rr, cc);
+        if(tx.indexOf("盘点负责人") >= 0 || tx.indexOf("Inventory Manager") >= 0) manager = tx.split(/[:：]/).slice(1).join(":").trim() || manager;
+        if(tx.indexOf("盘点日期") >= 0 || tx.indexOf("Inventory Date") >= 0){ var dm = /\d{4}-\d{2}-\d{2}/.exec(tx); if(dm) dateStr = dm[0]; }
+      }
+    }
+    var isFabric = colIdx.gsm != null;
+    var cat = findOrCreateCat(ws.name, ws.name, "", isFabric ? "fabric" : "garment");
+    for(var r2 = headerRow + 1; r2 <= ws.rowCount; r2++){
+      function gv(key){ return colIdx[key] != null ? cellText(ws, r2, colIdx[key]).trim() : ""; }
+      var code = gv("code"), subName = gv("sub");
+      if(!code && !subName && !gv("name") && !gv("color")) continue;
+      var subZh = subName.split(/\s+/)[0] || "";
+      var codeSeg = ""; var cm = /^(.+)-([A-Za-z]+)-\d+$/.exec(code); if(cm) codeSeg = cm[2];
+      var sub = findOrCreateSub(cat, subZh, subName, codeSeg);
+      var own = gv("ownership"); var measure = gv("measure"); var st = gv("status");
+      registerCode(code);
+      items.push({ id: uid(), catId: cat.id, subId: sub ? sub.id : "", name: gv("name"), color: gv("color"), size: gv("size"),
+        composition: gv("composition"), gsm: gv("gsm"), shrinkage: gv("shrinkage").replace("%",""), count: gv("count"), density: gv("density"),
+        warp: gv("warp"), weft: gv("weft"), width: gv("width").replace(/cm/i,""), ownership: (own.indexOf("客户") >= 0 || /customer/i.test(own)) ? "customer" : "own",
+        measure: (measure.indexOf("重量") >= 0 || /weight/i.test(measure)) ? "weight" : "qty",
+        value: gv("value") === "" ? "" : (isNaN(Number(gv("value"))) ? gv("value") : Number(gv("value"))),
+        unit: gv("unit") || "件", remark: gv("remark"), confirmed: (st.indexOf("已确认") >= 0 || /^confirmed$/i.test(st)), photos: [], code: code });
+    }
+  });
+  if(items.length === 0) return null;
+  return { id: uid(), date: dateStr, manager: manager, source: "import", fileName: fileName, items: items };
+}
+function ensureExcelJS(cb){
+  if(typeof ExcelJS !== "undefined"){ cb(true); return; }
+  var urls = [
+    "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js",
+    "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",
+    "https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js"
+  ];
+  var i = 0;
+  function next(){
+    if(typeof ExcelJS !== "undefined"){ cb(true); return; }
+    if(i >= urls.length){ cb(false); return; }
+    var s = document.createElement("script");
+    s.src = urls[i++]; s.onload = next; s.onerror = next;
+    document.head.appendChild(s);
+  }
+  next();
+}
+function importFiles(files){
+  ensureExcelJS(function(ok){
+    if(!ok){ toast(state.lang === "en" ? "Excel library failed to load — check your network and retry." : "Excel 组件加载失败，请检查网络后重试。"); return; }
+    importFilesInner(files);
+  });
+}
+function importFilesInner(files){
+  var okFiles = 0, okItems = 0, skipped = [];
+  var chain = Promise.resolve();
+  Array.prototype.forEach.call(files, function(file){
+    chain = chain.then(function(){
+      return file.arrayBuffer().then(function(buf){
+        var wb = new ExcelJS.Workbook();
+        return wb.xlsx.load(buf).then(function(){
+          var entry = importFromDataSheet(wb, file.name) || importFromVisibleSheets(wb, file.name);
+          if(entry){ state.history.unshift(entry); okFiles++; okItems += entry.items.length; }
+          else skipped.push(file.name);
+        });
+      }).catch(function(){ skipped.push(file.name); });
+    });
+  });
+  chain.then(function(){
+    save(); render();
+    var msg = t("importOk1") + okFiles + t("importOk2") + okItems + t("importOk3");
+    if(skipped.length) msg += t("importSkip") + skipped.length;
+    toast(msg);
+    openSettings();
+  });
+}
+/* ============================== settings & history ============================== */
+function sourceLabel(s){ return s === "export" ? t("sourceExport") : (s === "import" ? t("sourceImport") : t("sourceArchive")); }
+function openSettings(){
+  var hist = state.history.map(function(h, i){
+    return '<div class="hist-item"><div class="t">' + esc(h.date || "") + (h.manager ? ' · ' + esc(h.manager) : '') + '</div>'
+      + '<div class="m">' + esc(sourceLabel(h.source)) + ' · ' + h.items.length + ' ' + esc(t("entries")) + (h.fileName ? ' · ' + esc(h.fileName) : '') + '</div>'
+      + '<div class="row-btns"><button type="button" class="btn small" data-hview="' + i + '">' + esc(t("view")) + '</button>'
+      + '<button type="button" class="btn small" data-hmerge="' + i + '">' + esc(t("merge")) + '</button>'
+      + '<button type="button" class="btn small danger" data-hdel="' + i + '">' + esc(t("delEntry")) + '</button></div></div>';
+  }).join("");
+  openModal('<h3>' + esc(t("settings")) + '</h3>'
+    + '<p class="desc" style="margin-top:8px;"><b>' + esc(t("importT")) + '</b><br/>' + esc(t("importD")) + '</p>'
+    + '<button type="button" class="btn primary" id="impBtn" style="width:100%;">' + esc(t("chooseFiles")) + '</button>'
+    + '<p class="desc" style="margin-top:16px;"><b>' + esc(t("historyT")) + '</b><br/>' + esc(t("historyD")) + '</p>'
+    + (state.history.length ? hist : '<p class="desc">' + esc(t("noHistory")) + '</p>')
+    + '<p class="desc" style="margin-top:16px;"><b>' + esc(t("clearT")) + '</b><br/>' + esc(t("clearD")) + '</p>'
+    + '<button type="button" class="btn danger" id="clearBtn" style="width:100%;">' + esc(t("clearBtn")) + '</button>'
+    + '<div class="row-btns"><button type="button" class="btn" id="mClose">' + esc(t("close")) + '</button></div>');
+  document.getElementById("mClose").addEventListener("click", closeModal);
+  document.getElementById("impBtn").addEventListener("click", function(){
+    var inp = document.getElementById("importInput"); inp.value = ""; inp.click();
+  });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    openModal('<h3>' + esc(t("clearT")) + '</h3><p class="desc">' + esc(t("clearD")) + '</p>'
+      + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+      + '<button type="button" class="btn danger" id="mOk">' + esc(t("clearOk")) + '</button></div>');
+    document.getElementById("mCancel").addEventListener("click", openSettings);
+    document.getElementById("mOk").addEventListener("click", function(){
+      var lang = state.lang; state = defaultState(); state.lang = lang; save(); closeModal(); render();
+    });
+  });
+  document.querySelectorAll("[data-hview]").forEach(function(b){
+    b.addEventListener("click", function(){ viewHistory(parseInt(b.getAttribute("data-hview"), 10)); });
+  });
+  document.querySelectorAll("[data-hmerge]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var h = state.history[parseInt(b.getAttribute("data-hmerge"), 10)]; if(!h) return;
+      h.items.forEach(function(hi){
+        var copy = JSON.parse(JSON.stringify(hi)); copy.id = uid(); registerCode(copy.code);
+        state.items.push(copy);
+      });
+      if(h.items.length) state.activeCat = h.items[0].catId;
+      save(); closeModal(); render(); toast(t("mergeDone"));
+    });
+  });
+  document.querySelectorAll("[data-hdel]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var idx = parseInt(b.getAttribute("data-hdel"), 10);
+      openModal('<h3>' + esc(t("delEntryT")) + '</h3><p class="desc">' + esc(t("delEntryD")) + '</p>'
+        + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+        + '<button type="button" class="btn danger" id="mOk">' + esc(t("okDelete")) + '</button></div>');
+      document.getElementById("mCancel").addEventListener("click", openSettings);
+      document.getElementById("mOk").addEventListener("click", function(){ state.history.splice(idx, 1); save(); openSettings(); });
+    });
+  });
+}
+function viewHistory(idx){
+  var h = state.history[idx]; if(!h) return;
+  var body = h.items.map(function(it){
+    var photos = (it.photos || []).map(function(p){ return '<img src="' + p + '" alt="" />'; }).join("");
+    return '<div class="view-item"><div class="vt">' + esc(nm(getCat(it.catId))) + ' · ' + esc(describeItem(it).split("\n")[1] || "") + '</div>'
+      + '<div class="vm">' + esc(describeItem(it)) + '\n' + esc(t("status")) + ': ' + esc(it.confirmed ? t("confirmed") : t("unconfirmed")) + '</div>' + photos + '</div>';
+  }).join("");
+  openModal('<h3>' + esc(t("histViewT")) + '</h3><p class="desc">' + esc(h.date || "") + (h.manager ? ' · ' + esc(t("manager")) + ': ' + esc(h.manager) : '') + ' · ' + h.items.length + ' ' + esc(t("entries")) + '</p>'
+    + body + '<div class="row-btns"><button type="button" class="btn" id="mBack">' + esc(t("close")) + '</button></div>');
+  document.getElementById("mBack").addEventListener("click", openSettings);
+}
+/* ============================== init ============================== */
+function buildDatalists(){
+  var old = document.getElementById("colorList"); if(old) old.remove();
+  old = document.getElementById("sizeList"); if(old) old.remove();
+}
+var baseRender = render;
+render = function(){ baseRender(); buildDatalists(); };
+document.getElementById("langZh").addEventListener("click", function(){ state.lang = "zh"; save(); render(); });
+document.getElementById("langEn").addEventListener("click", function(){ state.lang = "en"; save(); render(); });
+document.getElementById("settingsBtn").addEventListener("click", openSettings);
+document.getElementById("searchInput").addEventListener("input", function(e){ ui.q = e.target.value; render(); });
+document.getElementById("filterSelect").addEventListener("change", function(e){ ui.filter = e.target.value; render(); });
+document.getElementById("addItemBtn").addEventListener("click", addItem);
+document.getElementById("exportBtn").addEventListener("click", startExport);
+document.getElementById("newSheetBtn").addEventListener("click", function(){
+  if(state.items.length === 0){ state.lastExportFp = ""; save(); render(); return; }
+  openModal('<h3>' + esc(t("newSheetT")) + '</h3><p class="desc">' + esc(t("newSheetD")) + '</p>'
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn primary" id="mOk">' + esc(t("newSheetOk")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mOk").addEventListener("click", archiveAndNew);
+});
+document.getElementById("cameraInput").addEventListener("change", function(e){ if(e.target.files.length) processPhotoFiles(e.target.files); });
+document.getElementById("albumInput").addEventListener("change", function(e){ if(e.target.files.length) processPhotoFiles(e.target.files); });
+document.getElementById("importInput").addEventListener("change", function(e){ if(e.target.files.length) importFiles(e.target.files); });
+render();
+</script>
+</body>
+</html>
