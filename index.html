@@ -261,6 +261,17 @@
       .lookup-row.low .lk-name{ color:var(--red); }
       .lookup-row.low .lk-qty{ color:var(--red); }
       .lookup-row.low .lk-meta{ color:var(--red); }
+      .lookup-row.tap{ cursor:pointer; }
+      .lookup-row.tap:active{ background:var(--surface2); }
+      .lookup-row.tap .lk-go{ font-size:19px; font-weight:700; color:var(--ink2); line-height:1; align-self:center; }
+      .lookup-row .lk-hint{ color:var(--blue); font-size:12.5px; font-weight:600; margin-top:5px; }
+      .lk-detail{ font-size:14.5px; line-height:1.75; }
+      .lk-detail .lk-drow{ display:flex; gap:10px; padding:7px 0; border-bottom:1px solid var(--line-soft); }
+      .lk-detail .lk-drow:last-child{ border-bottom:0; }
+      .lk-detail .lk-dk{ flex:0 0 118px; color:var(--ink2); font-size:13px; font-weight:600; padding-top:1px; }
+      .lk-detail .lk-dv{ flex:1; min-width:0; font-weight:600; word-break:break-word; }
+      .lk-detail .lk-dv.big{ font-size:17px; font-weight:800; }
+      .item.flash{ outline:2px solid var(--navy); outline-offset:2px; }
       .lk-low-badge{ font-size:11.5px; font-weight:700; background:var(--red); color:#fff; border-radius:999px; padding:2px 9px; white-space:nowrap; flex:none; align-self:center; }
       .lk-low-toggle{ display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:600; color:var(--red); cursor:pointer; flex:none; min-height:2.25rem; }
       .lk-low-toggle input{ width:18px; height:18px; min-height:18px; accent-color:var(--red); margin:0; flex:none; cursor:pointer; }
@@ -586,6 +597,10 @@
 
     <div class="fab-bar hidden" id="invFab">
       <div class="in">
+        <button class="btn primary" id="stockInBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+          <span id="stockInBtnText"></span>
+        </button>
         <button class="btn gold" id="exportBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span id="exportBtnText"></span>
@@ -693,6 +708,18 @@ var I = {
     shareBtn: "分享 / 保存到文件",
     exportDoneT: "导出完成", exportDoneD: "表格已生成并下载。这份记录已存入历史记录。接下来要新建一张空白盘点吗？",
     keepEditing: "继续编辑当前清单", archiveNew: "存档并新建盘点",
+    stockInBtn: "放入仓库", stockInT: "放入仓库",
+    stockInD: "将把这张盘点表里已经确认的货品放入仓库：它们会从这张盘点表里移走，进入仓库库存（在「仓库货物查询」里能查到，也能作为下次查货的表）；还没确认的货品会留在表里，接着盘。放入记录会保存在历史记录里，不会丢。记得点「一键上传服务器」，别人才能看到。注意：国内采购单里的货不能在这里直接放入，必须先到「查货」里对着采购单逐项核对，再从那边一键入库。",
+    stockInOk: "确认放入仓库", stockInNone: "还没有已确认的货品：先逐行点「确认」，再放入仓库。",
+    stockInDoneMsg: "已把 {n} 条货品放入仓库，盘点表里只剩下未确认的货品",
+    stockInBlockT: "这些货要先查货才能入库",
+    stockInBlockD: "下面这些货，在还没入库的国内采购单里有同样的货。国内来的货必须由文员先在「查货」里对着采购单逐项核对，再一键入库，不能直接从盘点表放入仓库——不然查货这一步就被跳过了。这些货会留在盘点表里，不会丢；不在采购单里的货（仓库原有的货）不受影响，照常放入。",
+    stockInBlockPo: "采购单：{po}",
+    stockInRestBtn: "只放入其余 {n} 条",
+    stockInGoCheck: "去查货",
+    stockInBlockedToast: "这些货在还没入库的采购单里，要先查货才能入库",
+    stockInHeldMsg: "另有 {n} 条是采购单里的货，要先查货，已留在盘点表里",
+    sourceStockIn: "放入仓库",
     importOk1: "已导入 ", importOk2: " 份表格，共 ", importOk3: " 条记录", importSkip: "，跳过无法识别的文件 ",
     photoFail: "照片保存失败：本机存储空间可能不足，请先导出并删掉部分照片。",
     savedTip: "已自动保存",
@@ -713,7 +740,7 @@ var I = {
     wrongQtyT: "打叉的行还没填新数量", wrongQtyD1: "有 ", wrongQtyD2: " 行打了叉但没填新数量，请填好再点完成。",
     checkerNeeded: "请先填写查货人姓名",
     checkExporting: "正在生成查货表…", checkDone: "查货表已生成并下载",
-    checkDoneT: "查货完成", checkDoneD: "查货表已生成并下载；打叉行的数量已同步更新到原来的盘点表里，这次查货也已存入查货记录（在设置里查看）。",
+    checkDoneT: "查货完成", checkDoneD: "查货表已生成并下载；打叉行的新数量已经写回原来的盘点表，这次查货也已存入查货记录（在设置里查看）。点「一键上传服务器」后，货物查询里的数量和低库存提醒也会按新数量更新。",
     checkImportFail: "这个表格没能识别，请选本系统导出的盘点表。",
     keepChecking: "继续查货",
     chkRemark: "备注", chkRemarkPh: "如少了 2 件、破损等，可写一句",
@@ -734,10 +761,10 @@ var I = {
     purchaseQty: "采购数量", receivedQty: "实收数量",
     finishInbound: "一键入库",
     purchaseImportFail: "这个表格没能识别，请选国内采购网站导出的采购单表格。",
-    inboundConfirmT: "确认入库", inboundConfirmD: "下面是将要入库的货物和数量：数量对的按采购数量入库，数量不对的按赞比亚实收数量入库，编码由系统自动生成。每行可填这件货自己的低库存值，留空表示用管理员默认值。确认无误后点「确认入库」。",
+    inboundConfirmT: "确认入库", inboundConfirmD: "下面是将要入库的货物和数量：数量对的按采购数量入库，数量不对的按赞比亚实收数量入库。同一种货（品名、颜色、码数等都一样）会沿用仓库里已有的货号，不会再生成新号；只有全新的货才生成新货号。每行可填这件货自己的低库存值，留空表示用管理员默认值。确认无误后点「确认入库」。",
     inboundConfirmBtn: "确认入库", inboundQty: "入库数量",
     lowStockLbl: "低库存值", lowStockPh: "留空用管理员默认值",
-    inboundDoneT: "入库完成", inboundDoneD: "货物已加入仓库库存，编码由系统自动生成；这次入库已存入记录，在本页下面的「入库记录」和设置里的「查货记录」都能点开看每一行对错。下面两个表格都可以下载或分享保存。",
+    inboundDoneT: "入库完成", inboundDoneD: "货物已加入仓库库存；同一种货沿用已有货号，新货才生成新货号。这次入库已存入记录，在本页下面的「入库记录」和设置里的「查货记录」都能点开看每一行对错。下面两个表格都可以下载或分享保存。",
     dlInbound: "下载入库表（数量正确）", dlDiff: "下载差异表（数量对不上）",
     inboundSheetName: "入库表 Inbound", diffSheetName: "差异表 Differences",
     diffCol: "差异", noDiffNote: "没有数量对不上的货物。",
@@ -748,11 +775,20 @@ var I = {
     noDomRec: "暂无入库记录。导入采购单、查货并一键入库后，记录会显示在这里。",
     reqDel: "申请删除", reqDelT: "申请删除", reqDelD: "删除需要管理员在工作台批准。提交申请后，这条记录会继续保留；管理员批准后，会在下一次同步时从本机删除。",
     reasonLbl: "删除原因（可不填）", reasonPh: "为什么要删除这一条？", reqSubmit: "提交申请", reqSent: "删除申请已提交，等管理员批准", reqFail: "提交失败，请检查网络后重试",
+    reqNotFound: "这条记录在服务器上找不到，可能还没上传，或已经删掉了。请先点「一键上传服务器」同步一次再试",
+    reqPending: "这条记录已经有一个待批准的删除申请了，不用重复提交，等管理员批准就行",
+    reqForbidden: "你没有提交删除申请的权限，请联系管理员",
+    syncForbidden: "同步失败：这个账号没有上传权限，请联系管理员",
+    delItem: "删除", delItemT: "删除这条货品", delItemBtn: "确认删除", itemDeleted: "已删除这条货品",
+    delItemLocalD: "这张盘点表还没有上传到服务器，这条货品只存在于这台手机上，删除后无法恢复，不需要管理员批准。",
+    delItemUploadedD: "这条货品已经上传到服务器了，不能直接删除。按规定，删除已上传的数据要先提交删除申请、等管理员在工作台批准；删除申请只能按整张表提交，批准后整张盘点表会从服务器删除。如果只是这一条录错了，建议改它的数量或备注，不要删整张表。",
+    delSheetReqBtn: "申请删除整张盘点表",
     pendingN: "待上传", lastSync: "上次同步", neverSynced: "还没同步过", syncDone: "同步完成", upN: "上传", downN: "下载",
     syncFail: "同步失败，请检查网络后重试", syncBusy: "正在同步…", loggedIn: "已登录",
     homeLookup: "仓库货物查询", homeLookupDesc: "按品名、编码、颜色、码数查仓库里还有什么货，显示每种货的最新数量；国内和赞比亚都能查。",
-    lookupT: "仓库货物查询", lookupPh: "输入品名、编码、颜色或码数…", lookupD: "显示每种货最新一次盘点的数量。打开本页时会自动从服务器拉取最新数据（只拉取，不上传）。",
+    lookupT: "仓库货物查询", lookupPh: "输入品名、编码、颜色或码数…", lookupD: "每种货显示一个数量：以最新一次盘点为准，之后放入仓库、国内入库的数量会累加进去。同一个货号只显示一条。打开本页时会自动从服务器拉取最新数据（只拉取，不上传）。点任意一条可以点开看这件货的全部参数（数量、颜色、码数等）。",
     lookupEmpty: "没有查到符合的货物。", lookupQty: "最新数量", catLbl: "分类",
+    lkCode: "货号", lkDetail: "货品详情", lkTapHint: "点开看详情（数量、颜色、码数等）", lkOpenSheet: "在盘点表里打开这条", lkCountDate: "盘点日期",
     lkCatAll: "全部", lkSub: "小分类", lkColor: "颜色", lkSize: "尺码", lkComp: "成分", lkOptAll: "全部",
     lkClear: "清除筛选", lkCountA: "共 ", lkCountB: " 条",
     lkLowOnly: "只看库存不足 / Low stock only", lkLowBadge: "库存不足 / Low stock", lkLowA: "库存不足 ", lkLowB: " 条",
@@ -760,6 +796,16 @@ var I = {
     poNone: "服务器上暂时没有可查货的采购单。等采购在采购网站点了「一键上传服务器」后，回到本页刷新即可。",
     poRefresh: "刷新采购单", poStart: "开始查货", poItemsN: "项货物", poLoading: "正在从服务器读取采购单…",
     poFail: "采购单读取失败，请检查网络后重试。", poConvertFail: "这张采购单没能识别出货物明细，请用下面的导入 Excel 备用方式。",
+    poStockedBadge: "已入库", poAlreadyT: "这张采购单已经入过库",
+    poAlreadyD: "这张采购单已于 {date} 由 {checker} 入过库，不能重复入库（再入一次，仓库数量会翻倍）。如果实收数量确实变了、需要重新查货，点「仍然重新查货」继续。",
+    poAgainBtn: "仍然重新查货", poAlreadyToast: "这张采购单已经入过库了，不能重复入库",
+    codeRenamedMsg: "上传前发现 {n} 个货号和服务器上已有的其他货物撞号，已自动改号：{list}",
+    codeRenamedServerMsg: "服务器在上传时把 {n} 个和别的手机撞号的货号改成了服务器定的号，本机已跟着改过来：{list}",
+    poServerClaiming: "正在向服务器确认这张采购单还没被入过库…",
+    syncFailWhy: "同步失败：{msg}",
+    syncNetErr: "连不上服务器（网络问题）",
+    syncPhotoFail: "另有 {n} 张照片没传上去，不算同步完成；照片会留到下次同步自动重试",
+    syncCodeCheckFail: "没能连上服务器核对货号，为避免货号撞号，这次没有上传任何数据。原因：{msg}。等网络恢复后重新点「一键上传服务器」即可。",
     unconfMsg: "当前共有 {n} 行还没有点「确认」。未确认的行可能还没盘完或数字没核对好，建议返回检查；也可以继续导出，表格里会标明状态。",
     uncheckedMsg: "还有 {n} 行没有打勾也没有打叉，请查完再点完成。",
     wrongQtyMsg: "有 {n} 行打了叉但没填新数量，请填好再点完成。",
@@ -819,6 +865,18 @@ var I = {
     shareBtn: "Share / Save to Files",
     exportDoneT: "Export Complete", exportDoneD: "The spreadsheet has been downloaded and this count saved to History. Start a new blank count now?",
     keepEditing: "Keep Editing Current List", archiveNew: "Archive & New Count",
+    stockInBtn: "Put into Warehouse", stockInT: "Put into Warehouse",
+    stockInD: "The confirmed items on this count sheet will be put into the warehouse: they leave this sheet and become warehouse stock (visible in Goods Lookup, and usable as the source sheet for the next stock check). Unconfirmed items stay on the sheet so you can keep counting. The stock-in is kept in History, and the sheet will be empty of confirmed goods next time you open it. Remember to tap “Upload to Server” so others can see it. Note: goods on a China purchase order cannot be put in here directly — the clerk must check them against the PO in Stock Check first and stock them in from there.",
+    stockInOk: "Put into Warehouse", stockInNone: "No confirmed items yet — confirm each row first, then put them into the warehouse.",
+    stockInDoneMsg: "{n} item(s) put into the warehouse; only unconfirmed items remain on this sheet",
+    stockInBlockT: "These goods must be checked before stock-in",
+    stockInBlockD: "The goods below match items on a China purchase order that has not been stocked in yet. Goods from China must be checked by the clerk against the PO in Stock Check first, then stocked in from there — putting them in straight from the count sheet would skip the check. These goods stay on this sheet; goods that are not on any purchase order (existing warehouse stock) are unaffected and can be put in as usual.",
+    stockInBlockPo: "Purchase order: {po}",
+    stockInRestBtn: "Put in only the other {n}",
+    stockInGoCheck: "Go to Stock Check",
+    stockInBlockedToast: "These goods are on a purchase order that has not been stocked in — check them first",
+    stockInHeldMsg: "{n} item(s) on a purchase order were left on the sheet — check them first",
+    sourceStockIn: "Stocked In",
     importOk1: "Imported ", importOk2: " file(s), ", importOk3: " items in total", importSkip: "; skipped unrecognised file(s): ",
     photoFail: "Photo could not be saved: device storage may be full. Export first and delete some photos.",
     savedTip: "Saved",
@@ -839,7 +897,7 @@ var I = {
     wrongQtyT: "Crossed rows need a new quantity", wrongQtyD1: "", wrongQtyD2: " crossed row(s) have no new quantity yet. Please fill them in before completing.",
     checkerNeeded: "Please enter the checker name first",
     checkExporting: "Building check sheet…", checkDone: "Check sheet downloaded",
-    checkDoneT: "Check Complete", checkDoneD: "The check sheet has been generated and downloaded; quantities of crossed rows have been updated in the original count sheet, and this check has been saved to Check Records (see Settings).",
+    checkDoneT: "Check Complete", checkDoneD: "The check sheet has been generated and downloaded; the new quantities of crossed rows have been written back into the original count sheet, and this check has been saved to Check Records (see Settings). After you tap “Upload to Server”, Goods Lookup quantities and low-stock alerts use the new quantities too.",
     checkImportFail: "This spreadsheet could not be recognised — please choose a count sheet exported from this system.",
     keepChecking: "Keep Checking",
     chkRemark: "Remark", chkRemarkPh: "e.g. 2 pcs short, damaged…",
@@ -860,10 +918,10 @@ var I = {
     purchaseQty: "Purchase Qty", receivedQty: "Received Qty",
     finishInbound: "Stock In (One Tap)",
     purchaseImportFail: "This spreadsheet could not be recognised — please choose a purchase order exported from the China purchasing site.",
-    inboundConfirmT: "Confirm Stock-In", inboundConfirmD: "The goods and quantities below will be stocked in: correct rows at the purchase quantity, wrong rows at the quantity actually received in Zambia. New warehouse codes are generated automatically. Each row can take its own low-stock threshold; leave it blank to use the admin default. Tap Confirm Stock-In when it looks right.",
+    inboundConfirmT: "Confirm Stock-In", inboundConfirmD: "The goods and quantities below will be stocked in: correct rows at the purchase quantity, wrong rows at the quantity actually received in Zambia. Goods that are already in the warehouse (same name, colour, size and so on) reuse their existing warehouse code — a new code is generated only for goods that are genuinely new. Each row can take its own low-stock threshold; leave it blank to use the admin default. Tap Confirm Stock-In when it looks right.",
     inboundConfirmBtn: "Confirm Stock-In", inboundQty: "Inbound Qty",
     lowStockLbl: "Low-Stock Threshold", lowStockPh: "Blank = admin default",
-    inboundDoneT: "Stock-In Complete", inboundDoneD: "The goods have been added to the warehouse stock with new system codes. This stock-in has been saved — open it any time under Stock-In Records on this page or Check Records in Settings to see each row's result. Both spreadsheets below can be downloaded or shared.",
+    inboundDoneT: "Stock-In Complete", inboundDoneD: "The goods have been added to the warehouse stock; goods already stocked keep their existing code, and only new goods got a new code. This stock-in has been saved — open it any time under Stock-In Records on this page or Check Records in Settings to see each row's result. Both spreadsheets below can be downloaded or shared.",
     dlInbound: "Download Inbound Sheet (Correct)", dlDiff: "Download Difference Sheet (Mismatched)",
     inboundSheetName: "Inbound", diffSheetName: "Differences",
     diffCol: "Difference", noDiffNote: "No quantity mismatches.",
@@ -874,11 +932,20 @@ var I = {
     noDomRec: "No stock-in records yet. Import a purchase order, check it and stock in with one tap — the record will appear here.",
     reqDel: "Request Deletion", reqDelT: "Request Deletion", reqDelD: "Deletion needs an admin's approval in the Workbench. After you submit, the record stays here; once approved, it will be removed from this device on the next sync.",
     reasonLbl: "Reason (optional)", reasonPh: "Why should this be deleted?", reqSubmit: "Submit Request", reqSent: "Deletion request submitted — waiting for admin approval", reqFail: "Could not submit — check your network and retry",
+    reqNotFound: "This record wasn't found on the server — it may not have been uploaded yet, or was already deleted. Tap “Upload to Server” to sync once, then try again",
+    reqPending: "A deletion request for this record is already waiting for approval — no need to submit it again",
+    reqForbidden: "You don't have permission to submit a deletion request — please contact the admin",
+    syncForbidden: "Sync failed — this account has no upload permission; please contact the admin",
+    delItem: "Delete", delItemT: "Delete This Item", delItemBtn: "Delete It", itemDeleted: "Item deleted",
+    delItemLocalD: "This sheet hasn't been uploaded to the server yet, so this item only exists on this phone. Deleting it can't be undone and doesn't need admin approval.",
+    delItemUploadedD: "This item has already been uploaded to the server, so it can't be deleted directly. Deleting uploaded data needs a deletion request approved by an admin in the Workbench, and requests can only cover a whole sheet — approving one removes the entire count sheet from the server. If just this row is wrong, edit its quantity or remark instead of deleting the whole sheet.",
+    delSheetReqBtn: "Request Deletion of the Whole Sheet",
     pendingN: "To upload", lastSync: "Last sync", neverSynced: "Never synced", syncDone: "Sync complete", upN: "Uploaded", downN: "Downloaded",
     syncFail: "Sync failed — check your network and retry", syncBusy: "Syncing…", loggedIn: "Signed in",
     homeLookup: "Warehouse Goods Lookup", homeLookupDesc: "Search the warehouse by name, code, colour or size and see the latest quantity of every item — from China or Zambia.",
-    lookupT: "Warehouse Goods Lookup", lookupPh: "Type a name, code, colour or size…", lookupD: "Shows the quantity from the latest count of each item. Opening this page pulls the newest data from the server (download only, nothing is uploaded).",
+    lookupT: "Warehouse Goods Lookup", lookupPh: "Type a name, code, colour or size…", lookupD: "Each kind of goods shows one quantity: the latest full count is the baseline, and anything put into the warehouse or stocked in from China after that count is added on top. Each code appears only once. Opening this page pulls the newest data from the server (download only, nothing is uploaded). Tap any row to see all of that item's details (quantity, colour, size and more).",
     lookupEmpty: "No matching goods found.", lookupQty: "Latest Qty", catLbl: "Category",
+    lkCode: "Code", lkDetail: "Item Details", lkTapHint: "Tap for details (qty, colour, size…)", lkOpenSheet: "Open in Count Sheet", lkCountDate: "Count Date",
     lkCatAll: "All", lkSub: "Type", lkColor: "Colour", lkSize: "Size", lkComp: "Composition", lkOptAll: "All",
     lkClear: "Clear Filters", lkCountA: "", lkCountB: " item(s)",
     lkLowOnly: "只看库存不足 / Low stock only", lkLowBadge: "库存不足 / Low stock", lkLowA: "Low stock: ", lkLowB: "",
@@ -886,6 +953,16 @@ var I = {
     poNone: "No purchase orders on the server yet. Once purchasing taps “Upload to Server” on the purchasing site, come back here and refresh.",
     poRefresh: "Refresh Purchase Orders", poStart: "Start Check", poItemsN: "items", poLoading: "Loading purchase orders from the server…",
     poFail: "Could not load purchase orders — check your network and retry.", poConvertFail: "No goods could be read from this purchase order — please use the Excel import backup below.",
+    poStockedBadge: "Stocked In", poAlreadyT: "Already Stocked In",
+    poAlreadyD: "This purchase order was already stocked in on {date} by {checker}. Stocking it in again would double the warehouse quantities. If the received quantities really changed and you need to check it again, tap “Check Again Anyway”.",
+    poAgainBtn: "Check Again Anyway", poAlreadyToast: "This purchase order has already been stocked in — it can't be stocked in twice",
+    codeRenamedMsg: "Before uploading, {n} code(s) clashed with different goods already on the server and were renumbered automatically: {list}",
+    codeRenamedServerMsg: "While uploading, the server renumbered {n} code(s) that clashed with different goods from another phone; this phone has been updated to match: {list}",
+    poServerClaiming: "Checking with the server that this purchase order has not been stocked in yet…",
+    syncFailWhy: "Sync failed: {msg}",
+    syncNetErr: "Can't reach the server (network problem)",
+    syncPhotoFail: "{n} photo(s) didn't upload, so this sync is not complete; they stay pending and will be retried on the next sync",
+    syncCodeCheckFail: "Couldn't reach the server to verify goods codes, so nothing was uploaded this time — that keeps codes from colliding. Reason: {msg}. Once the network is back, tap “Upload to Server” again.",
     unconfMsg: "There are {n} rows that have not been confirmed. They may be unfinished or unchecked. Go back to check, or export anyway — the status is shown in the spreadsheet.",
     uncheckedMsg: "{n} rows have neither a tick nor a cross. Please finish checking before completing.",
     wrongQtyMsg: "{n} crossed row(s) have no new quantity yet. Please fill them in before completing.",
@@ -1017,11 +1094,24 @@ function save(){
 }
 function getCat(id){ for(var i=0;i<state.categories.length;i++) if(state.categories[i].id===id) return state.categories[i]; return state.categories[0]; }
 function getSub(cat, subId){ if(!cat||!subId) return null; for(var i=0;i<cat.subs.length;i++) if(cat.subs[i].id===subId) return cat.subs[i]; return null; }
+function normCode(c){ return (c == null ? "" : String(c)).trim().toUpperCase(); }
+function codeTaken(code){
+  var nc = normCode(code); if(!nc) return false;
+  function scan(list){ if(!list) return false; for(var i = 0; i < list.length; i++){ if(list[i] && normCode(list[i].code) === nc) return true; } return false; }
+  if(scan(state.items)) return true;
+  for(var h = 0; h < (state.history || []).length; h++) if(scan(state.history[h].items)) return true;
+  if(typeof lookupCache !== "undefined" && lookupCache && lookupCache.sessions)
+    for(var s = 0; s < lookupCache.sessions.length; s++) if(scan(lookupCache.sessions[s].items)) return true;
+  return false;
+}
 function nextCode(cat, sub){
   var prefix = cat.code + (sub ? "-" + sub.code : "");
   var n = (state.counters[prefix] || 0) + 1;
+  function fmt(x){ return x < 1000 ? ("00" + x).slice(-3) : String(x); }
+  var code = prefix + "-" + fmt(n), guard = 0;
+  while(codeTaken(code) && guard < 500){ n++; code = prefix + "-" + fmt(n); guard++; }
   state.counters[prefix] = n;
-  return prefix + "-" + ("00" + n).slice(-3);
+  return code;
 }
 function registerCode(code){
   if(!code) return;
@@ -1036,7 +1126,64 @@ function newItem(cat){
     ownership: "own", measure: "qty", value: "", unit: cat.kind === "fabric" ? "卷" : "件",
     remark: "", confirmed: false, photos: [], code: "" };
 }
-function ensureCode(item){
+/* identity key computed against an explicit category/type, for items that
+   come from history sheets or the server and carry their own category set */
+function itemKeyFor(item, cat, sub){
+  var subName = sub ? sub.zh : "";
+  function nrm(s){ return (s || "").toString().trim().toLowerCase(); }
+  if(cat && cat.kind === "fabric"){
+    return ["fabric", nrm(subName), nrm(item.color), nrm(item.composition), nrm(item.gsm), nrm(item.count), nrm(item.density), nrm(item.warp), nrm(item.weft), nrm(item.width), nrm(item.name), item.ownership].join("|");
+  }
+  return ["std", cat ? cat.code : item.catId, nrm(subName), nrm(item.color), nrm(item.size), nrm(item.name), item.ownership].join("|");
+}
+/* The code this exact kind of goods already uses — same category, type, name,
+   colour and size/spec (for fabric: composition, GSM and count too) — looking
+   through the current sheet, the history sheets and the latest server
+   snapshot. The same goods must always keep the same code; a new code is
+   generated only for goods that have never been stocked. Returns "" when the
+   goods are new, or when the row has no identifying parameters yet. */
+function findExistingCode(item, excludeCode){
+  if(!item) return "";
+  if(!(item.subId || item.name || item.color || item.size || item.composition)) return "";
+  var key = itemKey(item);
+  function scan(list, cats){
+    if(!list) return "";
+    for(var i = 0; i < list.length; i++){
+      var it = list[i];
+      if(!it || !it.code) continue;
+      if(it === item) continue;
+      if(it.id && item.id && it.id === item.id) continue;
+      if(excludeCode && normCode(it.code) === normCode(excludeCode)) continue;
+      var cat = null, sub = null;
+      if(cats) for(var ci = 0; ci < cats.length; ci++) if(cats[ci].id === it.catId) cat = cats[ci];
+      if(!cat) cat = getCat(it.catId);
+      if(cat && cat.subs) for(var si = 0; si < cat.subs.length; si++) if(cat.subs[si].id === it.subId) sub = cat.subs[si];
+      if(!sub) sub = getSub(cat, it.subId);
+      if(itemKeyFor(it, cat, sub) === key) return it.code;
+    }
+    return "";
+  }
+  var found = scan(state.items, null);
+  if(found) return found;
+  for(var h = 0; h < (state.history || []).length; h++){
+    found = scan(state.history[h].items, state.history[h].categories);
+    if(found) return found;
+  }
+  if(typeof lookupCache !== "undefined" && lookupCache && lookupCache.sessions){
+    for(var s = 0; s < lookupCache.sessions.length; s++){
+      found = scan(lookupCache.sessions[s].items, lookupCache.sessions[s].categories);
+      if(found) return found;
+    }
+  }
+  return "";
+}
+function ensureCode(item, excludeCode){
+  var existing = findExistingCode(item, excludeCode);
+  if(existing && normCode(existing) !== normCode(item.code)){
+    item.code = existing;
+    registerCode(existing);
+    return item.code;
+  }
   if(item.code) return item.code;
   var cat = getCat(item.catId);
   var sub = getSub(cat, item.subId);
@@ -1050,7 +1197,7 @@ function itemKey(item){
   var subName = sub ? sub.zh : "";
   function nrm(s){ return (s || "").toString().trim().toLowerCase(); }
   if(cat && cat.kind === "fabric"){
-    return ["fabric", nrm(subName), nrm(item.color), nrm(item.composition), nrm(item.gsm), nrm(item.count), nrm(item.name), item.ownership].join("|");
+    return ["fabric", nrm(subName), nrm(item.color), nrm(item.composition), nrm(item.gsm), nrm(item.count), nrm(item.density), nrm(item.warp), nrm(item.weft), nrm(item.width), nrm(item.name), item.ownership].join("|");
   }
   return ["std", cat ? cat.code : item.catId, nrm(subName), nrm(item.color), nrm(item.size), nrm(item.name), item.ownership].join("|");
 }
@@ -1108,10 +1255,10 @@ function esc(s){ return (s == null ? "" : s.toString()).replace(/&/g,"&amp;").re
    spreadsheet cannot break out of the src attribute */
 function photoSrc(p){ return (typeof p === "string" && /^data:image\//i.test(p)) ? esc(p) : ""; }
 var toastTimer = null;
-function toast(msg){
+function toast(msg, ms){
   var el = document.getElementById("toast");
   el.textContent = msg; el.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove("show"); }, ms || 2600);
 }
 function itemMatches(item){
   if(ui.filter === "unconfirmed" && item.confirmed) return false;
@@ -1137,6 +1284,7 @@ function render(){
   fs.value = ui.filter;
   document.getElementById("newSheetBtn").textContent = t("newSheet");
   document.getElementById("exportBtnText").textContent = t("exportExcel");
+  document.getElementById("stockInBtnText").textContent = t("stockInBtn");
   /* ---------- views (home / inventory / stock check) ---------- */
   document.getElementById("homeInvTitle").textContent = t("homeInv");
   document.getElementById("homeInvDesc").textContent = t("homeInvDesc");
@@ -1329,7 +1477,7 @@ function itemCard(item, idx){
     h += '<button type="button" class="btn" data-act="reopen">' + esc(t("reopen")) + '</button>';
   } else {
     h += '<button type="button" class="btn primary" data-act="confirm">' + esc(t("confirm")) + '</button>'
-       + '<span class="sp"></span><button type="button" class="btn danger" data-act="reqdel">' + esc(t("reqDel")) + '</button>';
+       + '<span class="sp"></span><button type="button" class="btn danger" data-act="reqdel">' + esc(t("delItem")) + '</button>';
   }
   h += '</div></div>';
   return h;
@@ -1367,7 +1515,7 @@ function bindItems(wrap){
     var reopenBtn = card.querySelector('[data-act="reopen"]');
     if(reopenBtn) reopenBtn.addEventListener("click", function(){ item.confirmed = false; save(); render(); });
     var reqBtn = card.querySelector('[data-act="reqdel"]');
-    if(reqBtn) reqBtn.addEventListener("click", function(){ requestDelete("warehouse_sessions", id); });
+    if(reqBtn) reqBtn.addEventListener("click", function(){ requestDeleteItem(item); });
   });
 }
 function addItem(){
@@ -1400,8 +1548,10 @@ function processPhotoFiles(files){
         item.photos.push(cv.toDataURL("image/jpeg", 0.72));
         if(--pending === 0){ save(); render(); }
       };
+      img.onerror = function(){ if(--pending === 0){ save(); render(); } };
       img.src = reader.result;
     };
+    reader.onerror = function(){ if(--pending === 0){ save(); render(); } };
     reader.readAsDataURL(file);
   });
 }
@@ -1791,6 +1941,150 @@ function archiveAndNew(){
   state.items = []; state.lastExportFp = "";
   save(); closeModal(); render(); toast(t("savedTip"));
 }
+/* ============================== put into warehouse （放入仓库） ============================== */
+/* Confirmed goods must not stay on the count sheet: they move into a
+   stock-in record (kept in History, uploaded as its own server row, and
+   read by Goods Lookup and by later stock checks), and the sheet keeps
+   only the unconfirmed rows — so the next time the sheet is opened it is
+   ready for a fresh count. */
+/* ---------- domestic goods must be checked before they can be stocked in ----------
+   Goods from China may only enter the warehouse through the domestic
+   check flow （查货： pick the purchase order → check row by row → 一键入库）.
+   Putting the same goods in straight from the count sheet would skip the
+   check entirely, so before any stock-in the confirmed rows are compared
+   with every server purchase order that has NOT been stocked in yet
+   (poRows + poStockedInfo, the same data the 查货 page uses). A row that
+   matches a pending PO item is held back on the sheet. "Same goods" uses
+   this app's own identity: the item code when both sides carry one,
+   otherwise the identity key behind code reuse (category + type + name +
+   colour + size/spec, plus the fabric parameters). Rows with no
+   identifying parameters are never held, and goods that are not on any
+   pending PO — the warehouse's own stock — are unaffected. */
+function poItemAsItem(raw){
+  var cats = state.categories || [];
+  var cat = null;
+  for(var i = 0; i < cats.length; i++){
+    var c = cats[i];
+    if((raw.catCode && c.code === raw.catCode) || (raw.catZh && c.zh === raw.catZh) || (raw.catEn && c.en === raw.catEn) || (raw.category && (c.zh === raw.category || c.en === raw.category))){ cat = c; break; }
+  }
+  if(!cat) cat = { id: "", zh: raw.catZh || raw.categoryZh || raw.category || "", en: raw.catEn || raw.categoryEn || "", code: raw.catCode || "", kind: raw.catKind || "garment", subs: [] };
+  var sub = null;
+  if(cat.subs) for(var j = 0; j < cat.subs.length; j++){
+    var s = cat.subs[j];
+    if((raw.subCode && s.code === raw.subCode) || (raw.subZh && s.zh === raw.subZh) || (raw.subEn && s.en === raw.subEn)){ sub = s; break; }
+  }
+  if(!sub && (raw.subZh || raw.subEn)) sub = { id: "", zh: raw.subZh || raw.subEn || "", en: raw.subEn || raw.subZh || "", code: raw.subCode || "" };
+  var it = { id: "", catId: cat.id, subId: sub ? sub.id : "", name: raw.name || raw.itemName || raw.productName || "",
+    color: raw.color || raw.colour || "", size: raw.size || raw.spec || "",
+    composition: raw.composition || "", gsm: raw.gsm || "", shrinkage: raw.shrinkage || "", count: raw.count || "", density: raw.density || "",
+    warp: raw.warp || "", weft: raw.weft || "", width: raw.width || "", ownership: raw.ownership || "own",
+    code: raw.code || raw.poCode || raw.sku || "" };
+  return { item: it, cat: cat, sub: sub };
+}
+function pendingPoBlocks(items){
+  var out = [];
+  if(typeof poRows === "undefined" || !poRows || !poRows.length) return out;
+  var pending = [];
+  poRows.forEach(function(row){
+    if(!row || poStockedInfo(row.id)) return;
+    var d = row.data || {};
+    var label = poLabel(d) || t("purchaseInfo");
+    poItemsOf(d).forEach(function(raw){
+      if(!raw) return;
+      if(!(raw.subZh || raw.subEn || raw.name || raw.itemName || raw.color || raw.colour || raw.size || raw.spec || raw.composition)) return;
+      var conv = poItemAsItem(raw);
+      pending.push({ key: itemKeyFor(conv.item, conv.cat, conv.sub), code: conv.item.code, label: label });
+    });
+  });
+  if(!pending.length) return out;
+  items.forEach(function(it){
+    if(!(it.subId || it.name || it.color || it.size || it.composition)) return;
+    var key = itemKey(it);
+    var code = normCode(it.code || "");
+    for(var i = 0; i < pending.length; i++){
+      var p = pending[i];
+      if(p.key === key || (code && p.code && normCode(p.code) === code)){
+        out.push({ item: it, po: p.label });
+        break;
+      }
+    }
+  });
+  return out;
+}
+function stockInItemLabel(it){
+  var parts = [];
+  var snb = subNameBoth(it);
+  if(snb) parts.push(snb);
+  if(it.name) parts.push(it.name);
+  if(it.color) parts.push(colorLabel(it.color));
+  var cat = getCat(it.catId);
+  if(cat && cat.kind !== "fabric" && it.size) parts.push(sizeLabel(it.size));
+  return parts.join(" · ") || t("itemWord");
+}
+function openStockInBlock(blocks, conf){
+  var blockedIds = {};
+  blocks.forEach(function(b){ blockedIds[b.item.id] = 1; });
+  var rest = conf.filter(function(it){ return !blockedIds[it.id]; });
+  var list = blocks.map(function(b){
+    return '<div class="hist-item"><div class="t">' + esc(stockInItemLabel(b.item)) + '</div><div class="m">' + esc(tf("stockInBlockPo", { po: b.po })) + '</div></div>';
+  }).join("");
+  var restBtn = rest.length ? '<button type="button" class="btn" id="mRest">' + esc(tf("stockInRestBtn", { n: rest.length })) + '</button>' : "";
+  openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("stockInBlockT")) + ' · ' + blocks.length + ' ' + esc(t("entries")) + '</h3><p class="desc">' + esc(t("stockInBlockD")) + '</p>'
+    + list
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + restBtn
+    + '<button type="button" class="btn primary" id="mGoCheck">' + esc(t("stockInGoCheck")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
+  document.getElementById("mGoCheck").addEventListener("click", function(){ closeModal(); ui.view = "domestic"; render(); window.scrollTo(0, 0); });
+  var rb = document.getElementById("mRest");
+  if(rb) rb.addEventListener("click", function(){ openStockInConfirm(rest); });
+}
+var stockInAllow = null;
+function openStockInConfirm(list){
+  stockInAllow = {};
+  list.forEach(function(it){ stockInAllow[it.id] = 1; });
+  openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("stockInT")) + ' · ' + list.length + ' ' + esc(t("entries")) + '</h3><p class="desc">' + esc(t("stockInD")) + '</p>'
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn primary" id="mOk">' + esc(t("stockInOk")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
+  document.getElementById("mOk").addEventListener("click", doStockIn);
+}
+function openStockIn(){
+  var conf = state.items.filter(function(it){ return it.confirmed; });
+  if(!conf.length){ toast(t("stockInNone")); return; }
+  var blocks = pendingPoBlocks(conf);
+  if(blocks.length){ openStockInBlock(blocks, conf); return; }
+  openStockInConfirm(conf);
+}
+function doStockIn(){
+  var conf = state.items.filter(function(it){ return it.confirmed && (!stockInAllow || stockInAllow[it.id]); });
+  if(!conf.length){ closeModal(); toast(t("stockInNone")); return; }
+  /* re-check right here, at the moment of confirming: a purchase order
+     may have synced in while the confirm box was open, and its goods
+     must still not slip in unchecked */
+  var blocks = pendingPoBlocks(conf);
+  if(blocks.length){
+    var bIds = {};
+    blocks.forEach(function(b){ bIds[b.item.id] = 1; });
+    conf = conf.filter(function(it){ return !bIds[it.id]; });
+    if(!conf.length){ closeModal(); stockInAllow = null; toast(t("stockInBlockedToast"), 6000); render(); return; }
+  }
+  conf.forEach(function(it){ ensureCode(it); });
+  var entry = { id: uid(), date: todayStr(), manager: "", source: "stockin", fileName: "",
+    categories: JSON.parse(JSON.stringify(state.categories)),
+    items: JSON.parse(JSON.stringify(conf)) };
+  state.history.unshift(entry);
+  var ids = {};
+  conf.forEach(function(it){ ids[it.id] = 1; });
+  state.items = state.items.filter(function(it){ return !ids[it.id]; });
+  stockInAllow = null;
+  save(); closeModal(); render();
+  var msg = tf("stockInDoneMsg", { n: conf.length });
+  if(blocks.length) msg += " " + tf("stockInHeldMsg", { n: blocks.length });
+  toast(msg, 5000);
+}
 /* ============================== import ============================== */
 function cellText(ws, r, c){
   var cell = ws.getCell(r, c);
@@ -1953,7 +2247,7 @@ function importFilesInner(files){
   });
 }
 /* ============================== settings & history ============================== */
-function sourceLabel(s){ return s === "export" ? t("sourceExport") : (s === "import" ? t("sourceImport") : t("sourceArchive")); }
+function sourceLabel(s){ return s === "export" ? t("sourceExport") : (s === "import" ? t("sourceImport") : (s === "stockin" ? t("sourceStockIn") : t("sourceArchive"))); }
 function openSettings(){
   var hist = state.history.map(function(h, i){
     return '<div class="hist-item"><div class="t">' + esc(h.date || "") + (h.manager ? ' · ' + esc(h.manager) : '') + '</div>'
@@ -1989,7 +2283,18 @@ function openSettings(){
     b.addEventListener("click", function(){
       var h = state.history[parseInt(b.getAttribute("data-hmerge"), 10)]; if(!h) return;
       h.items.forEach(function(hi){
-        var copy = JSON.parse(JSON.stringify(hi)); copy.id = uid(); registerCode(copy.code);
+        var copy = JSON.parse(JSON.stringify(hi)); copy.id = uid();
+        /* same goods already in the current sheet keep that sheet's code;
+           a code that now belongs to different goods in this sheet is replaced */
+        var key = itemKey(copy), same = "", clash = false;
+        state.items.forEach(function(ci){
+          if(!ci.code) return;
+          if(itemKey(ci) === key){ if(!same) same = ci.code; }
+          else if(copy.code && normCode(ci.code) === normCode(copy.code)) clash = true;
+        });
+        if(same) copy.code = same;
+        else if(clash){ var oldCode = copy.code; copy.code = ""; ensureCode(copy, oldCode); }
+        registerCode(copy.code);
         state.items.push(copy);
       });
       if(h.items.length) state.activeCat = h.items[0].catId;
@@ -2210,8 +2515,10 @@ function processChkPhotoFiles(files){
         r.photos.push(cv.toDataURL("image/jpeg", 0.72));
         if(--pending === 0) renderCheck();
       };
+      img.onerror = function(){ if(--pending === 0) renderCheck(); };
       img.src = reader.result;
     };
+    reader.onerror = function(){ if(--pending === 0) renderCheck(); };
     reader.readAsDataURL(file);
   });
 }
@@ -2360,6 +2667,7 @@ function buildCheckXlsxBlob(checker, dateStr){
 }
 function finishCheck(){
   if(!checkSession) return;
+  if(checkSession.doneExport){ toast(checkSession.mode === "domestic" ? t("poAlreadyToast") : t("checkDone"), 5000); return; }
   var checker = (checkSession.checker || "").trim();
   if(!checker){ toast(t("checkerNeeded")); var n = document.getElementById("chkName"); if(n) n.focus(); return; }
   var unchecked = checkSession.items.filter(function(r){ return !r.status; }).length;
@@ -2378,7 +2686,11 @@ function finishCheck(){
     document.getElementById("mTopBack").addEventListener("click", closeModal);
     return;
   }
-  if(checkSession.mode === "domestic"){ openInboundConfirm(checker); return; }
+  if(checkSession.mode === "domestic"){
+    var pid = checkSession.purchase && checkSession.purchase.poId;
+    if(pid && !checkSession.recheck && typeof poStockedInfo === "function" && poStockedInfo(pid)){ toast(t("poAlreadyToast"), 6000); return; }
+    openInboundConfirm(checker); return;
+  }
   doCheckExport(checker, checkSession.date || todayStr());
 }
 function doCheckExport(checker, dateStr){
@@ -2386,13 +2698,24 @@ function doCheckExport(checker, dateStr){
   var blob;
   try{ blob = buildCheckXlsxBlob(checker, dateStr); }
   catch(e){ toast("Excel error: " + (e && e.message ? e.message : e)); return; }
-  /* 1) update the original count: crossed rows take the new quantity (matched by item id in history entries + current list) */
+  /* 1) write the corrected quantities back into the source sheet (matched by
+     item id in history entries + the current list). That changes the source
+     session's data, so it becomes "pending upload": the next one-tap sync
+     pushes it, and from then on Goods Lookup and the server's low-stock
+     check use the corrected quantity instead of the stale count. */
   checkSession.items.forEach(function(r){
     if(r.status !== "wrong") return;
     var nv = Number(r.newValue);
     function upd(list){ if(!list) return; list.forEach(function(it){ if(it.id === r.src.id) it.value = nv; }); }
     state.history.forEach(function(h){ upd(h.items); });
     upd(state.items);
+    /* the same session can also sit in the server-snapshot cache that
+       Goods Lookup reads: update that copy too, or Lookup would keep
+       showing the pre-check quantity on this phone until the next sync */
+    if(typeof lookupCache !== "undefined" && lookupCache && lookupCache.sessions){
+      lookupCache.sessions.forEach(function(s){ upd(s && s.items); });
+      try{ localStorage.setItem(LOOKUP_LS, JSON.stringify(lookupCache)); }catch(e){}
+    }
   });
   /* 2) save a check record */
   var okCount = checkSession.items.filter(function(r){ return r.status === "ok"; }).length;
@@ -2401,12 +2724,13 @@ function doCheckExport(checker, dateStr){
     okCount: okCount, wrongCount: checkSession.items.length - okCount,
     rows: checkSession.items.map(function(r){
       var it = r.src;
-      return { code: it.code || "", catId: it.catId, name: chkDisplayName(it), meta: chkMeta(it), counted: chkQtyText(it),
+      return { code: it.code || "", itemId: it.id || "", catId: it.catId, name: chkDisplayName(it), meta: chkMeta(it), counted: chkQtyText(it),
         checked: r.status === "ok" ? chkQtyText(it) : (r.newValue + " " + unitLabel(it)),
         result: r.status, remark: r.status === "wrong" ? (r.remark || "") : "", photos: r.status === "wrong" ? (r.photos || []).slice() : [] };
     }) };
   if(!state.checkRecords) state.checkRecords = [];
   state.checkRecords.unshift(rec);
+  checkSession.doneExport = true;
   save();
   /* 3) download the check sheet */
   var fileName = "ZPTB查货表_" + dateStr + ".xlsx";
@@ -2493,10 +2817,26 @@ function scanPurchaseMetaFromVisible(wb){
   });
   return meta;
 }
+/* stable id for an Excel-imported purchase order, derived from the file
+   bytes themselves: the same file imported on any phone gets the same
+   id, so the stocked-in marker and the synced stock-in records apply to
+   it exactly like a server purchase order (before, every import got a
+   fresh random id and no marker could ever attach to it) */
+function hashBufferStr(buf){
+  var u8 = new Uint8Array(buf);
+  var h1 = 5381, h2 = 52711;
+  var step = u8.length > 2000000 ? Math.ceil(u8.length / 2000000) : 1;
+  for(var i = 0; i < u8.length; i += step){
+    h1 = ((h1 << 5) + h1 + u8[i]) | 0;
+    h2 = ((h2 << 5) - h2 + u8[i]) | 0;
+  }
+  return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) + "z" + u8.length.toString(36);
+}
 function importPurchaseFile(file){
   ensureExcelJS(function(ok){
     if(!ok){ toast("Excel 组件加载失败，请检查网络后重试。 / Excel library failed to load — check your network and retry."); return; }
     file.arrayBuffer().then(function(buf){
+      var stableId = "xls-" + hashBufferStr(buf);
       var wb = new ExcelJS.Workbook();
       return wb.xlsx.load(buf).then(function(){
         var parsed = parsePurchaseDataSheet(wb);
@@ -2511,13 +2851,28 @@ function importPurchaseFile(file){
         }
         if(!items || !items.length){ toast(t("purchaseImportFail")); return; }
         var pmeta = {
+          poId: stableId,
           fileName: file.name,
           shipMethod: meta.shipMethod || meta.transport || meta.method || "",
           shipDate: meta.shipDate || meta.shippingDate || meta.sendDate || "",
           eta: meta.eta || meta.expectedArrival || meta.arrivalDate || meta.expectedDate || ""
         };
-        save();
-        startCheck({ id: uid(), date: entryDate, manager: "", items: items }, "domestic", pmeta);
+        function begin(recheck){
+          save();
+          startCheck({ id: stableId, date: entryDate, manager: "", items: items }, "domestic", pmeta);
+          if(recheck && checkSession) checkSession.recheck = true;
+        }
+        var stocked = (typeof poStockedInfo === "function") ? poStockedInfo(stableId) : null;
+        if(stocked){
+          openModal(modalBackHtml("mTopBack", BACK_DOMESTIC_TXT) + '<h3>' + esc(t("poAlreadyT")) + '</h3><p class="desc">' + esc(tf("poAlreadyD", { date: stocked.date || "—", checker: stocked.checker || "—" })) + '</p>'
+            + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+            + '<button type="button" class="btn danger" id="mAgain">' + esc(t("poAgainBtn")) + '</button></div>');
+          document.getElementById("mCancel").addEventListener("click", closeModal);
+          document.getElementById("mTopBack").addEventListener("click", closeModal);
+          document.getElementById("mAgain").addEventListener("click", function(){ closeModal(); begin(true); });
+          return;
+        }
+        begin(false);
       });
     }).catch(function(){ toast(t("purchaseImportFail")); });
   });
@@ -2665,9 +3020,79 @@ function buildSimpleSheetBlob(opts){
   return zipStore(files);
 }
 function doInbound(checker, dateStr){
+  /* Instant re-check at the moment of stock-in: this purchase order may
+     have been stocked in since the check started — the confirm dialog
+     can sit open while another stock-in of the same order finishes on
+     this phone, or a stock-in record for it syncs in. Verify once more,
+     right here, before anything is written: stocking it in again would
+     double the warehouse quantities. A session that already completed
+     is refused too, which also stops a double tap on “Confirm Stock-In”.
+     An explicit “check again anyway” (recheck) is the only way past. */
+  if(!checkSession || checkSession.doneExport){ toast(t("poAlreadyToast"), 6000); return; }
+  var poIdEarly = (checkSession.purchase && checkSession.purchase.poId) || "";
+  if(poIdEarly && !checkSession.recheck && typeof poStockedInfo === "function" && poStockedInfo(poIdEarly)){
+    closeModal(); toast(t("poAlreadyToast"), 6000); return;
+  }
+  /* Server-side claim (API v5), before anything is written locally:
+     the local flag above only knows what THIS phone has seen, so when
+     the server is reachable the stock-in first claims the PO there —
+     the server's po_stocked_in table is the one record every phone
+     agrees on, and first claim wins. A 409 means another phone
+     already stocked this PO in: stop here, write nothing, and tell
+     the clerk when and by whom (the same “check again anyway” escape
+     hatch as everywhere else stays available). If the server cannot
+     be reached, fall back to the local flow and queue the claim — it
+     is retried on the next sync, so the server catches up instead of
+     the stock-in being blocked by a bad network. An explicit recheck
+     skips the claim: the server already has the flag by design. */
+  if(poIdEarly && !checkSession.recheck && typeof claimPoOnServer === "function" && typeof cloudToken === "function" && cloudToken()){
+    checkSession.doneExport = true; /* a second tap while the claim is in flight must not start a second stock-in */
+    if(!checkSession.inboundRecId) checkSession.inboundRecId = uid();
+    var sess = checkSession;
+    toast(t("poServerClaiming"), 3000);
+    claimPoOnServer(poIdEarly, checkSession.inboundRecId).then(function(res){
+      if(res.status === "already"){
+        markPoStockedFromServer(poIdEarly, res.at, res.by);
+        closeModal();
+        openModal(modalBackHtml("mTopBack", BACK_DOMESTIC_TXT) + '<h3>' + esc(t("poAlreadyT")) + '</h3><p class="desc">' + esc(tf("poAlreadyD", { date: fmtEpochDate(res.at) || "—", checker: res.by || "—" })) + '</p>'
+          + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+          + '<button type="button" class="btn danger" id="mAgain">' + esc(t("poAgainBtn")) + '</button></div>');
+        document.getElementById("mCancel").addEventListener("click", closeModal);
+        document.getElementById("mTopBack").addEventListener("click", closeModal);
+        document.getElementById("mAgain").addEventListener("click", function(){
+          if(checkSession !== sess){ closeModal(); return; }
+          checkSession.recheck = true;
+          checkSession.doneExport = false;
+          openInboundConfirm(checker);
+        });
+        return;
+      }
+      if(res.status === "ok") markPoStockedFromServer(poIdEarly, res.at, res.by);
+      else queuePoStockInClaim(poIdEarly, sess.inboundRecId);
+      if(checkSession === sess) doInboundNow(checker, dateStr);
+    });
+    return;
+  }
+  doInboundNow(checker, dateStr);
+}
+function doInboundNow(checker, dateStr){
+  checkSession.doneExport = true;
   closeModal();
   var p = checkSession.purchase || {};
-  /* 1) stock in: new warehouse items with system-generated codes, at the inbound quantities */
+  /* 1) stock in, directly as a stock-in record — NOT by adding rows to
+     the current count sheet. A “stockin” history entry is what Goods
+     Lookup adds on top of the latest count, and what later stock checks
+     offer as a source sheet. Rows parked on the count sheet instead
+     would be wiped out by the next full count (a count session SETS the
+     quantity rather than adding to it) and would sit on that sheet
+     looking like an unfinished count. The entry is created first and
+     filled row by row, so ensureCode sees the earlier rows of this same
+     batch through History and identical goods in one purchase order
+     keep sharing one code, exactly as they did on the count sheet. */
+  var stockEntry = { id: uid(), date: dateStr, manager: checker || "", source: "stockin", fileName: p.fileName || "",
+    poId: poIdEarly,
+    categories: JSON.parse(JSON.stringify(state.categories)), items: [] };
+  state.history.unshift(stockEntry);
   checkSession.items.forEach(function(r){
     var it = r.src;
     var ni = JSON.parse(JSON.stringify(it));
@@ -2683,12 +3108,15 @@ function doInbound(checker, dateStr){
     if(r.status === "wrong" && r.remark) ni.remark = (ni.remark ? ni.remark + " " : "") + r.remark;
     ensureCode(ni);
     r.newCode = ni.code;
-    state.items.push(ni);
+    stockEntry.items.push(ni);
   });
-  if(checkSession.items.length) state.activeCat = checkSession.items[0].src.catId;
+  if(!stockEntry.items.length){
+    state.history = state.history.filter(function(h){ return h.id !== stockEntry.id; });
+  }
   /* 2) save the record (viewable under Check Records in Settings) */
   var okCount = checkSession.items.filter(function(r){ return r.status === "ok"; }).length;
-  var rec = { id: uid(), kind: "domestic", date: dateStr, checker: checker, sourceId: checkSession.sourceId,
+  var rec = { id: checkSession.inboundRecId || uid(), kind: "domestic", date: dateStr, checker: checker, sourceId: checkSession.sourceId,
+    poId: (checkSession.purchase && checkSession.purchase.poId) || "",
     sourceDate: checkSession.sourceDate, sourceManager: "",
     shipMethod: p.shipMethod || "", shipDate: p.shipDate || "", eta: p.eta || "", fileName: p.fileName || "",
     okCount: okCount, wrongCount: checkSession.items.length - okCount,
@@ -2703,6 +3131,23 @@ function doInbound(checker, dateStr){
     }) };
   if(!state.checkRecords) state.checkRecords = [];
   state.checkRecords.unshift(rec);
+  /* mark this purchase order as stocked in, so it can't be stocked in a
+     second time (which would double the warehouse quantities) */
+  var poId = (checkSession.purchase && checkSession.purchase.poId) || "";
+  if(poId && typeof cloud !== "undefined"){
+    if(!cloud.poStockedIn) cloud.poStockedIn = {};
+    /* keep the server claim's timestamp when the claim already went
+       through — it is the cross-phone reference point; the checker's
+       name as typed here stays what this phone displays */
+    var prevMark = cloud.poStockedIn[poId];
+    cloud.poStockedIn[poId] = { date: dateStr, checker: checker, at: (prevMark && prevMark.at) || Date.now(), server: !!(prevMark && prevMark.server) };
+    /* a claim queued because the server was unreachable at confirm
+       time points at this check record, so the audit trail names it
+       when the claim is retried on the next sync */
+    if(cloud.poStockInPending && cloud.poStockInPending[poId]) cloud.poStockInPending[poId].sessionId = rec.id;
+    saveCloud();
+  }
+  checkSession.doneExport = true;
   save();
   /* 3) build the two spreadsheets */
   var headLines = [
@@ -2877,6 +3322,7 @@ document.getElementById("searchInput").addEventListener("input", function(e){ ui
 document.getElementById("filterSelect").addEventListener("change", function(e){ ui.filter = e.target.value; render(); });
 document.getElementById("addItemBtn").addEventListener("click", addItem);
 document.getElementById("exportBtn").addEventListener("click", startExport);
+document.getElementById("stockInBtn").addEventListener("click", openStockIn);
 document.getElementById("newSheetBtn").addEventListener("click", function(){
   if(state.items.length === 0){ state.lastExportFp = ""; save(); render(); return; }
   openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("newSheetT")) + '</h3><p class="desc">' + esc(t("newSheetD")) + '</p>'
@@ -2922,7 +3368,158 @@ var cloud = loadCloud();
 if(!cloud.hashes) cloud.hashes = {};
 if(!cloud.uploadedPhotos) cloud.uploadedPhotos = {};
 if(!cloud.photoIds) cloud.photoIds = {};
+if(!cloud.poStockedIn) cloud.poStockedIn = {};
+if(!cloud.poStockInPending) cloud.poStockInPending = {};
+if(!cloud.uploadedItems) cloud.uploadedItems = {};
 function saveCloud(){ try{ localStorage.setItem(CLOUD_LS, JSON.stringify(cloud)); }catch(e){} }
+/* ---------- is this purchase order already stocked in? ----------
+   The stocked-in fact must not live only on the phone that did the
+   stock-in: the domestic check record written at stock-in time is a
+   warehouse_checks row, and those rows sync to every phone. So the
+   answer comes from (1) this device's own marker, or (2) any synced
+   check record — local or pulled from the server — that carries this
+   PO's id. After any sync, every phone gives the same answer. */
+function poStockedInfo(poId){
+  if(!poId) return null;
+  if(cloud.poStockedIn && cloud.poStockedIn[poId]) return cloud.poStockedIn[poId];
+  var recs = (typeof state !== "undefined" && state && state.checkRecords) || [];
+  for(var i = 0; i < recs.length; i++){
+    var r = recs[i];
+    if(r && r.kind === "domestic" && (r.poId === poId || r.sourceId === poId)){
+      return { date: r.date || "", checker: r.checker || "", at: 0, server: true };
+    }
+  }
+  return null;
+}
+/* ---------- v5 server checks: PO stock-in flags + the code registry ----------
+   The local answers above are only as fresh as this phone's last sync.
+   The server (API v5) keeps the authoritative copies: po_stocked_in
+   says which purchase orders are already stocked in (first stock-in
+   wins, across ALL phones), and the codes registry renames a pushed
+   code that already belongs to different goods, reporting the change
+   back in the push response as renamed_codes. The helpers below wire
+   both into this site: a stock-in claims its PO on the server BEFORE
+   anything is written locally, the flags are refreshed from the
+   server on sync / on opening the China-goods page, and server
+   renames are applied to the local copies after every push. */
+function fmtEpochDate(ms){
+  var n = Number(ms);
+  if(!isFinite(n) || n <= 0) return "";
+  var d = new Date(n);
+  function p(x){ return (x < 10 ? "0" : "") + x; }
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function markPoStockedFromServer(poId, atMs, by){
+  if(!poId) return;
+  if(!cloud.poStockedIn) cloud.poStockedIn = {};
+  cloud.poStockedIn[poId] = { date: fmtEpochDate(atMs) || todayStr(), checker: by || "", at: Number(atMs) || Date.now(), server: true };
+  saveCloud();
+}
+/* Claim a purchase order's stock-in on the server. Resolves to
+   {status:"ok"} (this phone stocked it first), {status:"already"}
+   (another phone beat it — at/by say when and who), or
+   {status:"error"} (unreachable or refused: the caller falls back to
+   the local flow and queues a retry). Never rejects. */
+function claimPoOnServer(poId, sessionId){
+  var body = { po_id: poId };
+  if(sessionId) body.session_id = sessionId;
+  return apiFetch("/api/po-stock-in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if(r.status === 409 || (j && j.error === "already_stocked_in")) return { status: "already", at: (j && j.stocked_in_at) || 0, by: (j && j.stocked_in_by) || "" };
+        if(r.ok && j && j.ok) return { status: "ok", at: j.stocked_in_at || Date.now(), by: j.stocked_in_by || "" };
+        return { status: "error", err: new Error((j && j.error) || ("HTTP " + r.status)) };
+      });
+    }).catch(function(err){ return { status: "error", err: err }; });
+}
+function queuePoStockInClaim(poId, sessionId){
+  if(!poId) return;
+  if(!cloud.poStockInPending) cloud.poStockInPending = {};
+  cloud.poStockInPending[poId] = { sessionId: sessionId || "", at: Date.now() };
+  saveCloud();
+}
+/* Retry the claims that could not reach the server at stock-in time.
+   A claim that comes back "already" is fine — the server has the flag
+   either way — so it leaves the queue too. */
+function flushPoStockInPending(){
+  var pend = cloud.poStockInPending || {};
+  var ids = Object.keys(pend);
+  if(!ids.length || !cloudToken()) return Promise.resolve();
+  var chain = Promise.resolve();
+  ids.forEach(function(poId){
+    chain = chain.then(function(){
+      return claimPoOnServer(poId, pend[poId] && pend[poId].sessionId);
+    }).then(function(res){
+      if(res.status === "ok" || res.status === "already"){
+        delete cloud.poStockInPending[poId];
+        markPoStockedFromServer(poId, res.at, res.by);
+      }
+    });
+  });
+  return chain.then(function(){ saveCloud(); });
+}
+/* Refresh the local stocked-in flags from the server (and first flush
+   any queued claims, so a PO this phone stocked in offline is claimed
+   before the list comes back). Never rejects. */
+function refreshPoStockedIn(){
+  if(!cloudToken()) return Promise.resolve();
+  return flushPoStockInPending().then(function(){
+    return apiJson("/api/po-stock-in");
+  }).then(function(j){
+    var list = (j && j.stocked_in) || [];
+    list.forEach(function(e){ if(e && e.po_id) markPoStockedFromServer(e.po_id, e.stocked_in_at, e.stocked_in_by); });
+    if(typeof ui !== "undefined" && ui.view === "domestic") renderPoList();
+  }).catch(function(){ /* offline or no view permission: keep the local flags */ });
+}
+/* The server's item identity key, spelled exactly as the API computes
+   it (code series prefix + the union of the garment and fabric
+   fields), so a rename report can be matched to the local item it
+   belongs to — the client's own itemKey() partitions goods the same
+   way but spells the key differently. */
+function serverItemKey(it){
+  var raw = (it && it.code) || "";
+  var m = /^(.*)-(\d+)$/.exec(String(raw).trim());
+  var prefix = m ? m[1] : String(raw).trim();
+  function n(s){ return (s == null ? "" : String(s)).trim().toLowerCase(); }
+  return [prefix, n(it.color), n(it.size), n(it.composition), n(it.gsm), n(it.count), n(it.density), n(it.warp), n(it.weft), n(it.width), n(it.name), (typeof it.ownership === "string" ? it.ownership : "")].join("|");
+}
+/* Apply the push response's renamed_codes to the local copies: the
+   server stored the session with the new code, so every local item
+   that is that same goods (same old code + same identity key) takes
+   the new code too — current sheet and history alike — and the
+   counter moves past it. Without this, the phone would keep the old
+   code and re-upload the clash on every sync. Returns the renames
+   actually applied, for the sync result message. */
+function applyServerRenames(list){
+  var applied = [];
+  (list || []).forEach(function(rn){
+    if(!rn || !rn.old_code || !rn.new_code) return;
+    var changed = false;
+    function scan(items){
+      (items || []).forEach(function(it){
+        if(!it || !it.code) return;
+        if(normCode(it.code) !== normCode(rn.old_code)) return;
+        if(rn.item_key && serverItemKey(it) !== rn.item_key) return;
+        it.code = rn.new_code;
+        registerCode(rn.new_code);
+        changed = true;
+      });
+    }
+    scan(state.items);
+    (state.history || []).forEach(function(h){ if(h) scan(h.items); });
+    if(changed) applied.push({ from: rn.old_code, to: rn.new_code });
+  });
+  return applied;
+}
+/* the real reason a request failed, for showing to the user instead of a
+   blanket "check your network": server error text verbatim, and a clear
+   network wording only when the request never reached the server */
+function errText(err){
+  var m = (err && err.message) || "";
+  if(!m) return String(err || "");
+  if(/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return t("syncNetErr");
+  return m;
+}
 var poRows = [];
 try{ poRows = JSON.parse(localStorage.getItem(PO_LS) || "[]") || []; }catch(e){ poRows = []; }
 function savePoCache(){ try{ localStorage.setItem(PO_LS, JSON.stringify(poRows)); }catch(e){} }
@@ -2973,6 +3570,7 @@ function applyPerms(){
   gate("homeCheckBtn", hasPerm("warehouse", "check"));
   gate("addItemBtn", hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"));
   gate("newSheetBtn", hasPerm("warehouse", "add") || hasPerm("warehouse", "edit"));
+  gate("stockInBtn", hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"));
   gate("exportBtn", hasPerm("warehouse", "export"));
   gate("typeDomesticBtn", hasPerm("warehouse", "inbound"));
 }
@@ -3066,7 +3664,15 @@ function applyPullRows(rows, opts){
     if(isDel){
       if(row.table === "warehouse_sessions"){
         state.history = (state.history || []).filter(function(h){ return h.id !== row.id; });
-        if(row.id === state.cloudSessionId) state.items = [];
+        if(row.id === state.cloudSessionId){
+          /* an admin approved deleting the current sheet: clear it here
+             and start a fresh sheet id, so the deleted row is not
+             recreated by the next sync */
+          state.items = [];
+          state.cloudSessionId = uid();
+          cloud.uploadedItems = {};
+          cloud.uploadedItemsInit = true;
+        }
       } else if(row.table === "warehouse_checks"){
         state.checkRecords = (state.checkRecords || []).filter(function(r){ return r.id !== row.id; });
       }
@@ -3078,7 +3684,12 @@ function applyPullRows(rows, opts){
       mergeCategories(data.categories);
       (data.items || []).forEach(function(it){ registerCode(it.code); });
       if(row.id === state.cloudSessionId){
-        if(!currentIsDirty()){ state.items = data.items || []; }
+        if(!currentIsDirty()){
+          state.items = data.items || [];
+          cloud.uploadedItems = {};
+          (data.items || []).forEach(function(it){ if(it && it.id) cloud.uploadedItems[it.id] = 1; });
+          cloud.uploadedItemsInit = true;
+        }
       } else {
         var entry = data;
         if(entry.source === "current") entry.source = "import";
@@ -3115,32 +3726,136 @@ function nextLastSync(res){
   }
   return v;
 }
+/* ---------- code collisions against the server ---------- */
+/* Codes live inside the session records, so the server itself can't see
+   them collide. Before anything is pushed, doSync pulls the server's
+   current sessions and this check runs over the records that are about
+   to be uploaded: when a code there already belongs to DIFFERENT goods
+   on the server (another phone stocked the same code first), the newly
+   uploaded item is renumbered automatically — the code already on the
+   server is never touched. The same goods keep the same code, as always.
+   Returns the list of renames so the user can be told. */
+function reconcileCodesWithServer(serverSessions){
+  var byCode = {};
+  (serverSessions || []).forEach(function(sess){
+    if(!sess) return;
+    var cats = sess.categories || state.categories;
+    (sess.items || []).forEach(function(it){
+      if(!it || !it.code) return;
+      var cat = null, sub = null;
+      for(var i = 0; i < cats.length; i++) if(cats[i].id === it.catId) cat = cats[i];
+      if(!cat) cat = getCat(it.catId);
+      if(cat && cat.subs) for(var j = 0; j < cat.subs.length; j++) if(cat.subs[j].id === it.subId) sub = cat.subs[j];
+      var nc = normCode(it.code);
+      (byCode[nc] = byCode[nc] || []).push({ key: itemKeyFor(it, cat, sub), itemId: it.id || "" });
+    });
+  });
+  var pending = {};
+  try{ pendingRecords().forEach(function(r){ pending[r.id] = 1; }); }catch(e){}
+  var claimed = {}, renames = [];
+  function checkItem(it){
+    if(!it || !it.code) return;
+    var nc = normCode(it.code);
+    var key = itemKey(it);
+    var collision = false;
+    var entries = byCode[nc] || [];
+    for(var i = 0; i < entries.length; i++){
+      if(entries[i].itemId && it.id && entries[i].itemId === it.id) continue; /* this item's own server copy */
+      if(entries[i].key !== key){ collision = true; break; }
+    }
+    if(!collision && claimed[nc] && claimed[nc] !== key) collision = true;
+    if(collision){
+      var old = it.code;
+      it.code = "";
+      ensureCode(it, old);
+      if(it.code && normCode(it.code) !== nc) renames.push({ from: old, to: it.code });
+      nc = normCode(it.code);
+    }
+    if(nc && !claimed[nc]) claimed[nc] = key;
+  }
+  if(state.cloudSessionId && pending[state.cloudSessionId]) state.items.forEach(checkItem);
+  (state.history || []).forEach(function(h){ if(h && pending[h.id]) (h.items || []).forEach(checkItem); });
+  return renames;
+}
 /* ---------- the one-tap manual sync ---------- */
 var syncing = false;
 function doSync(){
   if(syncing) return;
   syncing = true; refreshSyncUI();
   var uploaded = 0, downloaded = 0;
+  var renames = [];
+  var serverRenames = [];
+  var photoFails = 0, prePullErr = null;
+  /* 0) pull the server's latest data first (read-only) and renumber any
+     pending item whose code now clashes with different goods on the
+     server, so the upload can never create a duplicate code. If this
+     pull fails, the whole sync stops here: uploading without the code
+     check is exactly how two phones end up sharing one code for
+     different goods, so nothing is pushed and the user sees the real
+     reason instead. */
+  pullSince(0).then(function(pre){
+    var appliedPre = applyPullRows(pre.rows, { readOnly: true });
+    var stripped = appliedPre.serverSessions.map(function(s){
+      var c = JSON.parse(JSON.stringify(s));
+      (c.items || []).forEach(function(it){ it.photos = []; });
+      return c;
+    });
+    lookupCache = { sessions: stripped, at: Date.now() };
+    try{ localStorage.setItem(LOOKUP_LS, JSON.stringify(lookupCache)); }catch(e){}
+    renames = reconcileCodesWithServer(appliedPre.serverSessions);
+    if(renames.length) save();
+  }).catch(function(err){ prePullErr = err || new Error("pull failed"); })
+  .then(function(){
+  if(prePullErr){ var ce = new Error("codecheck"); ce.cause = prePullErr; throw ce; }
   var changed = [];
   try{ changed = pendingRecords(); }catch(e){}
   var photos = [];
   try{ photos = pendingPhotoUrls(changed); }catch(e){}
-  /* 1) upload photos of changed records (failures stay pending for next time) */
+  /* 1) upload photos of changed records; a photo that fails stays
+     pending (retried next sync) and is counted, so the result message
+     never claims a complete sync when photos are missing */
   var chain = Promise.resolve();
   photos.forEach(function(p){
     chain = chain.then(function(){
       return fetch(p.url).then(function(r){ return r.blob(); }).then(function(blob){
         if(!cloud.photoIds[p.key]) cloud.photoIds[p.key] = uid();
         return apiFetch("/api/photos", { method: "POST", headers: { "X-Photo-Site": "warehouse", "X-Photo-Id": cloud.photoIds[p.key] }, body: blob });
-      }).then(function(r){ if(r.ok) cloud.uploadedPhotos[p.key] = 1; }).catch(function(){});
+      }).then(function(r){ if(r.ok) cloud.uploadedPhotos[p.key] = 1; else photoFails++; }).catch(function(){ photoFails++; });
     });
   });
-  chain.then(function(){
+  return chain.then(function(){
     /* 2) push changed records (never deleted=1 from a normal user) */
     if(!changed.length) return null;
     var changes = changed.map(function(r){ return { table: r.table, id: r.id, data: r.data, deleted: 0 }; });
     return apiJson("/api/sync/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changes: changes }) })
-      .then(function(){ uploaded = changed.length; changed.forEach(function(r){ cloud.hashes[r.id] = h32(JSON.stringify(r.data)); }); });
+      .then(function(j){
+        uploaded = changed.length;
+        /* the server's code registry may have renumbered items whose
+           code already belonged to different goods (a clash the
+           pre-push check could not see, e.g. two phones uploading at
+           the same time): apply its renamed_codes to the local copies
+           BEFORE the hashes below are taken, so local state, hashes
+           and the server all agree on the new codes */
+        var srv = (j && j.renamed_codes) || [];
+        if(srv.length){
+          applyServerRenames(srv).forEach(function(rn){
+            var dup = renames.some(function(x){ return x.from === rn.from && x.to === rn.to; });
+            if(!dup) serverRenames.push(rn);
+          });
+          save();
+        }
+        changed.forEach(function(r){
+          cloud.hashes[r.id] = h32(JSON.stringify(r.data));
+          if(r.id === state.cloudSessionId){
+            /* remember exactly which items are on the server now, so an
+               uploaded item can never be deleted locally behind the
+               admin-approval rule (see requestDeleteItem) */
+            cloud.uploadedItems = {};
+            (r.data.items || []).forEach(function(it){ if(it && it.id) cloud.uploadedItems[it.id] = 1; });
+            cloud.uploadedItemsInit = true;
+          }
+        });
+      });
   }).then(function(){
     /* 3) pull what others uploaded */
     return pullSince(cloud.lastSync || 0);
@@ -3149,10 +3864,24 @@ function doSync(){
     downloaded = applied.downloaded;
     cloud.lastSync = nextLastSync(res);
     saveCloud(); save(); render();
-    toast(t("syncDone") + "：" + t("upN") + " " + uploaded + " · " + t("downN") + " " + downloaded);
-  }).catch(function(){
+    /* 4) refresh the server-side stocked-in flags (and retry any
+       stock-in claim that could not reach the server when it
+       happened), so a PO another phone stocked in is marked here too */
+    return refreshPoStockedIn();
+  }).then(function(){
+    var msg = t("syncDone") + "：" + t("upN") + " " + uploaded + " · " + t("downN") + " " + downloaded;
+    if(photoFails) msg += " · " + tf("syncPhotoFail", { n: photoFails });
+    if(renames.length) msg += " · " + tf("codeRenamedMsg", { n: renames.length, list: renames.map(function(r){ return r.from + " → " + r.to; }).join("；") });
+    if(serverRenames.length) msg += " · " + tf("codeRenamedServerMsg", { n: serverRenames.length, list: serverRenames.map(function(r){ return r.from + " → " + r.to; }).join("；") });
+    if(renames.length || serverRenames.length || photoFails) toast(msg, 9000);
+    else toast(msg);
+  });
+  }).catch(function(err){
     saveCloud();
-    toast(t("syncFail"));
+    var code = (err && err.message) || "";
+    if(code === "forbidden") toast(t("syncForbidden"), 6000);
+    else if(code === "codecheck") toast(tf("syncCodeCheckFail", { msg: errText(prePullErr) }), 9000);
+    else if(code !== "unauthorized") toast(tf("syncFailWhy", { msg: errText(err) }), 9000);
   }).then(function(){
     syncing = false; refreshSyncUI();
   });
@@ -3167,49 +3896,154 @@ function requestDelete(table, rowId){
   document.getElementById("mCancel").addEventListener("click", closeModal);
   document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mOk").addEventListener("click", function(){
+    var btn = this;
+    if(btn.disabled) return;
+    btn.disabled = true;
     var reason = document.getElementById("delReason").value.trim();
     apiJson("/api/delete-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ table: table, row_id: rowId, reason: reason }) })
       .then(function(){ closeModal(); toast(t("reqSent")); })
-      .catch(function(){ toast(t("reqFail")); });
+      .catch(function(err){
+        btn.disabled = false;
+        var code = (err && err.message) || "";
+        if(code === "unauthorized") return; /* the hub sign-in redirect is already happening */
+        if(code === "row_not_found") toast(t("reqNotFound"), 7000);
+        else if(code === "request_pending") toast(t("reqPending"), 6000);
+        else if(code === "forbidden") toast(t("reqForbidden"), 6000);
+        else toast(t("reqFail") + "：" + errText(err), 7000);
+      });
+  });
+}
+/* a single item inside the current sheet is NOT a server row: the
+   delete-request endpoint only accepts whole-row ids (a session or a check
+   record), so sending the item's id always came back row_not_found.
+   An item that has never been uploaded only exists on this device, so it
+   can still be removed here directly. But an item that IS on the server
+   must not disappear through a local edit + sync — that would delete
+   uploaded data without the admin approval the delete-request flow
+   exists for. Uploaded items therefore can't be deleted here; the only
+   path offered is a delete request for the whole sheet (the granularity
+   the server supports), which an admin approves in the Workbench.
+   cloud.uploadedItems tracks exactly which item ids were in the last
+   uploaded snapshot of the current sheet; for state saved by older
+   versions (sheet uploaded, snapshot unknown) every item on an uploaded
+   sheet is treated as uploaded — safe side — until the next sync records
+   the exact snapshot. */
+function itemWasUploaded(item){
+  if(cloud.uploadedItemsInit) return !!(cloud.uploadedItems && cloud.uploadedItems[item.id]);
+  return !!(state.cloudSessionId && cloud.hashes && cloud.hashes[state.cloudSessionId]);
+}
+function requestDeleteItem(item){
+  if(!item) return;
+  if(itemWasUploaded(item)){
+    openModal(modalBackHtml("mTopBack", "← 返回 / Back") + '<h3>' + esc(t("delItemT")) + '</h3><p class="desc">' + esc(t("delItemUploadedD")) + '</p>'
+      + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+      + '<button type="button" class="btn danger" id="mOk">' + esc(t("delSheetReqBtn")) + '</button></div>');
+    document.getElementById("mCancel").addEventListener("click", closeModal);
+    document.getElementById("mTopBack").addEventListener("click", closeModal);
+    document.getElementById("mOk").addEventListener("click", function(){
+      closeModal();
+      requestDelete("warehouse_sessions", state.cloudSessionId);
+    });
+    return;
+  }
+  openModal(modalBackHtml("mTopBack", "← 返回 / Back") + '<h3>' + esc(t("delItemT")) + '</h3><p class="desc">' + esc(t("delItemLocalD")) + '</p>'
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn danger" id="mOk">' + esc(t("delItemBtn")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
+  document.getElementById("mOk").addEventListener("click", function(){
+    state.items = state.items.filter(function(x){ return x.id !== item.id; });
+    save(); closeModal(); render();
+    toast(t("itemDeleted"));
   });
 }
 /* ---------- warehouse goods lookup ---------- */
 function lookupSessions(){
   var byId = {}, list = [];
-  lookupCache.sessions.forEach(function(s){ if(s && s.id && !byId[s.id]){ byId[s.id] = 1; list.push(s); } });
-  (state.history || []).forEach(function(h){ if(h && h.id && !byId[h.id]){ byId[h.id] = 1; list.push(h); } });
-  if(state.cloudSessionId) list.push(currentSessionData());
+  /* the current sheet is represented by the live local copy only: after a
+     sync the server snapshot holds a copy of it under the same id, and
+     counting both would let that stale copy (processed after the live
+     one) hide quantities edited on this phone since the sync */
+  var curId = state.cloudSessionId || null;
+  lookupCache.sessions.forEach(function(s){ if(s && s.id && s.id !== curId && !byId[s.id]){ byId[s.id] = 1; list.push(s); } });
+  (state.history || []).forEach(function(h){ if(h && h.id && h.id !== curId && !byId[h.id]){ byId[h.id] = 1; list.push(h); } });
+  if(curId) list.push(currentSessionData());
   list.sort(function(a, b){ return String(b.date || "") < String(a.date || "") ? -1 : (String(b.date || "") > String(a.date || "") ? 1 : 0); });
   return list;
 }
 function lookupRows(){
-  var seen = {}, out = [];
-  lookupSessions().forEach(function(sess){
+  /* one row per kind of goods: the same goods (same type, name, colour,
+     size/spec — for fabric also composition, GSM, density, warp/weft and
+     width) never appear twice, even when an older sheet gave them a
+     different code; the code shown is the newest one.
+     Quantity rule — sessions are walked oldest → newest:
+       · a full count (count sheet, import, archive, the current sheet)
+         SETS the quantity: the latest count is the truth, and rows of
+         the same goods inside one sheet are summed first;
+       · a stock-in record (source "stockin" — goods put into the
+         warehouse from a count sheet, and China purchase orders stocked
+         in directly as their own stock-in record) ADDS its quantities
+         on top of whatever came before (a counted 100 plus a
+         stocked-in 50 reads 150).
+     So the same goods stocked in twice show the combined total instead
+     of only the latest batch. */
+  var sessions = lookupSessions(); /* newest first */
+  var groups = {}, order = [];
+  function qtyOf(item){
+    if(item.value === "" || item.value == null) return null;
+    var n = Number(item.value);
+    return isFinite(n) ? n : null;
+  }
+  for(var si = sessions.length - 1; si >= 0; si--){
+    var sess = sessions[si];
     var cats = sess.categories || state.categories;
-    function catOf(item){
-      for(var i = 0; i < cats.length; i++) if(cats[i].id === item.catId) return cats[i];
-      return getCat(item.catId);
-    }
+    var perSession = {};
     (sess.items || []).forEach(function(item){
-      var cat = catOf(item);
-      var sub = null;
-      if(cat && cat.subs) for(var i = 0; i < cat.subs.length; i++) if(cat.subs[i].id === item.subId) sub = cat.subs[i];
-      var key = item.code || itemKey(item);
-      if(seen[key]) return;
-      seen[key] = 1;
-      var nameParts = [];
-      if(sub) nameParts.push(nm(sub));
-      if(item.name) nameParts.push(item.name);
-      out.push({
-        code: item.code || "", name: nameParts.join(" · ") || t("itemWord"),
-        catName: cat ? nm(cat) : "", color: colorLabel(item.color || ""), size: (cat && cat.kind === "fabric") ? (item.composition || "") : sizeLabel(item.size || ""),
-        qty: (item.value === "" || item.value == null) ? "—" : item.value, unit: unitLabel(item),
-        low_stock_threshold: normalizeLowStockThreshold(item.low_stock_threshold != null ? item.low_stock_threshold : item.lowStockThreshold),
-        own: item.ownership === "customer" ? t("ownCustomer") : t("ownOwn"), date: sess.date || "",
-        kind: cat ? (cat.kind || "") : "", subZh: sub ? (sub.zh || "") : "",
-        colorZh: item.color || "", sizeRaw: item.size || "", comp: item.composition || ""
-      });
+      var cat = null, sub = null;
+      for(var i = 0; i < cats.length; i++) if(cats[i].id === item.catId) cat = cats[i];
+      if(!cat) cat = getCat(item.catId);
+      if(cat && cat.subs) for(var j = 0; j < cat.subs.length; j++) if(cat.subs[j].id === item.subId) sub = cat.subs[j];
+      var ikey = itemKeyFor(item, cat, sub);
+      var ps = perSession[ikey];
+      if(!ps) ps = perSession[ikey] = { qty: null, item: item, cat: cat, sub: sub };
+      var q = qtyOf(item);
+      if(q !== null) ps.qty = (ps.qty === null ? 0 : ps.qty) + q;
+      ps.item = item; ps.cat = cat; ps.sub = sub;
     });
+    Object.keys(perSession).forEach(function(ikey){
+      var ps = perSession[ikey];
+      var g = groups[ikey];
+      if(!g){ g = groups[ikey] = { qty: null, item: null, cat: null, sub: null, sess: null }; order.push(ikey); }
+      if(sess.source === "stockin"){
+        if(ps.qty !== null) g.qty = (g.qty === null ? 0 : g.qty) + ps.qty;
+      } else {
+        g.qty = ps.qty;
+      }
+      g.item = ps.item; g.cat = ps.cat; g.sub = ps.sub; g.sess = sess;
+    });
+  }
+  var out = order.map(function(ikey){
+    var g = groups[ikey], item = g.item, cat = g.cat, sub = g.sub, sess = g.sess;
+    var nameParts = [];
+    if(sub) nameParts.push(nm(sub));
+    if(item.name) nameParts.push(item.name);
+    var histIdx = -1;
+    (state.history || []).forEach(function(h, hi){ if(h && h.id === sess.id) histIdx = hi; });
+    return {
+      code: item.code || "", name: nameParts.join(" · ") || t("itemWord"),
+      catName: cat ? nm(cat) : "", color: colorLabel(item.color || ""), size: (cat && cat.kind === "fabric") ? (item.composition || "") : sizeLabel(item.size || ""),
+      qty: (g.qty === null ? "—" : Math.round(g.qty * 1000) / 1000), unit: unitLabel(item),
+      low_stock_threshold: normalizeLowStockThreshold(item.low_stock_threshold != null ? item.low_stock_threshold : item.lowStockThreshold),
+      own: item.ownership === "customer" ? t("ownCustomer") : t("ownOwn"), date: sess.date || "",
+      kind: cat ? (cat.kind || "") : "", subZh: sub ? (sub.zh || "") : "", subName: sub ? nm(sub) : "",
+      colorZh: item.color || "", sizeRaw: item.size || "", comp: item.composition || "",
+      sessId: sess.id, itemId: item.id, isCurrent: sess.id === state.cloudSessionId, histIdx: histIdx,
+      remark: item.remark || "", _item: item, catObj: cat, subObj: sub
+    };
+  });
+  out.sort(function(a, b){
+    if(a.date !== b.date) return String(b.date) < String(a.date) ? -1 : 1;
+    return String(a.code) < String(b.code) ? -1 : (String(a.code) > String(b.code) ? 1 : 0);
   });
   return out;
 }
@@ -3318,7 +4152,7 @@ function renderLookup(){
   var cnt = document.getElementById("lookupCount");
   if(cnt) cnt.textContent = tf("lkCountMsg", { n: rows.length }) + (lowCount ? " · " + tf("lkLowMsg", { n: lowCount }) : "");
   if(!rows.length){ wrap.innerHTML = '<div class="empty"><p>' + esc(t("lookupEmpty")) + '</p></div>'; return; }
-  wrap.innerHTML = rows.map(function(r){
+  wrap.innerHTML = rows.map(function(r, ri){
     var meta = [];
     if(r.code) meta.push(esc(r.code));
     meta.push(esc(t("catLbl")) + ": " + esc(r.catName));
@@ -3327,11 +4161,91 @@ function renderLookup(){
     meta.push(esc(r.own));
     if(r.date) meta.push(esc(r.date));
     var low = lkIsLow(r);
-    return '<div class="lookup-row' + (low ? " low" : "") + '"><div class="lk-top"><span class="lk-name">' + esc(r.name) + '</span>'
+    return '<div class="lookup-row tap' + (low ? " low" : "") + '" data-lkrow="' + ri + '" role="button" tabindex="0" aria-haspopup="dialog"><div class="lk-top"><span class="lk-name">' + esc(r.name) + '</span>'
       + (low ? '<span class="lk-low-badge">' + esc(t("lkLowBadge")) + '</span>' : '')
-      + '<span class="lk-qty">' + esc(r.qty) + (r.qty !== "—" ? ' <small style="font-size:12.5px;font-weight:600;">' + esc(r.unit) + '</small>' : '') + '</span></div>'
-      + '<div class="lk-meta">' + meta.join(" · ") + '</div></div>';
+      + '<span class="lk-qty">' + esc(r.qty) + (r.qty !== "—" ? ' <small style="font-size:12.5px;font-weight:600;">' + esc(r.unit) + '</small>' : '') + '</span>'
+      + '<span class="lk-go" aria-hidden="true">›</span></div>'
+      + '<div class="lk-meta">' + meta.join(" · ") + '</div>'
+      + '<div class="lk-hint">' + esc(t("lkTapHint")) + '</div></div>';
   }).join("");
+  wrap.querySelectorAll("[data-lkrow]").forEach(function(el){
+    el.addEventListener("click", function(){ openLookupRow(rows[parseInt(el.getAttribute("data-lkrow"), 10)]); });
+    el.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); openLookupRow(rows[parseInt(el.getAttribute("data-lkrow"), 10)]); }
+    });
+  });
+}
+/* every parameter of one lookup row, as label/value rows for the detail view */
+function lookupDetailRows(r){
+  var it = r._item || {};
+  var rows = [];
+  function add(label, val, big){
+    if(val === "" || val == null) return;
+    rows.push('<div class="lk-drow"><span class="lk-dk">' + esc(label) + '</span><span class="lk-dv' + (big ? " big" : "") + '">' + esc(val) + '</span></div>');
+  }
+  if(r.code) add("货号 Code", r.code);
+  add("大分类 Category", r.catName);
+  if(r.subName) add("小分类 Type", r.subName);
+  if(it.name) add("品名/款号 Name / Style", it.name);
+  if(r.color) add("颜色 Colour", r.color);
+  if(r.kind === "fabric"){
+    add("成分 Composition", it.composition);
+    add("克重 GSM (g/m²)", it.gsm);
+    add("缩率 Shrinkage (%)", it.shrinkage ? it.shrinkage + "%" : "");
+    add("支数 Yarn Count", it.count);
+    add("密度 Density", it.density);
+    add("经向 Warp", it.warp);
+    add("纬向 Weft", it.weft);
+    add("门幅 Width (cm)", it.width ? it.width + "cm" : "");
+  } else {
+    add("码数/规格 Size / Spec", it.size ? sizeLabel(it.size) : "");
+  }
+  add("货品归属 Ownership", r.own);
+  add((it.measure === "weight" ? "重量 Weight" : "数量 Qty"),
+    r.qty === "—" ? "—" : (r.qty + (r.unit ? " " + r.unit : "")), true);
+  add("状态 Status", it.confirmed ? t("confirmed") : t("unconfirmed"));
+  add("低库存值 Low-Stock Threshold", lkEffectiveThreshold(r));
+  if(r.date) add("盘点日期 Count Date", r.date);
+  if(r.remark) add("备注 Remark", r.remark);
+  return rows.join("");
+}
+/* tapping a lookup row always opens its full detail view first — every
+   parameter (quantity, colour, size/spec, fabric composition and so on).
+   An item from the current sheet also gets a button that jumps straight to
+   its card in the inventory view, so it can be edited or confirmed there. */
+function openLookupRow(r){
+  if(!r) return;
+  var it = r._item || {};
+  var photos = (it.photos || []).map(function(p){ return photoSrc(p); }).filter(function(s){ return !!s; });
+  var photosHtml = photos.length
+    ? '<div class="photos">' + photos.map(function(s){ return '<span class="ph"><img src="' + s + '" alt="" /></span>'; }).join("") + '</div>'
+    : "";
+  var jumpBtn = (r.isCurrent && r._item)
+    ? '<button type="button" class="btn primary" id="mJump">' + esc(t("lkOpenSheet")) + '</button>'
+    : "";
+  openModal(modalBackHtml("mTopBack", "← 返回 / Back")
+    + '<h3>' + esc(t("lkDetail")) + ' · ' + esc(r.name) + '</h3>'
+    + '<div class="lk-detail">' + lookupDetailRows(r) + '</div>'
+    + photosHtml
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("close")) + '</button>' + jumpBtn + '</div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
+  var jb = document.getElementById("mJump");
+  if(jb) jb.addEventListener("click", function(){
+    closeModal();
+    state.activeCat = r._item.catId;
+    ui.filter = "all"; ui.q = "";
+    var si = document.getElementById("searchInput"); if(si) si.value = "";
+    ui.view = "inventory"; save(); render(); window.scrollTo(0, 0);
+    setTimeout(function(){
+      var card = document.querySelector('[data-item="' + r.itemId + '"]');
+      if(card){
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("flash");
+        setTimeout(function(){ card.classList.remove("flash"); }, 1800);
+      }
+    }, 60);
+  });
 }
 function refreshLookupFromServer(){
   pullSince(0).then(function(res){
@@ -3354,7 +4268,11 @@ function fetchPurchaseOrders(){
   pullSince(0).then(function(res){
     applyPullRows(res.rows, {});
     save();
-  }).catch(function(){ toast(t("poFail")); })
+    /* the 已入库 badges on this list come from the server's flags, so
+       refresh them too — a PO stocked in on another phone must show
+       as stocked in here before anyone starts checking it */
+    return refreshPoStockedIn();
+  }).catch(function(err){ toast(t("poFail") + " " + errText(err), 7000); })
   .then(function(){ poLoading = false; renderPoList(); });
 }
 function poLabel(d){
@@ -3378,9 +4296,11 @@ function renderPoList(){
     if(sd) bits.push(esc(t("shipDate")) + ": " + esc(sd));
     var eta = d.eta || d.expectedArrival || d.arrivalDate || "";
     if(eta) bits.push(esc(t("etaDate")) + ": " + esc(eta));
+    var stocked = poStockedInfo(row.id);
+    if(stocked) bits.push('<b style="color:var(--green);">' + esc(t("poStockedBadge")) + (stocked.date ? " · " + esc(stocked.date) : "") + '</b>');
     return '<div class="hist-item"><div class="t">' + esc(poLabel(d) || (t("purchaseInfo") + " " + (i + 1))) + '</div>'
       + '<div class="m">' + bits.join(" · ") + '</div>'
-      + '<div class="row-btns"><button type="button" class="btn small primary" data-postart="' + i + '">' + esc(t("poStart")) + '</button></div></div>';
+      + '<div class="row-btns"><button type="button" class="btn small primary" data-postart="' + i + '">' + esc(stocked ? t("poStockedBadge") : t("poStart")) + '</button></div></div>';
   }).join("");
   bindPoRefresh();
   wrap.querySelectorAll("[data-postart]").forEach(function(b){
@@ -3392,6 +4312,20 @@ function bindPoRefresh(){
   if(b) b.addEventListener("click", fetchPurchaseOrders);
 }
 function startPoCheck(row){
+  if(!row) return;
+  var stocked = poStockedInfo(row.id);
+  if(stocked){
+    openModal(modalBackHtml("mTopBack", BACK_DOMESTIC_TXT) + '<h3>' + esc(t("poAlreadyT")) + '</h3><p class="desc">' + esc(tf("poAlreadyD", { date: stocked.date || "—", checker: stocked.checker || "—" })) + '</p>'
+      + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+      + '<button type="button" class="btn danger" id="mAgain">' + esc(t("poAgainBtn")) + '</button></div>');
+    document.getElementById("mCancel").addEventListener("click", closeModal);
+    document.getElementById("mTopBack").addEventListener("click", closeModal);
+    document.getElementById("mAgain").addEventListener("click", function(){ closeModal(); startPoCheckInner(row); if(checkSession) checkSession.recheck = true; });
+    return;
+  }
+  startPoCheckInner(row);
+}
+function startPoCheckInner(row){
   if(!row) return;
   var d = row.data || {};
   var rawItems = poItemsOf(d);
@@ -3415,6 +4349,7 @@ function startPoCheck(row){
   if(!items.length){ toast(t("poConvertFail")); return; }
   save();
   var pmeta = {
+    poId: row.id,
     fileName: poLabel(d) || t("purchaseInfo"),
     shipMethod: d.shipMethod || d.transport || d.freight || d.method || "",
     shipDate: d.shipDate || d.shippingDate || d.sendDate || d.date || "",
@@ -3439,9 +4374,32 @@ var __archiveCloud = archiveAndNew;
 archiveAndNew = function(){
   var before = {};
   (state.history || []).forEach(function(h){ before[h.id] = 1; });
+  var oldSid = state.cloudSessionId;
+  var itemIds = {};
+  (state.items || []).forEach(function(it){ if(it && it.id) itemIds[it.id] = 1; });
   __archiveCloud();
-  (state.history || []).forEach(function(h){ if(!before[h.id] && state.cloudSessionId) h.id = state.cloudSessionId; });
+  var moved = false;
+  (state.history || []).forEach(function(h){ if(!before[h.id] && oldSid){ h.id = oldSid; moved = true; } });
+  if(!moved && oldSid){
+    /* no new entry was created: the export itself already archived this
+       sheet, under a fresh id. If that entry has never been uploaded,
+       give it the current session's id instead — otherwise the next sync
+       leaves BOTH the old current-session row and the export row on the
+       server as two copies of the same sheet, and other phones pick up
+       a phantom sheet. (An entry already uploaded under its own id is
+       left alone: moving its id would orphan that server row instead.) */
+    for(var i = 0; i < (state.history || []).length; i++){
+      var h = state.history[i];
+      if(h && h.id && h.id !== oldSid && !cloud.hashes[h.id] && (h.items || []).some(function(it){ return it && itemIds[it.id]; })){
+        h.id = oldSid;
+        break;
+      }
+    }
+  }
   state.cloudSessionId = uid();
+  cloud.uploadedItems = {};
+  cloud.uploadedItemsInit = true;
+  saveCloud();
   save();
 };
 document.querySelectorAll(".sync-btn").forEach(function(b){ b.addEventListener("click", doSync); });
@@ -3479,6 +4437,7 @@ window.__authReady.then(function(){
     state = defaultState();
     state.lang = lang;
     cloud.wiped = true; cloud.hashes = {}; cloud.uploadedPhotos = {}; cloud.photoIds = {}; cloud.lastSync = 0;
+    cloud.poStockedIn = {}; cloud.poStockInPending = {}; cloud.uploadedItems = {}; cloud.uploadedItemsInit = true;
     poRows = []; lookupCache = { sessions: [] };
     try{ localStorage.removeItem(PO_LS); localStorage.removeItem(LOOKUP_LS); }catch(e){}
     saveCloud();
@@ -3494,6 +4453,7 @@ window.__authReady.then(function(){
   if(gate) gate.style.display = "none";
   window.__startApp();
   refreshSyncUI();
+  refreshPoStockedIn();
 });
 </script>
 </body>
