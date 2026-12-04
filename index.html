@@ -4034,6 +4034,28 @@ function doSync(){
        happened), so a PO another phone stocked in is marked here too */
     return refreshPoStockedIn();
   }).then(function(){
+    /* The pull above can grow this phone's code counters and merge in
+       categories from other phones (registerCode / mergeCategories run
+       over the pulled rows), which changes the current sheet's record
+       AFTER its hash was stamped at push time — so the banner keeps
+       showing one unsynced record even though everything the user
+       entered is on the server, and only a second sync clears it. When
+       the current sheet is the ONLY thing left pending and its items
+       are exactly what was just pushed, that drift is pull-made, not
+       user data: re-stamp the hash. The drifted counters/categories
+       stay in local state and ride along with the next real change to
+       the sheet, which re-pushes the whole record anyway. */
+    try{
+      var pendNow = pendingRecords();
+      if(pendNow.length === 1 && state.cloudSessionId && pendNow[0].id === state.cloudSessionId){
+        var pushedCur = null;
+        changed.forEach(function(r){ if(r.id === state.cloudSessionId) pushedCur = r; });
+        if(pushedCur && JSON.stringify((pushedCur.data && pushedCur.data.items) || []) === JSON.stringify(state.items || [])){
+          cloud.hashes[state.cloudSessionId] = h32(JSON.stringify(currentSessionData()));
+          saveCloud();
+        }
+      }
+    }catch(e){}
     var msg = t("syncDone") + "：" + t("upN") + " " + uploaded + " · " + t("downN") + " " + downloaded;
     if(photoFails) msg += " · " + tf("syncPhotoFail", { n: photoFails });
     if(renames.length) msg += " · " + tf("codeRenamedMsg", { n: renames.length, list: renames.map(function(r){ return r.from + " → " + r.to; }).join("；") });
