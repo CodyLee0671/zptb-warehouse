@@ -3705,33 +3705,81 @@ function apiJson(path, opts){
   });
 }
 /* ---------- permissions (tolerant of the API's permission shape) ---------- */
+/* explicitPerm returns true/false only when the permission is actually
+   recorded for this user, and null when there is NO record for it at all.
+   That distinction matters for warehouse.outbound: the permission is new,
+   so existing accounts have no outbound record yet — the confirmed rule is
+   to fall back to their edit permission instead of locking them out. */
+function explicitPerm(site, action){
+  var u = cloud.user;
+  if(!u) return null;
+  if(u.role === "admin") return true;
+  var p = u.permissions || u.perms || null;
+  if(!p) return null;
+  if(Object.prototype.toString.call(p) === "[object Array]"){
+    if(p.indexOf(site + "." + action) >= 0 || p.indexOf(site) >= 0 || p.indexOf("*") >= 0) return true;
+    return null;
+  }
+  var s = p[site];
+  if(typeof s === "boolean") return s;
+  if(s && Object.prototype.toString.call(s) === "[object Array]"){
+    if(s.indexOf(action) >= 0 || s.indexOf("*") >= 0) return true;
+    return null;
+  }
+  if(s && typeof s === "object"){
+    if(typeof s[action] === "boolean") return s[action];
+  }
+  if(typeof p[site + "." + action] === "boolean") return p[site + "." + action];
+  return null;
+}
 function hasPerm(site, action){
   var u = cloud.user;
   if(!u) return true;
   if(u.role === "admin") return true;
+  var ex = explicitPerm(site, action);
+  if(ex !== null) return ex;
+  /* No explicit record for this action. Outbound is special (confirmed
+     rule): fall back to the existing edit permission so users created
+     before the outbound permission existed are not locked out. Only an
+     explicit outbound = false denies outbound on its own. */
+  if(action === "outbound"){
+    var exEdit = explicitPerm(site, "edit");
+    if(exEdit !== null) return exEdit;
+    var p0 = u.permissions || u.perms || null;
+    /* An array permission list is exhaustive: edit not listed means no
+       edit permission, so the fallback denies outbound too. */
+    if(p0 && Object.prototype.toString.call(p0) === "[object Array]") return false;
+    if(p0 && typeof p0 === "object"){
+      var s0 = p0[site];
+      if(s0 && Object.prototype.toString.call(s0) === "[object Array]") return false;
+      if(s0 && typeof s0 === "object" && typeof s0.view === "boolean") return s0.view;
+    }
+    return true;
+  }
   var p = u.permissions || u.perms || null;
   if(!p) return true;
-  if(Object.prototype.toString.call(p) === "[object Array]"){
-    return p.indexOf(site + "." + action) >= 0 || p.indexOf(site) >= 0 || p.indexOf("*") >= 0;
-  }
+  if(Object.prototype.toString.call(p) === "[object Array]") return false;
   var s = p[site];
-  if(typeof s === "boolean") return s;
   if(s && typeof s === "object"){
-    if(typeof s[action] === "boolean") return s[action];
     if(typeof s.view === "boolean") return s.view;
     return true;
   }
-  if(typeof p[site + "." + action] === "boolean") return p[site + "." + action];
   return true;
 }
+function canOutbound(){ return hasPerm("warehouse", "outbound"); }
+function canEditWarehouse(){ return hasPerm("warehouse", "edit"); }
+function canViewWarehouse(){ return hasPerm("warehouse", "view"); }
 function applyPerms(){
   if(!cloud.user) return;
   function gate(id, ok){ var el = document.getElementById(id); if(el) el.style.display = ok ? "" : "none"; }
   gate("settingsBtn", hasPerm("warehouse", "manage"));
   gate("homeInvBtn", hasPerm("warehouse", "view"));
   gate("homeLookupBtn", hasPerm("warehouse", "view"));
-  gate("homeOutBtn", hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"));
-  gate("homeLedgerBtn", hasPerm("warehouse", "view"));
+  /* Outbound page + button: warehouse.outbound only (with the edit
+     fallback inside hasPerm when there is no outbound record). */
+  gate("homeOutBtn", canOutbound());
+  /* Stock movements (in/out ledger): existing view permission. */
+  gate("homeLedgerBtn", canViewWarehouse());
   gate("homeCheckBtn", hasPerm("warehouse", "check"));
   gate("addItemBtn", hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"));
   gate("newSheetBtn", hasPerm("warehouse", "add") || hasPerm("warehouse", "edit"));
@@ -4422,7 +4470,10 @@ function openLookupRow(r){
   var jumpBtn = (r.isCurrent && r._item)
     ? '<button type="button" class="btn primary" id="mJump">' + esc(t("lkOpenSheet")) + '</button>'
     : "";
-  var editBtn = '<button type="button" class="btn" id="mEditReq">' + esc(t("editReqBtn")) + '</button>';
+  /* Request-edit button: existing edit permission only. Without it the
+     button is not shown at all (approval itself stays admin-only in the
+     Workbench — this page only ever submits a request). */
+  var editBtn = canEditWarehouse() ? '<button type="button" class="btn" id="mEditReq">' + esc(t("editReqBtn")) + '</button>' : "";
   openModal(modalBackHtml("mTopBack", "← 返回 / Back")
     + '<h3>' + esc(t("lkDetail")) + ' · ' + esc(r.name) + '</h3>'
     + '<div class="lk-detail">' + lookupDetailRows(r) + '</div>'
@@ -4430,7 +4481,8 @@ function openLookupRow(r){
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("close")) + '</button>' + editBtn + jumpBtn + '</div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
   document.getElementById("mTopBack").addEventListener("click", closeModal);
-  document.getElementById("mEditReq").addEventListener("click", function(){ openEditRequest(r); });
+  var editReqEl = document.getElementById("mEditReq");
+  if(editReqEl) editReqEl.addEventListener("click", function(){ openEditRequest(r); });
   var jb = document.getElementById("mJump");
   if(jb) jb.addEventListener("click", function(){
     closeModal();
@@ -4457,6 +4509,7 @@ function openLookupRow(r){
    the Workbench. Nothing is changed locally when the request is sent. */
 function openEditRequest(r){
   if(!r) return;
+  if(!canEditWarehouse()){ toast(t("reqForbidden"), 6000); return; }
   var it = r._item || {};
   var curQty = lkQtyNum(r);
   var qtyVal = curQty !== null ? curQty : (it.value === "" || it.value == null ? "" : it.value);
@@ -4529,6 +4582,7 @@ var outFilter = { cat: "all" };
 function renderStockOut(){
   var wrap = document.getElementById("outList");
   if(!wrap) return;
+  if(!canOutbound()){ wrap.innerHTML = '<div class="empty"><p>' + esc(t("reqForbidden")) + '</p></div>'; var oc = document.getElementById("outCount"); if(oc) oc.textContent = ""; return; }
   var catLabels = { all: t("lkCatAll"), garment: t("catGarment"), accessory: t("catAccessory"), fabric: t("catFabric") };
   document.querySelectorAll(".out-cat").forEach(function(b){
     var k = b.getAttribute("data-outcat");
@@ -4568,6 +4622,7 @@ function renderStockOut(){
 }
 function openStockOutModal(r){
   if(!r) return;
+  if(!canOutbound()){ toast(t("reqForbidden"), 6000); return; }
   var cur = lkQtyNum(r);
   if(cur === null){ toast(t("outNoQty"), 5000); return; }
   var lastPerson = "";
@@ -4598,6 +4653,7 @@ function openStockOutModal(r){
   });
 }
 function doStockOut(r, qty, person, remark, cur){
+  if(!canOutbound()){ toast(t("reqForbidden"), 6000); return; }
   var it = JSON.parse(JSON.stringify(r._item || {}));
   it.id = uid();
   it.value = qty;
@@ -4658,6 +4714,7 @@ function ledgerItemParts(it, sess){
 function renderLedger(){
   var wrap = document.getElementById("ledgerList");
   if(!wrap) return;
+  if(!canViewWarehouse()){ wrap.innerHTML = '<div class="empty"><p>' + esc(t("reqForbidden")) + '</p></div>'; return; }
   var typeLabels = { all: t("mvAll"), "in": t("mvIn"), out: t("mvOut") };
   document.querySelectorAll(".mv-chip").forEach(function(b){
     var k = b.getAttribute("data-mvtype");
@@ -4849,6 +4906,10 @@ function startPoCheckInner(row){
 /* ---------- wiring: wrap render/save, session-id rotation on archive ---------- */
 var __renderCloud = render;
 render = function(){
+  /* View-level enforcement: even if ui.view was set some other way, a
+     user without the permission never stays on the gated page. */
+  if(ui.view === "stockout" && cloud.user && !canOutbound()) ui.view = "home";
+  if(ui.view === "ledger" && cloud.user && !canViewWarehouse()) ui.view = "home";
   __renderCloud();
   applyPerms();
   scheduleSyncUI();
@@ -4903,7 +4964,7 @@ document.getElementById("homeLookupBtn").addEventListener("click", function(){
 document.getElementById("lookupBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
 document.getElementById("lookupInput").addEventListener("input", function(){ renderLookup(); });
 document.getElementById("homeOutBtn").addEventListener("click", function(){
-  if(!hasPerm("warehouse", "view")) return;
+  if(!canOutbound()) return;
   ui.view = "stockout"; render(); window.scrollTo(0, 0);
   refreshLookupFromServer();
   fetchLowStockThreshold();
@@ -4919,7 +4980,7 @@ document.querySelectorAll(".out-cat").forEach(function(b){
   });
 });
 document.getElementById("homeLedgerBtn").addEventListener("click", function(){
-  if(!hasPerm("warehouse", "view")) return;
+  if(!canViewWarehouse()) return;
   ui.view = "ledger"; render(); window.scrollTo(0, 0);
   refreshLookupFromServer();
 });
