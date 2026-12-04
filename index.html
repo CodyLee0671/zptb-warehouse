@@ -1960,20 +1960,36 @@ function archiveAndNew(){
    colour + size/spec, plus the fabric parameters). Rows with no
    identifying parameters are never held, and goods that are not on any
    pending PO — the warehouse's own stock — are unaffected. */
-function poItemAsItem(raw){
+/* Resolve a purchase-order row's category to one of this site's
+   categories. Excel-imported orders spell it with catCode / catZh /
+   catEn; orders pushed by the procurement site instead carry its own
+   category id — cat: "garment" | "fabric" | "accessory" — whose codes
+   match this site's preset categories (FG / FB / AC). Without this,
+   a server order's rows match nothing here: the “check before
+   stock-in” comparison computes a different identity key than the
+   same goods counted on a sheet, and the check conversion files
+   every row under the first category with no type at all. */
+function poCatForRaw(raw){
   var cats = state.categories || [];
-  var cat = null;
-  for(var i = 0; i < cats.length; i++){
-    var c = cats[i];
-    if((raw.catCode && c.code === raw.catCode) || (raw.catZh && c.zh === raw.catZh) || (raw.catEn && c.en === raw.catEn) || (raw.category && (c.zh === raw.category || c.en === raw.category))){ cat = c; break; }
+  var i, c;
+  for(i = 0; i < cats.length; i++){
+    c = cats[i];
+    if((raw.catCode && c.code === raw.catCode) || (raw.catZh && c.zh === raw.catZh) || (raw.catEn && c.en === raw.catEn) || (raw.categoryZh && c.zh === raw.categoryZh) || (raw.category && (c.zh === raw.category || c.en === raw.category))) return c;
   }
-  if(!cat) cat = { id: "", zh: raw.catZh || raw.categoryZh || raw.category || "", en: raw.catEn || raw.categoryEn || "", code: raw.catCode || "", kind: raw.catKind || "garment", subs: [] };
+  var want = raw.cat === "fabric" ? "FB" : raw.cat === "accessory" ? "AC" : raw.cat === "garment" ? "FG" : "";
+  if(want) for(i = 0; i < cats.length; i++){ if(cats[i].code === want) return cats[i]; }
+  if(raw.cat === "fabric") for(i = 0; i < cats.length; i++){ if(cats[i].kind === "fabric") return cats[i]; }
+  return null;
+}
+function poItemAsItem(raw){
+  var cat = poCatForRaw(raw);
+  if(!cat) cat = { id: "", zh: raw.catZh || raw.categoryZh || raw.category || "", en: raw.catEn || raw.categoryEn || "", code: raw.catCode || "", kind: raw.catKind || (raw.cat === "fabric" ? "fabric" : "garment"), subs: [] };
   var sub = null;
   if(cat.subs) for(var j = 0; j < cat.subs.length; j++){
     var s = cat.subs[j];
-    if((raw.subCode && s.code === raw.subCode) || (raw.subZh && s.zh === raw.subZh) || (raw.subEn && s.en === raw.subEn)){ sub = s; break; }
+    if((raw.subCode && s.code === raw.subCode) || (raw.subZh && s.zh === raw.subZh) || (raw.subEn && s.en === raw.subEn) || (raw.sub && s.zh === raw.sub)){ sub = s; break; }
   }
-  if(!sub && (raw.subZh || raw.subEn)) sub = { id: "", zh: raw.subZh || raw.subEn || "", en: raw.subEn || raw.subZh || "", code: raw.subCode || "" };
+  if(!sub && (raw.subZh || raw.subEn || raw.sub)) sub = { id: "", zh: raw.subZh || raw.sub || raw.subEn || "", en: raw.subEn || raw.subZh || raw.sub || "", code: raw.subCode || "" };
   var it = { id: "", catId: cat.id, subId: sub ? sub.id : "", name: raw.name || raw.itemName || raw.productName || "",
     color: raw.color || raw.colour || "", size: raw.size || raw.spec || "",
     composition: raw.composition || "", gsm: raw.gsm || "", shrinkage: raw.shrinkage || "", count: raw.count || "", density: raw.density || "",
@@ -3090,7 +3106,7 @@ function doInboundNow(checker, dateStr){
      batch through History and identical goods in one purchase order
      keep sharing one code, exactly as they did on the count sheet. */
   var stockEntry = { id: uid(), date: dateStr, manager: checker || "", source: "stockin", fileName: p.fileName || "",
-    poId: poIdEarly,
+    poId: (checkSession.purchase && checkSession.purchase.poId) || "",
     categories: JSON.parse(JSON.stringify(state.categories)), items: [] };
   state.history.unshift(stockEntry);
   checkSession.items.forEach(function(r){
@@ -4276,7 +4292,22 @@ function fetchPurchaseOrders(){
   .then(function(){ poLoading = false; renderPoList(); });
 }
 function poLabel(d){
-  return d.poNo || d.number || d.orderNo || d.code || d.name || d.title || ((d.date || "") + " " + (d.shipDate || ""));
+  var named = d.poNo || d.number || d.orderNo || d.code || d.name || d.title || d.fileName || "";
+  if(named) return named;
+  /* purchase orders pushed by the procurement site carry no number or
+     name — just ship date / transport / ETA / container. A bare ship
+     date is not enough to tell two orders apart (on the PO list, in
+     the check header, or in the “check before stock-in” dialog), so
+     the fallback label combines all four. */
+  var bits = [];
+  var sd = d.shipDate || d.shippingDate || d.sendDate || d.date || "";
+  if(sd) bits.push(sd);
+  var sm = d.shipMethod || d.transport || d.freight || "";
+  if(sm) bits.push(shipMethodLabel(sm));
+  var eta = d.eta || d.expectedArrival || d.arrivalDate || "";
+  if(eta) bits.push("ETA " + eta);
+  if(d.container) bits.push(d.container);
+  return bits.join(" · ");
 }
 function poItemsOf(d){ return d.items || d.rows || d.goods || d.list || d.products || []; }
 function renderPoList(){
@@ -4330,12 +4361,15 @@ function startPoCheckInner(row){
   var d = row.data || {};
   var rawItems = poItemsOf(d);
   var items = rawItems.map(function(it){
-    var cat = null;
-    if(it.catZh || it.catCode || it.catEn) cat = findOrCreateCat(it.catZh || "", it.catEn || "", it.catCode || "", it.catKind || "garment");
-    else if(it.categoryZh || it.category) cat = findOrCreateCat(it.categoryZh || it.category || "", it.categoryEn || "", "", "garment");
-    else cat = state.categories[0];
+    var cat = poCatForRaw(it);
+    if(!cat){
+      if(it.catZh || it.catCode || it.catEn) cat = findOrCreateCat(it.catZh || "", it.catEn || "", it.catCode || "", it.catKind || "garment");
+      else if(it.categoryZh || it.category) cat = findOrCreateCat(it.categoryZh || it.category || "", it.categoryEn || "", "", "garment");
+      else cat = state.categories[0];
+    }
     var sub = null;
     if(it.subZh || it.subEn || it.subCode) sub = findOrCreateSub(cat, it.subZh || "", it.subEn || "", it.subCode || "");
+    else if(it.sub) sub = findOrCreateSub(cat, it.sub, "", "");
     var val = it.value != null ? it.value : (it.qty != null ? it.qty : (it.quantity != null ? it.quantity : (it.purchaseQty != null ? it.purchaseQty : (it.count != null ? it.count : ""))));
     return { id: uid(), catId: cat.id, subId: sub ? sub.id : "", name: it.name || it.itemName || it.productName || "", color: it.color || it.colour || "", size: it.size || it.spec || "",
       composition: it.composition || "", gsm: it.gsm || "", shrinkage: it.shrinkage || "", count: it.count || "", density: it.density || "",
