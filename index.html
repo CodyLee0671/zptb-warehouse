@@ -734,8 +734,9 @@ var I = {
     purchaseQty: "采购数量", receivedQty: "实收数量",
     finishInbound: "一键入库",
     purchaseImportFail: "这个表格没能识别，请选国内采购网站导出的采购单表格。",
-    inboundConfirmT: "确认入库", inboundConfirmD: "下面是将要入库的货物和数量：数量对的按采购数量入库，数量不对的按赞比亚实收数量入库，编码由系统自动生成。确认无误后点「确认入库」。",
+    inboundConfirmT: "确认入库", inboundConfirmD: "下面是将要入库的货物和数量：数量对的按采购数量入库，数量不对的按赞比亚实收数量入库，编码由系统自动生成。每行可填这件货自己的低库存值，留空表示用管理员默认值。确认无误后点「确认入库」。",
     inboundConfirmBtn: "确认入库", inboundQty: "入库数量",
+    lowStockLbl: "低库存值", lowStockPh: "留空用管理员默认值",
     inboundDoneT: "入库完成", inboundDoneD: "货物已加入仓库库存，编码由系统自动生成；这次入库已存入记录，在本页下面的「入库记录」和设置里的「查货记录」都能点开看每一行对错。下面两个表格都可以下载或分享保存。",
     dlInbound: "下载入库表（数量正确）", dlDiff: "下载差异表（数量对不上）",
     inboundSheetName: "入库表 Inbound", diffSheetName: "差异表 Differences",
@@ -859,8 +860,9 @@ var I = {
     purchaseQty: "Purchase Qty", receivedQty: "Received Qty",
     finishInbound: "Stock In (One Tap)",
     purchaseImportFail: "This spreadsheet could not be recognised — please choose a purchase order exported from the China purchasing site.",
-    inboundConfirmT: "Confirm Stock-In", inboundConfirmD: "The goods and quantities below will be stocked in: correct rows at the purchase quantity, wrong rows at the quantity actually received in Zambia. New warehouse codes are generated automatically. Tap Confirm Stock-In when it looks right.",
+    inboundConfirmT: "Confirm Stock-In", inboundConfirmD: "The goods and quantities below will be stocked in: correct rows at the purchase quantity, wrong rows at the quantity actually received in Zambia. New warehouse codes are generated automatically. Each row can take its own low-stock threshold; leave it blank to use the admin default. Tap Confirm Stock-In when it looks right.",
     inboundConfirmBtn: "Confirm Stock-In", inboundQty: "Inbound Qty",
+    lowStockLbl: "Low-Stock Threshold", lowStockPh: "Blank = admin default",
     inboundDoneT: "Stock-In Complete", inboundDoneD: "The goods have been added to the warehouse stock with new system codes. This stock-in has been saved — open it any time under Stock-In Records on this page or Check Records in Settings to see each row's result. Both spreadsheets below can be downloaded or shared.",
     dlInbound: "Download Inbound Sheet (Correct)", dlDiff: "Download Difference Sheet (Mismatched)",
     inboundSheetName: "Inbound", diffSheetName: "Differences",
@@ -1595,7 +1597,8 @@ function buildXlsxBlob(manager, dateStr){
       subZh: sub ? sub.zh : "", subEn: sub ? sub.en : "", subCode: sub ? sub.code : "",
       name: item.name, color: item.color, size: item.size, composition: item.composition, gsm: item.gsm,
       shrinkage: item.shrinkage, count: item.count, density: item.density, warp: item.warp, weft: item.weft, width: item.width,
-      ownership: item.ownership, measure: item.measure, value: item.value, unit: item.unit, remark: item.remark, confirmed: item.confirmed };
+      ownership: item.ownership, measure: item.measure, value: item.value, unit: item.unit, remark: item.remark, confirmed: item.confirmed,
+      low_stock_threshold: item.low_stock_threshold != null ? item.low_stock_threshold : null };
     dataRows.push(["ITEM", item.code].concat(chunkStr(JSON.stringify(rec), 15000)));
     (item.photos || []).forEach(function(p, pi){ dataRows.push(["PHOTO", item.code, pi].concat(chunkStr(p, 15000))); });
   });
@@ -1843,6 +1846,7 @@ function importFromDataSheet(wb, fileName){
       composition: rec.composition || "", gsm: rec.gsm || "", shrinkage: rec.shrinkage || "", count: rec.count || "", density: rec.density || "",
       warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", ownership: rec.ownership || "own",
       measure: rec.measure || "qty", value: rec.value == null ? "" : rec.value, unit: rec.unit || "件",
+      low_stock_threshold: normalizeLowStockThreshold(rec.low_stock_threshold != null ? rec.low_stock_threshold : rec.lowStockThreshold),
       remark: rec.remark || "", confirmed: !!rec.confirmed, photos: (photosByCode[rec.code] || []).filter(function(x){ return typeof x === "string" && /^data:image\//i.test(x); }), code: rec.code || "" };
   });
   return { id: uid(), date: meta.date, manager: meta.manager, source: "import", fileName: fileName, items: items };
@@ -1854,7 +1858,8 @@ function importFromVisibleSheets(wb, fileName){
     ["size", ["码数","规格","size"]], ["composition", ["成分","composition"]], ["gsm", ["克重","gsm"]], ["shrinkage", ["缩率","shrinkage"]],
     ["count", ["支数","count"]], ["density", ["密度","density"]], ["warp", ["经向","warp"]], ["weft", ["纬向","weft"]],
     ["width", ["门幅","width"]], ["ownership", ["归属","ownership"]], ["measure", ["计量","measure"]], ["value", ["数量","卷数","value"]],
-    ["unit", ["单位","unit"]], ["remark", ["备注","remark"]], ["status", ["状态","status"]]
+    ["unit", ["单位","unit"]], ["remark", ["备注","remark"]], ["status", ["状态","status"]],
+    ["lowstock", ["低库存","low-stock","low stock","low_stock","lowstock"]]
   ];
   wb.eachSheet(function(ws){
     if(ws.name === "_DATA") return;
@@ -1894,7 +1899,8 @@ function importFromVisibleSheets(wb, fileName){
         warp: gv("warp"), weft: gv("weft"), width: gv("width").replace(/cm/i,""), ownership: (own.indexOf("客户") >= 0 || /customer/i.test(own)) ? "customer" : "own",
         measure: (measure.indexOf("重量") >= 0 || /weight/i.test(measure)) ? "weight" : "qty",
         value: gv("value") === "" ? "" : (isNaN(Number(gv("value"))) ? gv("value") : Number(gv("value"))),
-        unit: gv("unit") || "件", remark: gv("remark"), confirmed: (st.indexOf("已确认") >= 0 || /^confirmed$/i.test(st)), photos: [], code: code });
+        unit: gv("unit") || "件", remark: gv("remark"), confirmed: (st.indexOf("已确认") >= 0 || /^confirmed$/i.test(st)), photos: [], code: code,
+        low_stock_threshold: normalizeLowStockThreshold(gv("lowstock")) });
     }
   });
   if(items.length === 0) return null;
@@ -2430,6 +2436,12 @@ function doCheckExport(checker, dateStr){
   toast(t("checkDone"));
 }
 /* ============================== domestic (China) purchase check & stock-in ============================== */
+/* per-item low-stock threshold: a finite number >= 0, or null when blank / absent (= use the admin default) */
+function normalizeLowStockThreshold(v){
+  if(v === "" || v == null) return null;
+  var n = parseFloat(v);
+  return (isFinite(n) && n >= 0) ? n : null;
+}
 function parsePurchaseDataSheet(wb){
   var ds = null;
   wb.eachSheet(function(ws){ if(ws.name === "_DATA") ds = ws; });
@@ -2457,6 +2469,7 @@ function parsePurchaseDataSheet(wb){
       composition: rec.composition || "", gsm: rec.gsm || "", shrinkage: rec.shrinkage || "", count: rec.count || "", density: rec.density || "",
       warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", ownership: rec.ownership || "own",
       measure: rec.measure || "qty", value: rec.value == null ? "" : rec.value, unit: rec.unit || "件",
+      low_stock_threshold: normalizeLowStockThreshold(rec.low_stock_threshold != null ? rec.low_stock_threshold : rec.lowStockThreshold),
       remark: rec.remark || "", confirmed: false, photos: (photosByCode[rec.code] || []).filter(function(x){ return typeof x === "string" && /^data:image\//i.test(x); }), code: rec.code || "" };
   });
   return { meta: meta, items: items };
@@ -2516,9 +2529,12 @@ function openInboundConfirm(checker){
   var rowsHtml = checkSession.items.map(function(r, i){
     var it = r.src;
     var q = inboundQtyOf(r);
+    var thrVal = normalizeLowStockThreshold(r.lowStockThreshold != null ? r.lowStockThreshold : it.low_stock_threshold);
     return '<div class="view-item"><div class="vt">' + (i + 1) + '. ' + esc(chkDisplayName(it)) + (r.status === "wrong" ? ' · <span style="color:var(--red);">' + esc(t("resultWrongTxt")) + ' ✗</span>' : ' · <span style="color:var(--green);">' + esc(t("resultOkTxt")) + ' ✓</span>') + '</div>'
       + '<div class="vm">' + esc(chkMeta(it)) + '\n' + esc(t("purchaseQty")) + ': ' + esc(chkQtyText(it)) + ' · ' + esc(t("inboundQty")) + ': <b>' + esc(q === "" || q == null ? "—" : q) + ' ' + esc(unitLabel(it)) + '</b>'
-      + (r.status === "wrong" && r.remark ? '\n' + esc(t("chkRemark")) + ': ' + esc(r.remark) : '') + '</div></div>';
+      + (r.status === "wrong" && r.remark ? '\n' + esc(t("chkRemark")) + ': ' + esc(r.remark) : '') + '</div>'
+      + '<div class="field" style="margin-top:9px;"><label>' + esc(t("lowStockLbl")) + '</label>'
+      + '<input type="number" inputmode="decimal" step="any" min="0" data-lowstock="' + i + '" value="' + (thrVal === null ? "" : esc(thrVal)) + '" placeholder="' + esc(t("lowStockPh")) + '" autocomplete="off" /></div></div>';
   }).join("");
   openModal(modalBackHtml("mTopBack", BACK_CHECK_TXT) + '<h3>' + esc(t("inboundConfirmT")) + '</h3><p class="desc">' + esc(t("inboundConfirmD")) + '</p>'
     + '<p class="desc">' + esc(t("purchaseInfo")) + ': ' + purchaseInfoLine() + '</p>'
@@ -2527,7 +2543,19 @@ function openInboundConfirm(checker){
     + '<button type="button" class="btn gold" id="mGo">' + esc(t("inboundConfirmBtn")) + '</button></div>');
   document.getElementById("mCancel").addEventListener("click", closeModal);
   document.getElementById("mTopBack").addEventListener("click", closeModal);
-  document.getElementById("mGo").addEventListener("click", function(){ doInbound(checker, checkSession.date || todayStr()); });
+  document.querySelectorAll("[data-lowstock]").forEach(function(inp){
+    inp.addEventListener("input", function(){
+      var row = checkSession.items[parseInt(inp.getAttribute("data-lowstock"), 10)];
+      if(row) row.lowStockThreshold = inp.value;
+    });
+  });
+  document.getElementById("mGo").addEventListener("click", function(){
+    document.querySelectorAll("[data-lowstock]").forEach(function(inp){
+      var row = checkSession.items[parseInt(inp.getAttribute("data-lowstock"), 10)];
+      if(row) row.lowStockThreshold = inp.value;
+    });
+    doInbound(checker, checkSession.date || todayStr());
+  });
 }
 /* single-sheet xlsx builder for the inbound / difference sheets */
 function buildSimpleSheetBlob(opts){
@@ -2646,6 +2674,10 @@ function doInbound(checker, dateStr){
     ni.id = uid();
     ni.value = inboundQtyOf(r);
     ni.code = "";
+    /* per-item low-stock threshold from the review page (falling back to any value the
+       purchase-order row carried in); blank clears it so the admin default applies */
+    var thr = normalizeLowStockThreshold(r.lowStockThreshold != null ? r.lowStockThreshold : it.low_stock_threshold);
+    if(thr !== null) ni.low_stock_threshold = thr; else delete ni.low_stock_threshold;
     ni.confirmed = true;
     ni.photos = (it.photos || []).concat(r.status === "wrong" ? (r.photos || []) : []);
     if(r.status === "wrong" && r.remark) ni.remark = (ni.remark ? ni.remark + " " : "") + r.remark;
@@ -3172,6 +3204,7 @@ function lookupRows(){
         code: item.code || "", name: nameParts.join(" · ") || t("itemWord"),
         catName: cat ? nm(cat) : "", color: colorLabel(item.color || ""), size: (cat && cat.kind === "fabric") ? (item.composition || "") : sizeLabel(item.size || ""),
         qty: (item.value === "" || item.value == null) ? "—" : item.value, unit: unitLabel(item),
+        low_stock_threshold: normalizeLowStockThreshold(item.low_stock_threshold != null ? item.low_stock_threshold : item.lowStockThreshold),
         own: item.ownership === "customer" ? t("ownCustomer") : t("ownOwn"), date: sess.date || "",
         kind: cat ? (cat.kind || "") : "", subZh: sub ? (sub.zh || "") : "",
         colorZh: item.color || "", sizeRaw: item.size || "", comp: item.composition || ""
@@ -3201,9 +3234,16 @@ function lkQtyNum(r){
   var n = parseFloat(r.qty);
   return isFinite(n) ? n : null;
 }
+/* effective threshold for one lookup row: the item's own low_stock_threshold from its
+   latest record when it has one, otherwise the admin default (fetched from
+   GET /api/settings into lowStockThreshold, which starts at 10) */
+function lkEffectiveThreshold(r){
+  var own = normalizeLowStockThreshold(r ? r.low_stock_threshold : null);
+  return own !== null ? own : lowStockThreshold;
+}
 function lkIsLow(r){
   var n = lkQtyNum(r);
-  return n !== null && n <= lowStockThreshold;
+  return n !== null && n <= lkEffectiveThreshold(r);
 }
 function lkSelectHtml(id, label, options, current){
   var h = '<div class="lk-field"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '">';
@@ -3367,6 +3407,7 @@ function startPoCheck(row){
       composition: it.composition || "", gsm: it.gsm || "", shrinkage: it.shrinkage || "", count: it.count || "", density: it.density || "",
       warp: it.warp || "", weft: it.weft || "", width: it.width || "", ownership: it.ownership || "own",
       measure: it.measure || "qty", value: val, unit: it.unit || "件",
+      low_stock_threshold: normalizeLowStockThreshold(it.low_stock_threshold != null ? it.low_stock_threshold : it.lowStockThreshold),
       remark: it.remark || "", confirmed: false,
       photos: (it.photos || []).filter(function(x){ return typeof x === "string" && /^data:image\//i.test(x); }),
       code: it.code || it.poCode || it.sku || "" };
