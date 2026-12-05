@@ -416,6 +416,27 @@
       #inventoryView .view-head h2{ flex:none; width:100%; min-width:0; }
       .lk-bar{ flex-wrap:wrap; }
       .lk-count{ flex:1 1 100%; }
+      /* ---------- unified header: account + log-out capsules, top-right row ---------- */
+      .user-chip{ flex:none; display:inline-flex; align-items:center; gap:5px; border:1px solid rgba(255,255,255,.45); background:rgba(255,255,255,.10); color:#fff; border-radius:999px; padding:6px 12px; font-size:13px; line-height:1.3; white-space:nowrap; }
+      .user-chip b{ font-weight:700; }
+      .logout-chip{ flex:none; display:inline-flex; flex-direction:column; align-items:center; line-height:1.25; border:1px solid rgba(255,255,255,.45); background:transparent; color:#fff; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:600; cursor:pointer; transition:background .15s; white-space:nowrap; }
+      .logout-chip .chip-en{ font-size:9.5px; font-weight:500; opacity:.78; letter-spacing:.02em; }
+      .logout-chip:hover{ background:rgba(255,255,255,.12); }
+      @media (max-width:560px){
+        .user-chip{ padding:5px 9px; font-size:12px; }
+        .user-chip .chip-pre{ display:none; }
+        .logout-chip{ padding:4px 9px; font-size:12px; }
+        .logout-chip .chip-en{ display:none; }
+      }
+      /* ---------- date fields must never stick out past their card ----------
+         iOS gives input[type=date] an intrinsic width wider than the
+         column it sits in, which pushed the field past the card edge;
+         cap the input and let fields shrink inside grids. */
+      .field{ min-width:0; }
+      .grid > *{ min-width:0; }
+      input[type="date"]{ max-width:100%; min-width:0; -webkit-appearance:none; appearance:none; }
+      input[type="date"]::-webkit-date-and-time-value{ text-align:left; margin:0; }
+      input[type="date"]::-webkit-calendar-picker-indicator{ margin-left:4px; }
       @media (prefers-reduced-motion: reduce){
         .btn, .cat-chip, input, select, textarea, .measure-seg-row .seg button, .home-card{ transition:none; }
         #toast{ transition:none; }
@@ -438,9 +459,8 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
           <span class="hub-txt"><span id="hubBtnText"></span><span class="hub-en">Back to Workbench</span></span>
         </a>
-        <button class="icon-btn" id="logoutBtn" type="button" aria-label="退出登录 Log out" title="退出登录 Log out" style="display:none">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        </button>
+        <span class="user-chip" id="userChip" style="display:none"><span class="chip-pre">登录账号 Logged in · </span><b id="userChipName"></b></span>
+        <button class="logout-chip" id="logoutBtn" type="button" style="display:none"><span>退出登录</span><span class="chip-en">Log out</span></button>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
         </button>
@@ -1165,7 +1185,7 @@ function nm(o){ if(!o) return ""; if(o.zh && o.en && o.en !== o.zh) return o.zh 
 function colorLabel(c){
   if(!c) return "";
   var s = String(c).trim();
-  for(var i = 0; i < COLORS.length; i++){ if(COLORS[i][0] === s || COLORS[i][1] === s) return COLORS[i][0] + " " + COLORS[i][1]; }
+  for(var i = 0; i < COLORS.length; i++){ if(COLORS[i][0] === s || COLORS[i][1] === s) return COLORS[i][1] ? COLORS[i][0] + " " + COLORS[i][1] : COLORS[i][0]; }
   return s;
 }
 </script>
@@ -4045,6 +4065,12 @@ function applyPerms(){
      at all and the next user opened the previous account's session */
   var lb = document.getElementById("logoutBtn");
   if(lb) lb.style.display = cloud.user ? "" : "none";
+  var uc = document.getElementById("userChip");
+  if(uc){
+    uc.style.display = cloud.user ? "" : "none";
+    var un = document.getElementById("userChipName");
+    if(un) un.textContent = cloud.user ? (cloud.user.username || cloud.user.name || "") : "";
+  }
   if(!cloud.user) return;
   function gate(id, ok){ var el = document.getElementById(id); if(el) el.style.display = ok ? "" : "none"; }
   gate("settingsBtn", hasPerm("warehouse", "manage"));
@@ -4391,6 +4417,7 @@ var pulling = false;
 function doPullRefresh(silent){
   if(syncing || pulling) return;
   pulling = true; refreshSyncUI();
+  fetchBulkConfig();
   pullSince(cloud.lastSync || 0).then(function(res){
     applyClearEpochs(res.epochs);
     var applied = applyPullRows(res.rows, {});
@@ -4830,6 +4857,104 @@ function fetchLowStockThreshold(){
     if(isFinite(n) && n >= 0){ lowStockThreshold = n; if(ui.view === "lookup") renderLookup(); }
   }).catch(function(){ /* no settings endpoint: keep the default of 10 */ });
 }
+/* ---------- shared size / colour options (Workbench 设置 / Settings) ----------
+   The size and colour lists now live in ONE shared config maintained in
+   the Workbench under 设置 (GET /api/bulk/config, fields sizes / colors —
+   the same lists the bulk-orders site uses). Whatever the Workbench adds
+   there (e.g. a 2XS size or a new colour) is merged into this site's
+   preset lists: presets are never removed, duplicates are dropped, and
+   the merged result is cached on this phone. Offline or no-permission
+   reads fall back to presets + the last cache, so the dropdowns can
+   never come up empty. Values already saved on a row keep displaying
+   even when they are not in any list (the field builders append them). */
+var BULK_CFG_LS = "zptb_bulk_config_v1";
+function bulkCfgSizeName(raw){
+  if(raw == null) return "";
+  if(typeof raw === "object") return String(raw.value || raw.name || raw.label || raw.size || "").trim();
+  return String(raw).trim();
+}
+function bulkCfgColorPair(raw){
+  if(raw == null) return null;
+  if(typeof raw === "object"){
+    var zh = String(raw.zh || raw.cn || raw.name_zh || "").trim();
+    var en = String(raw.en || raw.name_en || "").trim();
+    var lbl = String(raw.label || raw.name || raw.value || "").trim();
+    if(!zh && !en) return lbl ? splitBulkColorLabel(lbl) : null;
+    if(!zh) zh = en;
+    if(!en) en = zh === en ? "" : en;
+    return zh ? [zh, en] : null;
+  }
+  return splitBulkColorLabel(String(raw).trim());
+}
+function splitBulkColorLabel(s){
+  if(!s) return null;
+  var m = /^([^\x00-\xff]+?)\s+([A-Za-z][A-Za-z .'-]*)$/.exec(s);
+  if(m) return [m[1].trim(), m[2].trim()];
+  return [s, ""];
+}
+function mergeBulkSizes(list){
+  if(!list || !list.length) return false;
+  var seen = {};
+  SIZES.forEach(function(s){ seen[String(s).toUpperCase()] = 1; });
+  var changed = false;
+  list.forEach(function(raw){
+    var s = bulkCfgSizeName(raw);
+    if(!s) return;
+    if(s === "Free Size" || s === "均码 / Free Size" || s === "FreeSize") s = "均码";
+    var k = s.toUpperCase();
+    if(seen[k]) return;
+    seen[k] = 1;
+    var fsIdx = SIZES.indexOf("均码");
+    if(fsIdx >= 0) SIZES.splice(fsIdx, 0, s); else SIZES.push(s);
+    changed = true;
+  });
+  return changed;
+}
+function mergeBulkColors(list){
+  if(!list || !list.length) return false;
+  var changed = false;
+  list.forEach(function(raw){
+    var pair = bulkCfgColorPair(raw);
+    if(!pair || !pair[0]) return;
+    var dup = false;
+    for(var i = 0; i < COLORS.length; i++){
+      if(COLORS[i][0] === pair[0]){ dup = true; break; }
+      if(pair[1] && COLORS[i][1] && COLORS[i][1].toLowerCase() === pair[1].toLowerCase()){ dup = true; break; }
+      if(COLORS[i][1] && COLORS[i][1] === pair[0]){ dup = true; break; }
+    }
+    if(dup) return;
+    COLORS.push(pair);
+    changed = true;
+  });
+  return changed;
+}
+function applyBulkConfig(cfg, saveIt){
+  if(!cfg || typeof cfg !== "object") return false;
+  var sizes = cfg.sizes || cfg.size_list || null;
+  var colors = cfg.colors || cfg.colours || cfg.color_list || null;
+  var changed = false;
+  if(sizes && sizes.length) changed = mergeBulkSizes(sizes) || changed;
+  if(colors && colors.length) changed = mergeBulkColors(colors) || changed;
+  if(changed && saveIt !== false){
+    try{ localStorage.setItem(BULK_CFG_LS, JSON.stringify({ sizes: SIZES.slice(), colors: COLORS.slice() })); }catch(e){}
+  }
+  return changed;
+}
+try{
+  var bulkCfgCache = JSON.parse(localStorage.getItem(BULK_CFG_LS) || "null");
+  if(bulkCfgCache) applyBulkConfig(bulkCfgCache, false);
+}catch(e){}
+function fetchBulkConfig(){
+  apiJson("/api/bulk/config").then(function(j){
+    if(!j) return;
+    var cfg = j.config || j.data || j;
+    if(!applyBulkConfig(cfg)) return;
+    if(ui.view === "lookup"){ renderLookup(); return; }
+    var ae = document.activeElement;
+    var typing = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT");
+    if(!typing) render();
+  }).catch(function(){ /* offline / no permission: presets + on-phone cache already applied */ });
+}
 function lkQtyNum(r){
   if(r.qty === "—" || r.qty === "" || r.qty == null) return null;
   var n = parseFloat(r.qty);
@@ -4849,9 +4974,14 @@ function lkIsLow(r){
 function lkSelectHtml(id, label, options, current){
   var h = '<div class="lk-field"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '">';
   h += '<option value="">' + esc(t("lkOptAll")) + '</option>';
+  var hasCurrent = false;
   options.forEach(function(o){
+    if(o.value === current) hasCurrent = true;
     h += '<option value="' + esc(o.value) + '"' + (o.value === current ? " selected" : "") + '>' + esc(o.label) + '</option>';
   });
+  /* a filter value that is no longer in the option list (e.g. the shared
+     config changed) still shows, so the active filter stays visible */
+  if(current && !hasCurrent) h += '<option value="' + esc(current) + '" selected>' + esc(current) + '</option>';
   return h + '</select></div>';
 }
 function renderLookupFilters(){
@@ -5545,6 +5675,7 @@ document.getElementById("homeLookupBtn").addEventListener("click", function(){
   ui.view = "lookup"; render(); window.scrollTo(0, 0);
   refreshLookupFromServer();
   fetchLowStockThreshold();
+  fetchBulkConfig();
 });
 document.getElementById("lookupBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
 document.getElementById("lookupInput").addEventListener("input", function(){ renderLookup(); });
@@ -5553,6 +5684,7 @@ document.getElementById("homeOutBtn").addEventListener("click", function(){
   ui.view = "stockout"; render(); window.scrollTo(0, 0);
   refreshLookupFromServer();
   fetchLowStockThreshold();
+  fetchBulkConfig();
 });
 document.getElementById("outBackBtn").addEventListener("click", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
 document.getElementById("outInput").addEventListener("input", function(){ renderStockOut(); });
