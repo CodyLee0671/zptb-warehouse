@@ -246,16 +246,19 @@
       .fab-bar .btn{ flex:1; min-height:3rem; font-size:16px; border-radius:10px; }
       @media (prefers-color-scheme: dark){ #toast{ background:#e8eff6; color:#12293f; } .fab-bar{ box-shadow:none; } }
       /* ---------- cloud sync bar / lookup ---------- */
-      .sync-bar{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--surface); border:1px solid var(--line-soft);
+      .sync-bar{ display:flex; flex-wrap:wrap; row-gap:10px; column-gap:8px; align-items:center; background:var(--surface); border:1px solid var(--line-soft);
         border-radius:var(--radius); box-shadow:var(--shadow); padding:12px 14px; margin-bottom:16px; }
-      .sync-bar .sync-info{ flex:1 1 200px; min-width:0; font-size:13.5px; color:var(--ink2); line-height:1.55; }
+      /* the status line (incl. the pending-upload count) takes its own
+         full row; below it the Upload and Refresh buttons always sit
+         side by side on ONE row, half the width each, labels on a
+         single line — never stacked, at any width */
+      .sync-bar .sync-info{ flex:1 1 100%; min-width:0; font-size:13.5px; color:var(--ink2); line-height:1.55; }
       .sync-bar .sync-info b{ color:var(--ink); }
-      .sync-bar .sync-btn{ flex:0 1 auto; min-height:3rem; font-size:15.5px; padding:8px 20px; }
-      @media (max-width:560px){ .sync-bar .sync-btn{ flex:1 1 100%; } }
+      .sync-bar .sync-btn, .sync-bar .pull-btn{ flex:1 1 0; min-width:0; min-height:3rem; font-size:15.5px; padding:8px 6px;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
+      @media (max-width:560px){ .sync-bar .sync-btn, .sync-bar .pull-btn{ font-size:13px; } }
       /* upload button state: yellow only when there is something to upload;
          with nothing pending it is grey and disabled (set by refreshSyncUI) */
-      .sync-bar .pull-btn{ flex:0 1 auto; min-height:3rem; font-size:15.5px; padding:8px 18px; }
-      @media (max-width:560px){ .sync-bar .pull-btn{ flex:1 1 100%; } }
       .sync-bar .sync-btn.no-pend{ background:#d8dfe7; border-color:#d8dfe7; color:var(--ink2); opacity:1; cursor:not-allowed; }
       .sync-bar .sync-btn.no-pend:hover{ background:#d8dfe7; border-color:#d8dfe7; }
       @media (prefers-color-scheme: dark){ .sync-bar .sync-btn.no-pend{ background:#2a3c52; border-color:#2a3c52; } .sync-bar .sync-btn.no-pend:hover{ background:#2a3c52; border-color:#2a3c52; } }
@@ -387,9 +390,9 @@
       .fab-bar{ padding:14px 20px calc(14px + env(safe-area-inset-bottom)); }
       .fab-bar .in{ gap:12px; }
       .fab-bar .btn{ min-height:3.3rem; }
-      .sync-bar{ padding:16px 18px; margin-bottom:22px; gap:12px; }
+      .sync-bar{ padding:16px 18px; margin-bottom:22px; row-gap:12px; column-gap:8px; }
       .sync-bar .sync-info{ line-height:1.7; }
-      .sync-bar .sync-btn{ min-height:3.2rem; padding:10px 22px; }
+      .sync-bar .sync-btn, .sync-bar .pull-btn{ min-height:3.2rem; padding:10px 6px; }
       .lookup-row{ padding:18px 18px; margin-bottom:14px; }
       .lookup-row .lk-top{ gap:12px; }
       .lookup-row .lk-meta{ margin-top:5px; line-height:1.65; }
@@ -537,7 +540,7 @@
         </div>
         <div class="sync-bar">
           <div class="sync-info"><span class="sync-meta"></span></div>
-          <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload</button>
           <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <div class="home-grid">
@@ -588,7 +591,7 @@
         <p class="view-desc" id="srcDesc"></p>
         <div class="sync-bar">
           <div class="sync-info"><span class="sync-meta"></span></div>
-          <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload</button>
           <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <button type="button" class="btn primary" id="checkImportBtn" style="width:100%;min-height:3rem;font-size:16px;"></button>
@@ -625,7 +628,7 @@
         <p class="view-desc" id="domDesc"></p>
         <div class="sync-bar">
           <div class="sync-info"><span class="sync-meta"></span></div>
-          <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload</button>
           <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <h3 class="chk-group-title" id="poListTitle" style="margin-top:6px;"></h3>
@@ -644,7 +647,7 @@
         </div>
         <div class="sync-bar">
           <div class="sync-info"><span class="sync-meta"></span></div>
-          <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload</button>
           <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <div id="checkBody"></div>
@@ -731,7 +734,7 @@
       </div>
       <div class="sync-bar">
         <div class="sync-info"><span class="sync-meta"></span></div>
-        <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+        <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload</button>
           <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
       </div>
       <div class="toolbar">
@@ -2397,7 +2400,15 @@ function openStockInConfirm(list){
   document.getElementById("mOk").addEventListener("click", doStockIn);
 }
 function openStockIn(){
-  if(typeof cloud !== "undefined" && cloud.user && !(hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"))){ toast(t("reqForbidden"), 6000); return; }
+  /* 放入仓库 writes a NEW history record with source "stockin", and
+     the API requires warehouse.inbound to push exactly that record
+     type (requiredPushPerms) — edit/add alone is not enough. Gating
+     on edit/add only let a clerk without inbound stock goods in
+     locally and then poisoned every later sync: the push checks ALL
+     changes up front, so that one record made the whole batch fail
+     with 403 forever. Require inbound here, like the domestic
+     stock-in flow already does. */
+  if(typeof cloud !== "undefined" && cloud.user && !(hasPerm("warehouse", "inbound") && (hasPerm("warehouse", "edit") || hasPerm("warehouse", "add")))){ toast(t("reqForbidden"), 6000); return; }
   var conf = state.items.filter(function(it){ return it.confirmed; });
   if(!conf.length){ toast(t("stockInNone")); return; }
   var blocks = pendingPoBlocks(conf);
@@ -2854,7 +2865,12 @@ function bindResumeChk(){
   });
 }
 function startCheck(entry, mode, purchaseMeta){
-  if(typeof cloud !== "undefined" && cloud.user && !(hasPerm("warehouse", "check") || hasPerm("warehouse", "inbound"))){ toast(t("reqForbidden"), 6000); return; }
+  /* the API gates the PUSH of a check record by its kind: a domestic
+     (采购单) check needs warehouse.inbound, a warehouse check needs
+     warehouse.check. The old either/or gate let a clerk start the
+     kind they could never upload — the finished record then failed
+     every sync with 403. Match the gate to the kind being started. */
+  if(typeof cloud !== "undefined" && cloud.user && !hasPerm("warehouse", mode === "domestic" ? "inbound" : "check")){ toast(t("reqForbidden"), 6000); return; }
   checkSession = {
     mode: mode || "warehouse",
     purchase: purchaseMeta || null,
@@ -3941,7 +3957,7 @@ function claimPoOnServer(poId, sessionId){
       return r.json().catch(function(){ return {}; }).then(function(j){
         if(r.status === 409 || (j && j.error === "already_stocked_in")) return { status: "already", at: (j && j.stocked_in_at) || 0, by: (j && j.stocked_in_by) || "" };
         if(r.ok && j && j.ok) return { status: "ok", at: j.stocked_in_at || Date.now(), by: j.stocked_in_by || "" };
-        return { status: "error", err: new Error((j && j.error) || ("HTTP " + r.status)) };
+        return { status: "error", err: new Error((j && (j.detail || j.error)) || ("HTTP " + r.status)) };
       });
     }).catch(function(err){ return { status: "error", err: err }; });
 }
@@ -3992,7 +4008,12 @@ function refreshPoStockedIn(){
 function serverItemKey(it){
   var raw = (it && it.code) || "";
   var m = /^(.*)-(\d+)$/.exec(String(raw).trim());
-  var prefix = m ? m[1] : String(raw).trim();
+  /* the API's parseWarehouseCode trims AND upper-cases the series
+     prefix before it goes into item_key; spelling it any other way
+     here made applyServerRenames miss its own item whenever a code
+     was not already upper-case (e.g. from an Excel import), so the
+     rename never landed locally and the clash was re-uploaded */
+  var prefix = (m ? m[1].trim() : String(raw).trim()).toUpperCase();
   function n(s){ return (s == null ? "" : String(s)).trim().toLowerCase(); }
   return [prefix, n(it.color), n(it.size), n(it.composition), n(it.gsm), n(it.count), n(it.density), n(it.warp), n(it.weft), n(it.width), n(it.name), (typeof it.ownership === "string" ? it.ownership : "")].join("|");
 }
@@ -4029,6 +4050,8 @@ function applyServerRenames(list){
    network wording only when the request never reached the server */
 function errText(err){
   var m = (err && err.message) || "";
+  /* the server's own explanation of the failure beats its error code */
+  if(err && err.detail && err.detail !== m) return err.detail;
   if(!m) return String(err || "");
   if(/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return t("syncNetErr");
   return m;
@@ -4051,7 +4074,21 @@ function apiFetch(path, opts){
 }
 function apiJson(path, opts){
   return apiFetch(path, opts).then(function(r){
-    return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error((j && j.error) || ("HTTP " + r.status)); return j; });
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      if(!r.ok){
+        /* the API answers {error: <code>, detail: <human reason>} —
+           keep BOTH: callers compare .message against the code
+           (forbidden / row_not_found / request_pending …) while
+           errText() shows the detail, so the user sees the server's
+           real reason (e.g. which permission is missing) instead of
+           a bare code */
+        var e = new Error((j && j.error) || ("HTTP " + r.status));
+        if(j && j.error) e.code = j.error;
+        if(j && j.detail) e.detail = j.detail;
+        throw e;
+      }
+      return j;
+    });
   });
 }
 /* ---------- header notifications (same feed + endpoints as the hub bell) ----------
@@ -4242,7 +4279,7 @@ function applyPerms(){
   gate("homeCheckBtn", hasPerm("warehouse", "check"));
   gate("addItemBtn", hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"));
   gate("newSheetBtn", hasPerm("warehouse", "add") || hasPerm("warehouse", "edit"));
-  gate("stockInBtn", hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"));
+  gate("stockInBtn", hasPerm("warehouse", "inbound") && (hasPerm("warehouse", "edit") || hasPerm("warehouse", "add")));
   gate("exportBtn", hasPerm("warehouse", "export"));
   gate("typeDomesticBtn", hasPerm("warehouse", "inbound"));
 }
@@ -4778,7 +4815,7 @@ function doSync(){
   }).catch(function(err){
     saveCloud();
     var code = (err && err.message) || "";
-    if(code === "forbidden") toast(t("syncForbidden"), 6000);
+    if(code === "forbidden") toast(err.detail ? t("syncForbidden") + "：" + err.detail : t("syncForbidden"), 8000);
     else if(code === "codecheck") toast(tf("syncCodeCheckFail", { msg: errText(prePullErr) }), 9000);
     else if(code !== "unauthorized") toast(tf("syncFailWhy", { msg: errText(err) }), 9000);
   }).then(function(){
@@ -5385,10 +5422,15 @@ function openEditRequest(r){
       return;
     }
     var changes = {
-      value: qtyRaw,
       color: document.getElementById("edColor").value,
       remark: document.getElementById("edRemark").value.trim()
     };
+    /* quantity is sent only when the field holds a value: the API's
+       change validator rejects an empty-string value outright
+       (400 invalid_request), which used to fail the WHOLE request —
+       colour / size / remark edits included — whenever the quantity
+       box was cleared */
+    if(qtyRaw !== "") changes.value = qtyRaw;
     if(r.kind === "fabric") changes.composition = document.getElementById("edComp").value.trim();
     else changes.size = document.getElementById("edSize").value;
     var reason = document.getElementById("edReason").value.trim();
