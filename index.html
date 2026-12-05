@@ -1270,6 +1270,7 @@ function newItem(cat){
   return { id: uid(), catId: cat.id, subId: "", name: "", color: "", size: "",
     composition: "", gsm: "", shrinkage: "", count: "", density: "", warp: "", weft: "", width: "",
     ownership: "own", measure: "qty", value: "", unit: cat.kind === "fabric" ? "卷" : "件",
+    low_stock_threshold: null,
     remark: "", confirmed: false, photos: [], code: "" };
 }
 /* identity key computed against an explicit category/type, for items that
@@ -1616,6 +1617,9 @@ function itemCard(item, idx){
      + '<button type="button" data-measure="weight" class="' + (item.measure === "weight" ? "on" : "") + '"' + dis + '>' + esc(t("fMeasureWeight")) + '</button></span></div>'
      + '<div class="measure-input-row"><input type="number" inputmode="decimal" step="any" value="' + esc(item.value) + '"' + dis + ' data-f="value" />'
      + '<select data-f="unit"' + dis + '>' + unitOpts + '</select></div></div></div>';
+  var thrVal = normalizeLowStockThreshold(item.low_stock_threshold != null ? item.low_stock_threshold : item.lowStockThreshold);
+  h += '<div class="field span2" style="grid-column:1/-1;"><label>' + esc(t("lowStockLbl")) + '</label>'
+     + '<input type="number" inputmode="decimal" step="any" min="0" value="' + (thrVal === null ? "" : esc(thrVal)) + '"' + dis + ' data-f="low_stock_threshold" placeholder="' + esc(t("lowStockPh")) + '" autocomplete="off" /></div>';
   h += '<div class="field span2" style="grid-column:1/-1;"><label>' + esc(t("fRemark")) + '</label>'
      + '<input type="text" value="' + esc(item.remark || "") + '"' + dis + ' data-f="remark" placeholder="' + esc(t("remarkPh")) + '" autocomplete="off" /></div>';
   h += '</div>';
@@ -1663,6 +1667,20 @@ function bindItems(wrap){
           }
           item.value = raw === "" ? "" : Number(raw);
           save(); render();
+          return;
+        }
+        if(f === "low_stock_threshold"){
+          /* per-item low-stock threshold: blank = use the admin default;
+             a negative or non-numeric value is rejected like a bad quantity */
+          var rawT = String(inp.value).trim();
+          if(rawT !== "" && (!isFinite(Number(rawT)) || Number(rawT) < 0)){
+            toast(t("qtyInvalid"), 6000);
+            var curT = normalizeLowStockThreshold(item.low_stock_threshold);
+            inp.value = curT === null ? "" : curT;
+            return;
+          }
+          item.low_stock_threshold = rawT === "" ? null : Number(rawT);
+          save();
           return;
         }
         item[f] = inp.value;
