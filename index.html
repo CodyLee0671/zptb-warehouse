@@ -6,7 +6,10 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>ZPTB仓储系统</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+    <!-- ExcelJS is NOT loaded here: a parser-blocking copy in the head
+         held up first paint on every open (worst on the slow warehouse
+         connection), even for visits that never touch Excel.
+         ensureExcelJS() lazy-loads it on demand instead. -->
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       * { box-sizing: border-box; }
@@ -2419,6 +2422,16 @@ function importFromVisibleSheets(wb, fileName){
   if(items.length === 0) return null;
   return { id: uid(), date: dateStr, manager: manager, source: "import", fileName: fileName, items: items };
 }
+function importedSheetTime(entry){
+  /* an imported sheet replays at the time written on the sheet itself,
+     never at the moment it happened to be imported: stamping the import
+     time made an old sheet (say last month's count, imported today as a
+     reference) the NEWEST count in Goods Lookup, and a count SETS the
+     quantity — silently overwriting every stock-in and stock-out that
+     really happened after the sheet's own date */
+  var d = new Date(String((entry && entry.date) || "") + "T00:00:00");
+  return isNaN(d.getTime()) ? Date.now() : d.getTime();
+}
 function ensureExcelJS(cb){
   if(typeof ExcelJS !== "undefined"){ cb(true); return; }
   var urls = [
@@ -2460,7 +2473,7 @@ function importFilesInner(files){
         var wb = new ExcelJS.Workbook();
         return wb.xlsx.load(buf).then(function(){
           var entry = importFromDataSheet(wb, file.name) || importFromVisibleSheets(wb, file.name);
-          if(entry){ entry.at = Date.now(); state.history.unshift(entry); state.importedHashes[fh] = 1; okFiles++; okItems += entry.items.length; }
+          if(entry){ entry.at = importedSheetTime(entry); state.history.unshift(entry); state.importedHashes[fh] = 1; okFiles++; okItems += entry.items.length; }
           else skipped.push(file.name);
         });
       }).catch(function(){ skipped.push(file.name); });
@@ -3526,7 +3539,7 @@ function importFilesForCheck(files){
           var wb = new ExcelJS.Workbook();
           return wb.xlsx.load(buf).then(function(){
             var entry = importFromDataSheet(wb, file.name) || importFromVisibleSheets(wb, file.name);
-            if(entry){ entry.at = Date.now(); state.importedHashes[fh] = 1; entries.push(entry); } else skipped++;
+            if(entry){ entry.at = importedSheetTime(entry); state.importedHashes[fh] = 1; entries.push(entry); } else skipped++;
           });
         }).catch(function(){ skipped++; });
       });
@@ -4173,6 +4186,13 @@ function applyClearEpochs(epochs){
     cloud.uploadedItems = {};
     cloud.uploadedItemsInit = true;
   }
+  /* an unfinished check draft is pre-clear data held outside state:
+     left in place it could be resumed after the clear, and finishing
+     it (a check write-back, or a domestic-goods inbound) would carry
+     the wiped goods straight back in. A clear ends any check that was
+     started against the old data. */
+  checkSession = null;
+  try{ localStorage.removeItem(CHK_DRAFT_LS); }catch(e){}
   /* the server-side PO stock-in flags were wiped by the clear too:
      drop the cached flags (refreshPoStockedIn rebuilds them from the
      server) and any not-yet-claimed queue entries from before it */
@@ -4588,6 +4608,16 @@ function lookupRows(){
       if(sess.source === "stockin"){
         if(ps.qty !== null) g.qty = (g.qty === null ? 0 : g.qty) + ps.qty;
         g.item = ps.item; g.cat = ps.cat; g.sub = ps.sub; g.sess = sess;
+      } else if(sess.source === "current"){
+        /* the live sheet is work in progress — its goods have not been
+           put into the warehouse yet — so it may only introduce goods
+           the warehouse has never seen. It must never SET over a
+           quantity that closed sheets and stock movements already
+           established: a recount started today on the live sheet used
+           to overwrite yesterday's stocked-in quantity in Lookup
+           until the new sheet was itself put into the warehouse */
+        if(g.qty === null) g.qty = ps.qty;
+        if(!g.item){ g.item = ps.item; g.cat = ps.cat; g.sub = ps.sub; g.sess = sess; }
       } else if(sess.source === "stockout"){
         /* a stock-out only takes quantity away: it never becomes the
            baseline and never replaces the displayed record, so the row
@@ -4843,8 +4873,13 @@ function openEditRequest(r){
   if(!r) return;
   if(!canEditWarehouse()){ toast(t("reqForbidden"), 6000); return; }
   var it = r._item || {};
-  var curQty = lkQtyNum(r);
-  var qtyVal = curQty !== null ? curQty : (it.value === "" || it.value == null ? "" : it.value);
+  /* the form edits THIS item's recorded quantity, so it is prefilled
+     with the item's own value — never with the Goods Lookup total.
+     That total can combine several records (a count plus a stock-in,
+     minus stock-outs); writing it back into this one item on approval
+     counted the other records' shares a second time, inflating the
+     quantity the admin thought they were merely confirming */
+  var qtyVal = (it.value === "" || it.value == null) ? "" : it.value;
   var curColor = (it.color || "").toString().trim();
   var colorOpts = '<option value="">—</option>', colorMatched = false;
   COLORS.forEach(function(c){
@@ -4981,13 +5016,48 @@ function openStockOutModal(r){
   document.getElementById("mCancel").addEventListener("click", closeModal);
   document.getElementById("mTopBack").addEventListener("click", closeModal);
   document.getElementById("mOk").addEventListener("click", function(){
+    var btn = this;
+    if(btn.disabled) return;
     var qty = Number(document.getElementById("outQty").value);
     if(!(qty > 0)){ toast(t("outNeedQty")); return; }
     if(qty > cur){ toast(tf("outTooMany", { n: cur + (r.unit ? " " + r.unit : "") }), 5000); return; }
     var person = document.getElementById("outPerson").value.trim();
     if(!person){ toast(t("outNeedPerson")); return; }
     var remark = document.getElementById("outRemark").value.trim();
-    doStockOut(r, qty, person, remark, cur);
+    /* the quantity on screen can be stale: another phone may have
+       stocked the same goods out after this page was opened, and two
+       phones each taking "what is left" would drive the stock below
+       zero. Pull the newest records first and re-check the amount
+       against the fresh total before anything is recorded; when no
+       pull is possible (offline, or a sync already in flight) fall
+       back to the on-screen quantity rather than blocking the work */
+    btn.disabled = true;
+    var proceed = function(fresh){
+      var avail = (fresh === null || fresh === undefined) ? cur : fresh;
+      if(qty > avail){
+        btn.disabled = false;
+        closeModal();
+        toast(tf("outTooMany", { n: avail + (r.unit ? " " + r.unit : "") }), 6000);
+        renderStockOut();
+        return;
+      }
+      doStockOut(r, qty, person, remark, avail);
+    };
+    if(cloudToken() && !syncing && !(typeof pulling !== "undefined" && pulling)){
+      pullSince(cloud.lastSync || 0).then(function(res){
+        applyClearEpochs(res.epochs);
+        applyPullRows(res.rows, {});
+        cloud.lastSync = nextLastSync(res);
+        saveCloud(); save();
+        var key = null;
+        try{ key = itemKey(r._item || {}); }catch(e){}
+        var fresh = null;
+        if(key) lookupRows().forEach(function(fr){ if(fr && itemKey(fr._item || {}) === key){ var n = lkQtyNum(fr); if(n !== null) fresh = n; } });
+        proceed(fresh);
+      }).catch(function(){ proceed(null); });
+    } else {
+      proceed(null);
+    }
   });
 }
 function doStockOut(r, qty, person, remark, cur){
