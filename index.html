@@ -311,6 +311,7 @@
       .lk-subs .lk-field label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink2); margin-bottom:4px; }
       .lk-bar{ display:flex; align-items:center; gap:10px; margin-top:12px; }
       .lk-count{ flex:1; min-width:0; color:var(--ink2); font-size:13.5px; font-weight:600; }
+      .lk-sync-note{ color:var(--blue); font-size:13px; font-weight:600; margin:2px 0 10px; }
       .lk-bar .btn{ flex:none; }
       /* ---------- spacious polish (visual only) ---------- */
       body{ line-height:1.65; }
@@ -437,6 +438,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
           <span class="hub-txt"><span id="hubBtnText"></span><span class="hub-en">Back to Workbench</span></span>
         </a>
+        <button class="icon-btn" id="logoutBtn" type="button" aria-label="退出登录 Log out" title="退出登录 Log out" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
         </button>
@@ -592,6 +596,7 @@
             <button type="button" class="btn small" id="lookupClearBtn"></button>
           </div>
         </div>
+        <div class="lk-sync-note" id="lookupSyncNote" style="display:none"></div>
         <div id="lookupList"></div>
       </div>
 
@@ -783,6 +788,10 @@ var I = {
     view: "查看", merge: "加入当前入库表",
     entries: "条", manager: "入库负责人", date: "入库日期", sourceExport: "本机导出", sourceArchive: "新建时归档", sourceImport: "导入", sourceStockOut: "出库",
     mergeDone: "已把该份记录的货品加入当前入库表",
+    mergeSkipMsg: "已跳过 {n} 条：已经放入仓库或已在当前表里，避免重复入库",
+    mergeNoneMsg: "这份记录的货品都已放入仓库或已在当前表里，没有新增",
+    logoutT: "退出登录？", logoutOk: "还是退出",
+    logoutWarn: "还有 {n} 条数据没上传服务器。退出登录会清掉这台手机上的本机数据，没上传的会丢失；先点「一键上传服务器」再退出最稳妥。确定要退出吗？",
 
     close: "关闭",
     exportEmpty: "当前清单是空的，先添加几行再导出。",
@@ -907,6 +916,8 @@ var I = {
     pullDone: "已从服务器拉取最新数据",
     qtyInvalid: "数量不能是负数，也不能填文字，请重新填。",
     importDupMsg: "，跳过重复导入的文件 {n} 个",
+    importReplacedMsg: "，其中 {n} 份是已有表格的修改版，已更新原记录",
+    lkRefreshing: "正在从服务器刷新，数字马上更新…",
     resumeCheck: "继续上次查货",
     checkDraftNote: "上次查货还没做完，进度已保存在本机，点这里接着查。",
     lkCountMsg: "共 {n} 条",
@@ -969,6 +980,10 @@ var I = {
     view: "View", merge: "Merge into Current Stock-In Sheet",
     entries: "items", manager: "Stock-In Manager", date: "Stock-In Date", sourceExport: "Exported here", sourceArchive: "Archived", sourceImport: "Imported", sourceStockOut: "Stock Out",
     mergeDone: "Goods from that record were merged into the current stock-in sheet",
+    mergeSkipMsg: "Skipped {n} item(s) already in the warehouse or on the current sheet, to avoid double stock-in",
+    mergeNoneMsg: "Nothing new merged — those goods are already in the warehouse or on the current sheet",
+    logoutT: "Log out?", logoutOk: "Log out anyway",
+    logoutWarn: "{n} record(s) have not been uploaded yet. Logging out clears this device's local data and anything not uploaded will be lost. Upload first if you can. Log out anyway?",
 
     close: "Close",
     exportEmpty: "The current list is empty — add some rows first.",
@@ -1093,6 +1108,8 @@ var I = {
     pullDone: "Fetched the latest data from the server",
     qtyInvalid: "Quantity can't be negative or text — please re-enter it.",
     importDupMsg: "; skipped duplicate file(s): {n}",
+    importReplacedMsg: "; {n} file(s) were edited copies of sheets already on record — the originals were updated",
+    lkRefreshing: "Refreshing from the server — numbers update in a moment…",
     resumeCheck: "Resume Check",
     checkDraftNote: "The last check is unfinished — its progress is saved on this device. Tap to carry on.",
     lkCountMsg: "{n} item(s)",
@@ -1422,6 +1439,17 @@ function itemMatches(item){
   }
   return true;
 }
+/* a signed-in account without edit/add may LOOK at the stock-in sheet
+   but must not change it: the entry gates only hid the toolbar
+   buttons, while every field of every unconfirmed row stayed typable
+   — and the change handler saved the edits locally and queued them
+   for upload under that account. Offline / not-yet-loaded user info
+   keeps the old behaviour, matching hasPerm. */
+function sheetReadOnly(){
+  if(typeof cloud === "undefined" || !cloud.user) return false;
+  if(typeof hasPerm !== "function") return false;
+  return !(hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"));
+}
 function render(){
   document.title = I.zh.title;
   document.getElementById("appTitleZh").textContent = I.zh.title;
@@ -1507,9 +1535,10 @@ function render(){
     var n = state.items.filter(function(it){ return it.catId === cat.id; }).length;
     chips += '<button type="button" class="cat-chip' + (cat.id === state.activeCat ? " on" : "") + '" data-cat="' + cat.id + '">' + esc(nm(cat)) + '<span class="n">' + n + '</span></button>';
   });
-  chips += '<button type="button" class="cat-chip add" id="addCatBtn">' + esc(t("addCat")) + '</button>';
+  if(!sheetReadOnly()) chips += '<button type="button" class="cat-chip add" id="addCatBtn">' + esc(t("addCat")) + '</button>';
   document.getElementById("catChips").innerHTML = chips;
-  document.getElementById("addCatBtn").addEventListener("click", openAddCategory);
+  var addCatEl = document.getElementById("addCatBtn");
+  if(addCatEl) addCatEl.addEventListener("click", openAddCategory);
   document.querySelectorAll("[data-cat]").forEach(function(b){
     b.addEventListener("click", function(){ state.activeCat = b.getAttribute("data-cat"); save(); render(); });
   });
@@ -1520,15 +1549,17 @@ function render(){
   var subHtml = '<span class="lbl">' + esc(t("subCats")) + '</span>';
   if(cat.subs.length === 0) subHtml += '<span class="lbl">' + esc(t("noSubYet")) + '</span>';
   cat.subs.forEach(function(s){ subHtml += '<span class="sub-chip">' + esc(nm(s)) + '</span>'; });
-  subHtml += '<button type="button" class="sub-chip add" id="addSubBtn">' + esc(t("addSub")) + '</button>';
+  if(!sheetReadOnly()) subHtml += '<button type="button" class="sub-chip add" id="addSubBtn">' + esc(t("addSub")) + '</button>';
   document.getElementById("subRow").innerHTML = subHtml;
-  document.getElementById("addSubBtn").addEventListener("click", openAddSub);
+  var addSubEl = document.getElementById("addSubBtn");
+  if(addSubEl) addSubEl.addEventListener("click", openAddSub);
   /* items */
   var list = state.items.filter(function(it){ return it.catId === cat.id && itemMatches(it); });
   var wrap = document.getElementById("itemsWrap");
   if(state.items.filter(function(it){ return it.catId === cat.id; }).length === 0){
-    wrap.innerHTML = '<div class="empty"><p>' + esc(t("emptyCat")) + '</p><button type="button" class="btn primary" id="emptyAdd">' + esc(t("addFirst")) + '</button></div>';
-    document.getElementById("emptyAdd").addEventListener("click", addItem);
+    wrap.innerHTML = '<div class="empty"><p>' + esc(t("emptyCat")) + '</p>' + (sheetReadOnly() ? "" : '<button type="button" class="btn primary" id="emptyAdd">' + esc(t("addFirst")) + '</button>') + '</div>';
+    var emptyAddEl = document.getElementById("emptyAdd");
+    if(emptyAddEl) emptyAddEl.addEventListener("click", addItem);
   } else if(list.length === 0){
     wrap.innerHTML = '<div class="empty"><p>' + esc(t("emptyFilter")) + '</p></div>';
   } else {
@@ -1538,7 +1569,7 @@ function render(){
 }
 function fieldHtml(item, field, label, opts){
   opts = opts || {};
-  var dis = item.confirmed ? " disabled" : "";
+  var dis = (item.confirmed || sheetReadOnly()) ? " disabled" : "";
   var v = esc(item[field] || "");
   var inner;
   if(opts.datalist){
@@ -1551,7 +1582,7 @@ function fieldHtml(item, field, label, opts){
   return '<div class="field' + (opts.span2 ? " span2" : "") + '"><label>' + esc(label) + '</label>' + inner + '</div>';
 }
 function colorFieldHtml(item){
-  var dis = item.confirmed ? " disabled" : "";
+  var dis = (item.confirmed || sheetReadOnly()) ? " disabled" : "";
   var cur = (item.color || "").toString().trim();
   var opts = '<option value="">—</option>';
   var matched = false;
@@ -1566,7 +1597,7 @@ function colorFieldHtml(item){
 }
 function sizeLabel(s){ return s === "均码" ? "均码 Free Size" : s; }
 function sizeFieldHtml(item){
-  var dis = item.confirmed ? " disabled" : "";
+  var dis = (item.confirmed || sheetReadOnly()) ? " disabled" : "";
   var cur = (item.size || "").toString().trim();
   if(cur === "均码 / Free Size" || cur === "Free Size") cur = "均码";
   var opts = '<option value="">—</option>';
@@ -1582,7 +1613,7 @@ function sizeFieldHtml(item){
 function itemCard(item, idx){
   var cat = getCat(item.catId);
   var sub = getSub(cat, item.subId);
-  var dis = item.confirmed ? " disabled" : "";
+  var dis = (item.confirmed || sheetReadOnly()) ? " disabled" : "";
   var h = '<div class="item' + (item.confirmed ? " locked" : "") + '" data-item="' + item.id + '">';
   h += '<div class="item-top"><span class="idx">' + (idx + 1) + '</span><span class="subname">' + esc(sub ? nm(sub) : (item.name || t("itemWord"))) + '</span>'
      + '<span class="badge ' + (item.confirmed ? "ok" : "no") + '">' + esc(item.confirmed ? t("confirmed") : t("unconfirmed")) + '</span></div>';
@@ -1629,9 +1660,9 @@ function itemCard(item, idx){
   /* photos */
   h += '<div class="photos">';
   (item.photos || []).forEach(function(p, pi){
-    h += '<span class="ph"><img src="' + photoSrc(p) + '" alt="" />' + (item.confirmed ? "" : '<button type="button" data-delphoto="' + pi + '" aria-label="×">×</button>') + '</span>';
+    h += '<span class="ph"><img src="' + photoSrc(p) + '" alt="" />' + ((item.confirmed || sheetReadOnly()) ? "" : '<button type="button" data-delphoto="' + pi + '" aria-label="×">×</button>') + '</span>';
   });
-  if(!item.confirmed){
+  if(!item.confirmed && !sheetReadOnly()){
     h += '<span class="photo-btns"><button type="button" class="btn small" data-photo="camera">'
        + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
        + esc(t("takePhoto")) + '</button>'
@@ -1640,7 +1671,9 @@ function itemCard(item, idx){
   h += '</div>';
   /* footer */
   h += '<div class="item-foot">';
-  if(item.confirmed){
+  if(sheetReadOnly()){
+    /* view-only account: no confirm / reopen / delete-request actions */
+  } else if(item.confirmed){
     h += '<button type="button" class="btn" data-act="reopen">' + esc(t("reopen")) + '</button>';
   } else {
     h += '<button type="button" class="btn primary" data-act="confirm">' + esc(t("confirm")) + '</button>'
@@ -1656,6 +1689,7 @@ function bindItems(wrap){
     var item = findItem(id); if(!item) return;
     card.querySelectorAll("[data-f]").forEach(function(inp){
       inp.addEventListener("change", function(){
+        if(sheetReadOnly()){ toast(t("reqForbidden"), 6000); render(); return; }
         var f = inp.getAttribute("data-f");
         if(f === "value"){
           /* a quantity is a number >= 0 or blank (not counted yet):
@@ -1759,6 +1793,7 @@ function openModal(html){
 }
 function closeModal(){ document.getElementById("modalRoot").innerHTML = ""; }
 function openAddCategory(){
+  if(typeof cloud !== "undefined" && cloud.user && !(hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"))){ toast(t("reqForbidden"), 6000); return; }
   openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("addCatT")) + '</h3><p class="desc">' + esc(t("addCatD")) + '</p>'
     + '<div class="field"><label>' + esc(t("catNameZh")) + '</label><input type="text" id="ncZh" autocomplete="off" /></div>'
     + '<div class="field"><label>' + esc(t("catNameEn")) + '</label><input type="text" id="ncEn" autocomplete="off" /></div>'
@@ -1779,6 +1814,7 @@ function openAddCategory(){
   });
 }
 function openAddSub(){
+  if(typeof cloud !== "undefined" && cloud.user && !(hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"))){ toast(t("reqForbidden"), 6000); return; }
   var cat = getCat(state.activeCat);
   openModal(modalBackHtml("mTopBack", BACK_INVENTORY_TXT) + '<h3>' + esc(t("addSubT")) + ' · ' + esc(nm(cat)) + '</h3><p class="desc">' + esc(t("addSubD")) + '</p>'
     + '<div class="field"><label>' + esc(t("subNameZh")) + '</label><input type="text" id="nsZh" autocomplete="off" /></div>'
@@ -2455,8 +2491,34 @@ function importFiles(files){
     importFilesInner(files);
   });
 }
+/* identity of a sheet for re-import matching: its date, the codes of
+   its coded rows, and its total row count. An exported sheet that the
+   user edited in Excel (quantities corrected) and imports again IS
+   this sheet — same date, same codes — only the numbers changed.
+   (Rows without a code yet can't take part in the match, so the row
+   count stands in for them; a sheet with no coded rows at all never
+   matches and imports as a new record, as before.) */
+function sheetCodeKey(entry){
+  var items = (entry && entry.items) || [];
+  if(!items.length) return "";
+  var codes = [];
+  items.forEach(function(it){ if(it && it.code) codes.push(normCode(it.code)); });
+  if(!codes.length) return "";
+  codes.sort();
+  return (entry.date || "") + "#" + items.length + "#" + codes.join(",");
+}
+function findSameSheetEntry(entry){
+  var key = sheetCodeKey(entry);
+  if(!key) return -1;
+  for(var i = 0; i < (state.history || []).length; i++){
+    var h = state.history[i];
+    if(!h || h.source === "stockin" || h.source === "stockout") continue;
+    if(sheetCodeKey(h) === key) return i;
+  }
+  return -1;
+}
 function importFilesInner(files){
-  var okFiles = 0, okItems = 0, skipped = [], dupFiles = 0;
+  var okFiles = 0, okItems = 0, skipped = [], dupFiles = 0, replacedFiles = 0;
   if(!state.importedHashes) state.importedHashes = {};
   var chain = Promise.resolve();
   Array.prototype.forEach.call(files, function(file){
@@ -2473,7 +2535,36 @@ function importFilesInner(files){
         var wb = new ExcelJS.Workbook();
         return wb.xlsx.load(buf).then(function(){
           var entry = importFromDataSheet(wb, file.name) || importFromVisibleSheets(wb, file.name);
-          if(entry){ entry.at = importedSheetTime(entry); state.history.unshift(entry); state.importedHashes[fh] = 1; okFiles++; okItems += entry.items.length; }
+          if(entry){
+            entry.at = importedSheetTime(entry);
+            var repIdx = findSameSheetEntry(entry);
+            if(repIdx >= 0){
+              /* an edited copy of a sheet already on record: update
+                 THAT record in place instead of adding a second one.
+                 As a new entry the re-import replays at the start of
+                 the sheet's date — before the original export entry,
+                 which carries the real export time — so Goods Lookup
+                 kept applying the original afterwards and the
+                 corrected numbers never showed. The replacement
+                 keeps the original record's id, source and replay
+                 time, and the item id of every row whose code is
+                 unchanged, so a stock-in already taken from that
+                 sheet still supersedes exactly these rows. */
+              var old = state.history[repIdx];
+              var oldByCode = {};
+              (old.items || []).forEach(function(oi){ if(oi && oi.code){ var k = normCode(oi.code); if(!oldByCode[k]) oldByCode[k] = oi; } });
+              entry.items.forEach(function(ni){ var o = ni.code ? oldByCode[normCode(ni.code)] : null; if(o && o.id) ni.id = o.id; });
+              entry.id = old.id;
+              entry.source = old.source;
+              if(typeof old.at === "number" && old.at > 0) entry.at = old.at;
+              if(!entry.manager && old.manager) entry.manager = old.manager;
+              state.history[repIdx] = entry;
+              replacedFiles++;
+            } else {
+              state.history.unshift(entry);
+            }
+            state.importedHashes[fh] = 1; okFiles++; okItems += entry.items.length;
+          }
           else skipped.push(file.name);
         });
       }).catch(function(){ skipped.push(file.name); });
@@ -2482,6 +2573,7 @@ function importFilesInner(files){
   chain.then(function(){
     save(); render();
     var msg = tf("importOkMsg", { a: okFiles, b: okItems });
+    if(replacedFiles) msg += tf("importReplacedMsg", { n: replacedFiles });
     if(skipped.length) msg += tf("importSkipMsg", { n: skipped.length });
     if(dupFiles) msg += tf("importDupMsg", { n: dupFiles });
     toast(msg);
@@ -2525,8 +2617,28 @@ function openSettings(){
   document.querySelectorAll("[data-hmerge]").forEach(function(b){
     b.addEventListener("click", function(){
       var h = state.history[parseInt(b.getAttribute("data-hmerge"), 10)]; if(!h) return;
+      /* item ids already carried by a stock-in record: those goods
+         are in the warehouse. Merging their rows again and putting
+         the sheet into the warehouse would add the same quantities a
+         second time — Goods Lookup has no way to tell the copies
+         apart from genuinely new goods. */
+      var stockedIds = {};
+      (state.history || []).forEach(function(hh){
+        if(hh && hh.source === "stockin") (hh.items || []).forEach(function(si){ if(si && si.id) stockedIds[si.id] = 1; });
+      });
+      var inSheetIds = {};
+      state.items.forEach(function(ci){ if(ci && ci.id) inSheetIds[ci.id] = 1; });
+      var added = 0, skipped = 0;
       h.items.forEach(function(hi){
-        var copy = JSON.parse(JSON.stringify(hi)); copy.id = uid();
+        if(hi && hi.id && (stockedIds[hi.id] || inSheetIds[hi.id])){ skipped++; return; }
+        var copy = JSON.parse(JSON.stringify(hi));
+        /* keep the row's ORIGINAL item id (the old code minted a
+           fresh one): Goods Lookup supersedes a count row when a
+           later stock-in record carries the same item id, so with
+           the original id the count and its eventual stock-in still
+           count ONCE — with a fresh id both counted and the merged
+           goods doubled the moment they were put into the warehouse */
+        if(copy.id) inSheetIds[copy.id] = 1;
         /* same goods already in the current sheet keep that sheet's code;
            a code that now belongs to different goods in this sheet is replaced */
         var key = itemKey(copy), same = "", clash = false;
@@ -2539,9 +2651,13 @@ function openSettings(){
         else if(clash){ var oldCode = copy.code; copy.code = ""; ensureCode(copy, oldCode); }
         registerCode(copy.code);
         state.items.push(copy);
+        added++;
       });
-      if(h.items.length) state.activeCat = h.items[0].catId;
-      save(); closeModal(); render(); toast(t("mergeDone"));
+      if(added && h.items.length) state.activeCat = h.items[0].catId;
+      save(); closeModal(); render();
+      if(!added) toast(t("mergeNoneMsg"), 6000);
+      else if(skipped) toast(t("mergeDone") + " " + tf("mergeSkipMsg", { n: skipped }), 6000);
+      else toast(t("mergeDone"));
     });
   });
   document.querySelectorAll("[data-hdel]").forEach(function(b){
@@ -3923,6 +4039,12 @@ function canOutbound(){ return hasPerm("warehouse", "outbound"); }
 function canEditWarehouse(){ return hasPerm("warehouse", "edit"); }
 function canViewWarehouse(){ return hasPerm("warehouse", "view"); }
 function applyPerms(){
+  /* the logout button shows whenever an account is signed in on this
+     phone (cached user included), so a shared phone can hand over to
+     the next person — before this the warehouse site had no sign-out
+     at all and the next user opened the previous account's session */
+  var lb = document.getElementById("logoutBtn");
+  if(lb) lb.style.display = cloud.user ? "" : "none";
   if(!cloud.user) return;
   function gate(id, ok){ var el = document.getElementById(id); if(el) el.style.display = ok ? "" : "none"; }
   gate("settingsBtn", hasPerm("warehouse", "manage"));
@@ -4283,6 +4405,42 @@ function doPullRefresh(silent){
   }).then(function(){
     pulling = false; refreshSyncUI();
   });
+}
+/* ---------- sign out ----------
+   Mirrors the other sites: the token goes, the local business data
+   and sync bookkeeping are wiped (the account-switch wipe at startup
+   would do it on the next sign-in anyway — doing it here means the
+   next person to pick up the phone never even sees the previous
+   account's sheets), and the browser lands back on the Workbench
+   sign-in. Anything already uploaded is safe on the server and pulls
+   back down after the next sign-in; anything NOT uploaded yet would
+   be lost, so that case asks first. */
+function doLogout(){
+  var n = 0;
+  try{ n = pendingRecords().length + pendingPhotoUrls(collectRecords()).length; }catch(e){}
+  if(n > 0){
+    openModal('<h3>' + esc(t("logoutT")) + '</h3><p class="desc" style="margin-top:8px;">' + esc(tf("logoutWarn", { n: n })) + '</p>'
+      + '<div class="row-btns"><button type="button" class="btn" id="mLogoutCancel">' + esc(t("cancel")) + '</button>'
+      + '<button type="button" class="btn danger" id="mLogoutOk">' + esc(t("logoutOk")) + '</button></div>');
+    document.getElementById("mLogoutCancel").addEventListener("click", closeModal);
+    document.getElementById("mLogoutOk").addEventListener("click", finishLogout);
+    return;
+  }
+  finishLogout();
+}
+function finishLogout(){
+  try{ localStorage.removeItem("zptb_token"); }catch(e){}
+  var lang = state.lang;
+  state = defaultState();
+  state.lang = lang;
+  cloud.user = null; cloud.ownerUsername = null;
+  cloud.hashes = {}; cloud.uploadedPhotos = {}; cloud.photoIds = {}; cloud.lastSync = 0; cloud.clearEpoch = 0;
+  cloud.poStockedIn = {}; cloud.poStockInPending = {}; cloud.uploadedItems = {}; cloud.uploadedItemsInit = true;
+  poRows = []; lookupCache = { sessions: [] };
+  checkSession = null;
+  try{ localStorage.removeItem(PO_LS); localStorage.removeItem(LOOKUP_LS); localStorage.removeItem(CHK_DRAFT_LS); }catch(e){}
+  saveCloud(); __saveCloud();
+  location.replace(window.__HUB || "https://zptb-hub.1316668677.workers.dev/");
 }
 /* ---------- the one-tap manual sync ---------- */
 var syncing = false;
@@ -5182,6 +5340,13 @@ function openLedgerDetail(ev){
   document.getElementById("mTopBack").addEventListener("click", closeModal);
 }
 function refreshLookupFromServer(){
+  /* until this pull lands, the list on screen is built from whatever
+     this phone already held — possibly last session's cache — so say
+     so on the page itself instead of letting the old quantities pass
+     for current ones; the note clears the moment fresh data renders */
+  var note = document.getElementById("lookupSyncNote");
+  if(note && ui.view === "lookup"){ note.textContent = t("lkRefreshing"); note.style.display = ""; }
+  function hideNote(){ var n2 = document.getElementById("lookupSyncNote"); if(n2) n2.style.display = "none"; }
   pullSince(0).then(function(res){
     /* opening Lookup / Stock-Out / Movements is often the first pull
        after an admin clear: apply the epoch here too, so the stale
@@ -5199,7 +5364,8 @@ function refreshLookupFromServer(){
     if(ui.view === "lookup") renderLookup();
     else if(ui.view === "stockout") renderStockOut();
     else if(ui.view === "ledger") renderLedger();
-  }).catch(function(){});
+    hideNote();
+  }).catch(function(){ hideNote(); });
 }
 /* ---------- purchase orders from the server (for the China-goods check) ---------- */
 var poLoading = false;
@@ -5371,6 +5537,8 @@ archiveAndNew = function(){
   save();
 };
 document.querySelectorAll(".sync-btn").forEach(function(b){ b.addEventListener("click", doSync); });
+var logoutBtnEl = document.getElementById("logoutBtn");
+if(logoutBtnEl) logoutBtnEl.addEventListener("click", doLogout);
 document.querySelectorAll(".pull-btn").forEach(function(b){ b.addEventListener("click", function(){ doPullRefresh(false); }); });
 document.getElementById("homeLookupBtn").addEventListener("click", function(){
   if(!hasPerm("warehouse", "view")) return;
