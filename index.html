@@ -3793,7 +3793,12 @@ function applyPerms(){
 /* ---------- sync bookkeeping ---------- */
 function h32(s){ var h = 5381; for(var i = 0; i < s.length; i++){ h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return (h >>> 0).toString(36) + ":" + s.length; }
 function currentSessionData(){
-  return { id: state.cloudSessionId, date: todayStr(), manager: "", source: "current", fileName: "",
+  /* the sheet's date is the day the sheet was STARTED (state.sessionDate,
+     stamped when its id is minted), never todayStr() at read time: with
+     a live date this record's hash changed by itself at midnight, so the
+     banner showed one pending upload the next day — and after every
+     sync — even when the user had entered nothing at all */
+  return { id: state.cloudSessionId, date: state.sessionDate || todayStr(), manager: "", source: "current", fileName: "",
     items: state.items, categories: state.categories, counters: state.counters };
 }
 function collectRecords(){
@@ -3886,6 +3891,7 @@ function applyPullRows(rows, opts){
              recreated by the next sync */
           state.items = [];
           state.cloudSessionId = uid();
+          state.sessionDate = todayStr();
           cloud.uploadedItems = {};
           cloud.uploadedItemsInit = true;
         }
@@ -3984,6 +3990,7 @@ function applyClearEpochs(epochs){
   if(state.cloudSessionId) delete cloud.hashes[state.cloudSessionId];
   state.items = [];
   state.cloudSessionId = uid();
+  state.sessionDate = todayStr();
   state.lastExportFp = "";
   cloud.uploadedItems = {};
   cloud.uploadedItemsInit = true;
@@ -4060,6 +4067,7 @@ function doSync(){
   var uploaded = 0, downloaded = 0;
   var renames = [];
   var serverRenames = [];
+  var serverCurItems = null;
   var photoFails = 0, prePullErr = null;
   /* 0) pull the server's latest data first (read-only) and renumber any
      pending item whose code now clashes with different goods on the
@@ -4075,6 +4083,11 @@ function doSync(){
        applyClearEpochs) */
     applyClearEpochs(pre.epochs);
     var appliedPre = applyPullRows(pre.rows, { readOnly: true });
+    /* remember the server's own copy of the current sheet: step 4 uses
+       it to tell pull-made metadata drift from a real local change */
+    if(state.cloudSessionId){
+      appliedPre.serverSessions.forEach(function(s){ if(s && s.id === state.cloudSessionId) serverCurItems = s.items || []; });
+    }
     var stripped = appliedPre.serverSessions.map(function(s){
       var c = JSON.parse(JSON.stringify(s));
       (c.items || []).forEach(function(it){ it.photos = []; });
@@ -4090,8 +4103,14 @@ function doSync(){
   var changed = [];
   try{ changed = pendingRecords(); }catch(e){}
   var photos = [];
-  try{ photos = pendingPhotoUrls(changed); }catch(e){}
-  /* 1) upload photos of changed records; a photo that fails stays
+  /* photos are gathered from ALL records, not just the changed ones:
+     the banner counts them that way, and a photo whose upload failed
+     while its record's push succeeded (the chain below continues after
+     a photo failure and the record's hash still gets stamped) used to
+     fall out of `changed` forever — the banner kept showing it as
+     pending and no sync ever retried it */
+  try{ photos = pendingPhotoUrls(collectRecords()); }catch(e){}
+  /* 1) upload photos not yet on the server; a photo that fails stays
      pending (retried next sync) and is counted, so the result message
      never claims a complete sync when photos are missing */
   var chain = Promise.resolve();
@@ -4150,23 +4169,32 @@ function doSync(){
        happened), so a PO another phone stocked in is marked here too */
     return refreshPoStockedIn();
   }).then(function(){
-    /* The pull above can grow this phone's code counters and merge in
+    /* The pulls above can grow this phone's code counters and merge in
        categories from other phones (registerCode / mergeCategories run
        over the pulled rows), which changes the current sheet's record
-       AFTER its hash was stamped at push time — so the banner keeps
-       showing one unsynced record even though everything the user
-       entered is on the server, and only a second sync clears it. When
-       the current sheet is the ONLY thing left pending and its items
-       are exactly what was just pushed, that drift is pull-made, not
-       user data: re-stamp the hash. The drifted counters/categories
-       stay in local state and ride along with the next real change to
-       the sheet, which re-pushes the whole record anyway. */
+       without the user entering anything — so the banner keeps showing
+       one unsynced record even though everything the user entered is
+       on the server, and only a second sync clears it. That happens
+       whether the drift landed after this sync's push (the sheet was
+       uploaded, then the step-3 pull drifted it) or on a sheet that
+       was not pending at all when the sync began (nothing to push,
+       then the step-0 pull drifted it — the old re-stamp missed this
+       case, so the phantom "1 pending" survived every sync). When the
+       current sheet is the ONLY thing left pending and its items are
+       exactly what the server already holds — the copy just pushed, or
+       the server's own copy from the step-0 pull — the drift is
+       pull-made metadata, not user data: re-stamp the hash. The
+       drifted counters/categories stay in local state and ride along
+       with the next real change to the sheet, which re-pushes the
+       whole record anyway. If the items differ from both, the change
+       is real and stays pending. */
     try{
       var pendNow = pendingRecords();
       if(pendNow.length === 1 && state.cloudSessionId && pendNow[0].id === state.cloudSessionId){
         var pushedCur = null;
         changed.forEach(function(r){ if(r.id === state.cloudSessionId) pushedCur = r; });
-        if(pushedCur && JSON.stringify((pushedCur.data && pushedCur.data.items) || []) === JSON.stringify(state.items || [])){
+        var refItems = pushedCur ? ((pushedCur.data && pushedCur.data.items) || []) : serverCurItems;
+        if(refItems && JSON.stringify(refItems) === JSON.stringify(state.items || [])){
           cloud.hashes[state.cloudSessionId] = h32(JSON.stringify(currentSessionData()));
           saveCloud();
         }
@@ -5023,6 +5051,7 @@ archiveAndNew = function(){
     }
   }
   state.cloudSessionId = uid();
+  state.sessionDate = todayStr();
   cloud.uploadedItems = {};
   cloud.uploadedItemsInit = true;
   saveCloud();
@@ -5099,7 +5128,11 @@ window.__authReady.then(function(){
     try{ localStorage.removeItem(PO_LS); localStorage.removeItem(LOOKUP_LS); }catch(e){}
     saveCloud();
   }
-  if(!state.cloudSessionId){ state.cloudSessionId = uid(); }
+  if(!state.cloudSessionId){ state.cloudSessionId = uid(); state.sessionDate = todayStr(); }
+  /* states saved before sessionDate existed: pin the sheet's date once,
+     so its sync hash stops moving with the calendar (one last upload of
+     the sheet may follow; after that the pending count stays truthful) */
+  if(!state.sessionDate) state.sessionDate = todayStr();
   __saveCloud();
   return apiJson("/api/auth/me").then(function(j){
     cloud.user = j.user || j.me || j;
