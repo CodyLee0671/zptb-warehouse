@@ -881,6 +881,7 @@ var I = {
     syncNetErr: "连不上服务器（网络问题）",
     syncPhotoFail: "另有 {n} 张照片没传上去，不算同步完成；照片会留到下次同步自动重试",
     syncCodeCheckFail: "没能连上服务器核对货号，为避免货号撞号，这次没有上传任何数据。原因：{msg}。等网络恢复后重新点「一键上传服务器」即可。",
+    clearPurged: "管理员已在工作台一键清空仓储数据：本机上清空时间之前的盘点、入库、出库和查货记录已一并清除。",
     unconfMsg: "当前共有 {n} 行还没有点「确认」。未确认的行可能还没盘完或数字没核对好，建议返回检查；也可以继续导出，表格里会标明状态。",
     uncheckedMsg: "还有 {n} 行没有打勾也没有打叉，请查完再点完成。",
     wrongQtyMsg: "有 {n} 行打了叉但没填新数量，请填好再点完成。",
@@ -1060,6 +1061,7 @@ var I = {
     syncNetErr: "Can't reach the server (network problem)",
     syncPhotoFail: "{n} photo(s) didn't upload, so this sync is not complete; they stay pending and will be retried on the next sync",
     syncCodeCheckFail: "Couldn't reach the server to verify goods codes, so nothing was uploaded this time — that keeps codes from colliding. Reason: {msg}. Once the network is back, tap “Upload to Server” again.",
+    clearPurged: "An admin cleared the warehouse data in the Workbench: this device's count, stock-in, stock-out and check records from before the clear have been removed too.",
     unconfMsg: "There are {n} rows that have not been confirmed. They may be unfinished or unchecked. Go back to check, or export anyway — the status is shown in the spreadsheet.",
     uncheckedMsg: "{n} rows have neither a tick nor a cross. Please finish checking before completing.",
     wrongQtyMsg: "{n} crossed row(s) have no new quantity yet. Please fill them in before completing.",
@@ -3525,9 +3527,10 @@ var CLOUD_LS = "zptb_cloud_v1", PO_LS = "zptb_pos_v1", LOOKUP_LS = "zptb_lookup_
 function cloudToken(){ try{ return localStorage.getItem("zptb_token"); }catch(e){ return null; } }
 function loadCloud(){
   try{ var c = JSON.parse(localStorage.getItem(CLOUD_LS) || "null"); if(c && typeof c === "object") return c; }catch(e){}
-  return { lastSync: 0, wiped: false, hashes: {}, uploadedPhotos: {}, photoIds: {}, user: null };
+  return { lastSync: 0, wiped: false, clearEpoch: 0, hashes: {}, uploadedPhotos: {}, photoIds: {}, user: null };
 }
 var cloud = loadCloud();
+if(!cloud.clearEpoch) cloud.clearEpoch = 0;
 if(!cloud.hashes) cloud.hashes = {};
 if(!cloud.uploadedPhotos) cloud.uploadedPhotos = {};
 if(!cloud.photoIds) cloud.photoIds = {};
@@ -3927,7 +3930,7 @@ function applyPullRows(rows, opts){
 }
 function pullSince(since){
   return apiJson("/api/sync/pull?since=" + encodeURIComponent(since == null ? 0 : since)).then(function(j){
-    return { rows: j.rows || j.changes || j.data || [], now: j.now || j.serverTime || j.server_time || j.ts || null, raw: j };
+    return { rows: j.rows || j.changes || j.data || [], now: j.now || j.serverTime || j.server_time || j.ts || null, epochs: (j && j.clear_epochs) || null, raw: j };
   });
 }
 function nextLastSync(res){
@@ -3938,6 +3941,65 @@ function nextLastSync(res){
     v = mx || cloud.lastSync || 0;
   }
   return v;
+}
+/* ---------- admin clear epochs ----------
+   A Workbench admin clear tombstones everything the warehouse scope
+   holds on the server, and every pull reports the newest clear time
+   per scope as clear_epochs. Tombstones alone cannot finish the job
+   on a phone: records that only ever lived on this device (entered
+   but never uploaded) have no server row and no tombstone, so without
+   this they survived every clear — and the next sync pushed them
+   straight back, quietly undoing it. When the reported warehouse
+   epoch is newer than the one this phone has already applied, drop
+   every local warehouse record from before the clear: history sheets
+   (count / export / import / stock-in / stock-out — the movements
+   ledger is built from these, so it empties with them), check
+   records, and the in-progress sheet, which gets the same handling
+   as a tombstoned current session (emptied, id rotated, so the old
+   server row is never recreated). Records stamped with an exact time
+   (stock-in / stock-out carry "at") are compared exactly; date-only
+   records are dropped when their day is the clear's day or earlier —
+   their moment within the day is unknowable, and a clear is meant to
+   leave none of the old data behind. Anything created after the
+   clear is untouched. Runs BEFORE any push in doSync, so pre-clear
+   records are dropped instead of re-uploaded. */
+function recBeforeClear(rec, epoch){
+  if(rec && typeof rec.at === "number" && rec.at > 0) return rec.at < epoch;
+  if(rec && rec.date){
+    var d = new Date(String(rec.date) + "T00:00:00");
+    if(!isNaN(d.getTime())) return d.getTime() < epoch;
+  }
+  return true; /* no usable time: it cannot be shown to postdate the clear */
+}
+function applyClearEpochs(epochs){
+  if(!epochs) return false;
+  var ep = Number(epochs.warehouse) || 0;
+  if(!ep || ep <= (cloud.clearEpoch || 0)) return false;
+  cloud.clearEpoch = ep;
+  var dropped = 0;
+  (state.history || []).forEach(function(h){ if(h && recBeforeClear(h, ep)){ delete cloud.hashes[h.id]; dropped++; } });
+  state.history = (state.history || []).filter(function(h){ return h && !recBeforeClear(h, ep); });
+  (state.checkRecords || []).forEach(function(r){ if(r && recBeforeClear(r, ep)){ delete cloud.hashes[r.id]; dropped++; } });
+  state.checkRecords = (state.checkRecords || []).filter(function(r){ return r && !recBeforeClear(r, ep); });
+  if(state.cloudSessionId) delete cloud.hashes[state.cloudSessionId];
+  state.items = [];
+  state.cloudSessionId = uid();
+  state.lastExportFp = "";
+  cloud.uploadedItems = {};
+  cloud.uploadedItemsInit = true;
+  /* the server-side PO stock-in flags were wiped by the clear too:
+     drop the cached flags (refreshPoStockedIn rebuilds them from the
+     server) and any not-yet-claimed queue entries from before it */
+  cloud.poStockedIn = {};
+  Object.keys(cloud.poStockInPending || {}).forEach(function(k){
+    var p = cloud.poStockInPending[k];
+    if(!p || !(Number(p.at) >= ep)) delete cloud.poStockInPending[k];
+  });
+  lookupCache = { sessions: [] };
+  try{ localStorage.removeItem(LOOKUP_LS); }catch(e){}
+  saveCloud(); save();
+  if(dropped) toast(t("clearPurged"), 9000);
+  return true;
 }
 /* ---------- code collisions against the server ---------- */
 /* Codes live inside the session records, so the server itself can't see
@@ -4007,6 +4069,11 @@ function doSync(){
      different goods, so nothing is pushed and the user sees the real
      reason instead. */
   pullSince(0).then(function(pre){
+    /* an admin clear since this phone last pulled: drop the pre-clear
+       local records FIRST, before anything is counted as pending, so
+       they are deleted here instead of uploaded back (see
+       applyClearEpochs) */
+    applyClearEpochs(pre.epochs);
     var appliedPre = applyPullRows(pre.rows, { readOnly: true });
     var stripped = appliedPre.serverSessions.map(function(s){
       var c = JSON.parse(JSON.stringify(s));
@@ -4074,6 +4141,7 @@ function doSync(){
     return pullSince(cloud.lastSync || 0);
   }).then(function(res){
     var applied = applyPullRows(res.rows, {});
+    applyClearEpochs(res.epochs);
     downloaded = applied.downloaded;
     cloud.lastSync = nextLastSync(res);
     saveCloud(); save(); render();
@@ -4775,6 +4843,11 @@ function openLedgerDetail(ev){
 }
 function refreshLookupFromServer(){
   pullSince(0).then(function(res){
+    /* opening Lookup / Stock-Out / Movements is often the first pull
+       after an admin clear: apply the epoch here too, so the stale
+       local records those views merge in are dropped on sight instead
+       of waiting for a manual sync */
+    applyClearEpochs(res.epochs);
     var applied = applyPullRows(res.rows, { readOnly: true });
     var stripped = applied.serverSessions.map(function(s){
       var c = JSON.parse(JSON.stringify(s));
@@ -4795,6 +4868,7 @@ function fetchPurchaseOrders(){
   poLoading = true; renderPoList();
   pullSince(0).then(function(res){
     applyPullRows(res.rows, {});
+    if(applyClearEpochs(res.epochs)) render();
     save();
     /* the 已入库 badges on this list come from the server's flags, so
        refresh them too — a PO stocked in on another phone must show
@@ -5019,7 +5093,7 @@ window.__authReady.then(function(){
     var lang = state.lang;
     state = defaultState();
     state.lang = lang;
-    cloud.wiped = true; cloud.hashes = {}; cloud.uploadedPhotos = {}; cloud.photoIds = {}; cloud.lastSync = 0;
+    cloud.wiped = true; cloud.hashes = {}; cloud.uploadedPhotos = {}; cloud.photoIds = {}; cloud.lastSync = 0; cloud.clearEpoch = 0;
     cloud.poStockedIn = {}; cloud.poStockInPending = {}; cloud.uploadedItems = {}; cloud.uploadedItemsInit = true;
     poRows = []; lookupCache = { sessions: [] };
     try{ localStorage.removeItem(PO_LS); localStorage.removeItem(LOOKUP_LS); }catch(e){}
