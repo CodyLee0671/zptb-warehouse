@@ -249,6 +249,11 @@
       .sync-bar .sync-info b{ color:var(--ink); }
       .sync-bar .sync-btn{ flex:0 1 auto; min-height:3rem; font-size:15.5px; padding:8px 20px; }
       @media (max-width:560px){ .sync-bar .sync-btn{ flex:1 1 100%; } }
+      /* upload button state: yellow only when there is something to upload;
+         with nothing pending it is grey and disabled (set by refreshSyncUI) */
+      .sync-bar .sync-btn.no-pend{ background:#d8dfe7; border-color:#d8dfe7; color:var(--ink2); opacity:1; cursor:not-allowed; }
+      .sync-bar .sync-btn.no-pend:hover{ background:#d8dfe7; border-color:#d8dfe7; }
+      @media (prefers-color-scheme: dark){ .sync-bar .sync-btn.no-pend{ background:#2a3c52; border-color:#2a3c52; } .sync-bar .sync-btn.no-pend:hover{ background:#2a3c52; border-color:#2a3c52; } }
       .home-card.lookup .hc-icon{ background:var(--green); color:#fff; }
       .home-card.out .hc-icon{ background:var(--red); color:#fff; }
       .home-card.ledger .hc-icon{ background:var(--blue); color:#fff; }
@@ -3836,7 +3841,14 @@ function refreshSyncUI(){
   if(cloud.user && (cloud.user.username || cloud.user.name)) userBit = "<b>" + esc(t("loggedIn")) + ": " + esc(cloud.user.username || cloud.user.name) + "</b> · ";
   var html = userBit + esc(t("pendingN")) + ": <b>" + pend + "</b> · " + esc(t("lastSync")) + ": " + esc(fmtSyncTime(cloud.lastSync));
   metas.forEach(function(m){ m.innerHTML = html; });
-  document.querySelectorAll(".sync-btn").forEach(function(b){ b.disabled = !!syncing; });
+  /* the upload button mirrors the pending count: something to upload ->
+     yellow (.gold in the markup) and tappable; nothing to upload -> grey
+     (.no-pend) and disabled, so it can never be tapped pointlessly */
+  var hasPend = pend > 0;
+  document.querySelectorAll(".sync-btn").forEach(function(b){
+    b.disabled = !!syncing || !hasPend;
+    b.classList.toggle("no-pend", !hasPend);
+  });
 }
 function scheduleSyncUI(){ clearTimeout(syncUiTimer); syncUiTimer = setTimeout(refreshSyncUI, 450); }
 /* ---------- pull application ---------- */
