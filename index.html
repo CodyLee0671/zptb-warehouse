@@ -262,7 +262,7 @@
       .home-card.lookup .hc-icon{ background:var(--green); color:#fff; }
       .home-card.out .hc-icon{ background:var(--red); color:#fff; }
       .home-card.ledger .hc-icon{ background:var(--blue); color:#fff; }
-      @media (min-width:680px){ .home-card.ledger{ grid-column:1 / -1; } }
+      .home-card.settings .hc-icon{ background:var(--ink2); color:#fff; }
       /* ---------- stock movements ledger ---------- */
       .mv-card{ background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--radius); box-shadow:var(--shadow); padding:15px 16px; margin-bottom:12px; cursor:pointer; }
       .mv-card:active{ background:var(--surface2); }
@@ -461,9 +461,6 @@
         </a>
         <span class="user-chip" id="userChip" style="display:none"><span class="chip-pre">登录账号 Logged in · </span><b id="userChipName"></b></span>
         <button class="logout-chip" id="logoutBtn" type="button" style="display:none"><span>退出登录</span><span class="chip-en">Log out</span></button>
-        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
-        </button>
       </div>
     </header>
 
@@ -515,6 +512,12 @@
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="m3.5 6 1 1 2-2"/><path d="m3.5 12 1 1 2-2"/><path d="m3.5 18 1 1 2-2"/></svg></span>
             <span class="hc-title" id="homeLedgerTitle"></span>
             <span class="hc-desc" id="homeLedgerDesc"></span>
+            <span class="hc-go" data-homego></span>
+          </button>
+          <button type="button" class="home-card settings" id="homeSettingsBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.34-1.87l-.06-.06A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span>
+            <span class="hc-title" id="homeSettingsTitle"></span>
+            <span class="hc-desc" id="homeSettingsDesc"></span>
             <span class="hc-go" data-homego></span>
           </button>
         </div>
@@ -959,6 +962,7 @@ var I = {
     editPending: "这件货已经有一个待批准的修改申请了，不用重复提交，等管理员批准就行",
     editFail: "提交失败，请检查网络后重试",
     homeLedger: "出入库记录", homeLedgerDesc: "一条时间线看全仓的进出：什么时候入了什么、出了什么、数量多少、是谁入的谁出的，点开能看明细。",
+    homeSettings: "设置", homeSettingsDesc: "导入以前导出的表格，历史记录和查货记录都集中在这里查看和管理。",
     ledgerT: "出入库记录", ledgerD: "按时间从新到旧排：每一次入库（入库表放入仓库、国内采购单查货入库）和每一次出库都记在这里，写清时间、货品、数量和经手人。点任意一条看这次的全部明细。旧的历史记录、查货记录、入库记录还在设置和国内货物页里，这里是把进出汇总到一起的总账。",
     ledgerPh: "搜索品名、编码、经手人…", ledgerEmpty: "还没有出入库记录。",
     mvAll: "全部", mvIn: "入库", mvOut: "出库", mvInBy: "入库人", mvOutBy: "出库人",
@@ -1151,6 +1155,7 @@ var I = {
     editPending: "An edit request for this item is already waiting for approval — no need to submit it again",
     editFail: "Could not submit — check your network and retry",
     homeLedger: "Stock Movements", homeLedgerDesc: "One timeline of everything moving in and out: when it happened, what came in or went out, how many, and who did it — tap one to see the details.",
+    homeSettings: "Settings", homeSettingsDesc: "Import spreadsheets exported before, and view or manage history and stock-check records in one place.",
     ledgerT: "Stock Movements", ledgerD: "Newest first: every stock-in (a stock-in sheet put into the warehouse, or a China purchase order checked and stocked in) and every stock-out is recorded here with its time, goods, quantities and the person who did it. Tap any entry for its full details. The older count history, check records and stock-in records are still in Settings and on the China Goods page — this page brings all the ins and outs together in one ledger.",
     ledgerPh: "Search name, code or person…", ledgerEmpty: "No stock movements yet.",
     mvAll: "All", mvIn: "In", mvOut: "Out", mvInBy: "Stocked in by", mvOutBy: "Taken out by",
@@ -1321,7 +1326,7 @@ function itemKeyFor(item, cat, sub){
   if(cat && cat.kind === "fabric"){
     return ["fabric", nrm(subName), nrm(item.color), nrm(item.composition), nrm(item.gsm), nrm(item.count), nrm(item.density), nrm(item.warp), nrm(item.weft), nrm(item.width), nrm(item.name), item.ownership].join("|");
   }
-  return ["std", cat ? cat.code : item.catId, nrm(subName), nrm(item.color), nrm(item.size), nrm(item.name), item.ownership].join("|");
+  return ["std", cat ? cat.code : item.catId, nrm(subName), nrm(item.color), nrm(normSizeName(item.size)), nrm(item.name), item.ownership].join("|");
 }
 /* The code this exact kind of goods already uses — same category, type, name,
    colour and size/spec (for fabric: composition, GSM and count too) — looking
@@ -1386,7 +1391,7 @@ function itemKey(item){
   if(cat && cat.kind === "fabric"){
     return ["fabric", nrm(subName), nrm(item.color), nrm(item.composition), nrm(item.gsm), nrm(item.count), nrm(item.density), nrm(item.warp), nrm(item.weft), nrm(item.width), nrm(item.name), item.ownership].join("|");
   }
-  return ["std", cat ? cat.code : item.catId, nrm(subName), nrm(item.color), nrm(item.size), nrm(item.name), item.ownership].join("|");
+  return ["std", cat ? cat.code : item.catId, nrm(subName), nrm(item.color), nrm(normSizeName(item.size)), nrm(item.name), item.ownership].join("|");
 }
 function describeItem(item){
   var cat = getCat(item.catId);
@@ -1494,6 +1499,8 @@ function render(){
   document.getElementById("homeOutDesc").textContent = t("homeOutDesc");
   document.getElementById("homeLedgerTitle").textContent = t("homeLedger");
   document.getElementById("homeLedgerDesc").textContent = t("homeLedgerDesc");
+  document.getElementById("homeSettingsTitle").textContent = t("homeSettings");
+  document.getElementById("homeSettingsDesc").textContent = t("homeSettingsDesc");
   document.getElementById("lookupTitleEl").textContent = t("lookupT");
   document.getElementById("lookupDesc").textContent = t("lookupD");
   document.getElementById("lookupInput").placeholder = t("lookupPh");
@@ -1615,11 +1622,22 @@ function colorFieldHtml(item){
   if(cur && !matched) opts += '<option value="' + esc(cur) + '" selected>' + esc(cur) + '</option>';
   return '<div class="field"><label>' + esc(t("fColor")) + '</label><select data-f="color"' + dis + '>' + opts + '</select></div>';
 }
-function sizeLabel(s){ return s === "均码" ? "均码 Free Size" : s; }
+/* Every spelling of the free size is ONE size: the preset "均码", the
+   shared Workbench config's "均码 Free Size", plus "Free Size" and
+   "均码 / Free Size" found in older records. Canonical stored value is
+   "均码"; the display label is "均码 Free Size". Normalising here (list
+   building, field prefill, identity keys, lookup) keeps the dropdown to
+   a single entry and lets goods saved under any spelling match. */
+function normSizeName(s){
+  var v = (s == null ? "" : String(s)).trim().replace(/\s+/g, " ");
+  var lv = v.toLowerCase();
+  if(v === "均码" || lv === "free size" || lv === "freesize" || lv === "均码 free size" || lv === "均码 / free size" || lv === "均码free size" || lv === "均码freesize") return "均码";
+  return v;
+}
+function sizeLabel(s){ return normSizeName(s) === "均码" ? "均码 Free Size" : s; }
 function sizeFieldHtml(item){
   var dis = (item.confirmed || sheetReadOnly()) ? " disabled" : "";
-  var cur = (item.size || "").toString().trim();
-  if(cur === "均码 / Free Size" || cur === "Free Size") cur = "均码";
+  var cur = normSizeName((item.size || "").toString());
   var opts = '<option value="">—</option>';
   var matched = false;
   SIZES.forEach(function(s){
@@ -3754,7 +3772,7 @@ function buildDatalists(){
 }
 var baseRender = render;
 render = function(){ baseRender(); buildDatalists(); };
-document.getElementById("settingsBtn").addEventListener("click", openSettings);
+document.getElementById("homeSettingsBtn").addEventListener("click", openSettings);
 document.getElementById("searchInput").addEventListener("input", function(e){ ui.q = e.target.value; render(); });
 document.getElementById("filterSelect").addEventListener("change", function(e){ ui.filter = e.target.value; render(); });
 document.getElementById("addItemBtn").addEventListener("click", addItem);
@@ -4073,7 +4091,7 @@ function applyPerms(){
   }
   if(!cloud.user) return;
   function gate(id, ok){ var el = document.getElementById(id); if(el) el.style.display = ok ? "" : "none"; }
-  gate("settingsBtn", hasPerm("warehouse", "manage"));
+  gate("homeSettingsBtn", hasPerm("warehouse", "manage"));
   gate("homeInvBtn", hasPerm("warehouse", "view"));
   gate("homeLookupBtn", hasPerm("warehouse", "view"));
   /* Outbound page + button: warehouse.outbound only (with the edit
@@ -4830,7 +4848,7 @@ function lookupRows(){
       low_stock_threshold: normalizeLowStockThreshold(item.low_stock_threshold != null ? item.low_stock_threshold : item.lowStockThreshold),
       own: item.ownership === "customer" ? t("ownCustomer") : t("ownOwn"), date: sess.date || "",
       kind: cat ? (cat.kind || "") : "", subZh: sub ? (sub.zh || "") : "", subName: sub ? nm(sub) : "",
-      colorZh: item.color || "", sizeRaw: item.size || "", comp: item.composition || "",
+      colorZh: item.color || "", sizeRaw: normSizeName(item.size || ""), comp: item.composition || "",
       sessId: sess.id, itemId: item.id, isCurrent: sess.id === state.cloudSessionId, histIdx: histIdx,
       remark: item.remark || "", _item: item, catObj: cat, subObj: sub
     };
@@ -4892,15 +4910,30 @@ function splitBulkColorLabel(s){
   if(m) return [m[1].trim(), m[2].trim()];
   return [s, ""];
 }
+/* collapse SIZES itself to canonical values with no duplicates — a
+   list merged (or cached) before the free-size spellings were unified
+   can carry both "均码" and "均码 Free Size" as separate entries */
+function dedupeSizes(){
+  var seen = {}, out = [], changed = false;
+  SIZES.forEach(function(s){
+    var n = normSizeName(s);
+    var k = String(n).toUpperCase();
+    if(seen[k]){ changed = true; return; }
+    seen[k] = 1;
+    if(n !== s) changed = true;
+    out.push(n);
+  });
+  if(changed){ SIZES.length = 0; out.forEach(function(s){ SIZES.push(s); }); }
+  return changed;
+}
 function mergeBulkSizes(list){
   if(!list || !list.length) return false;
+  var changed = dedupeSizes();
   var seen = {};
   SIZES.forEach(function(s){ seen[String(s).toUpperCase()] = 1; });
-  var changed = false;
   list.forEach(function(raw){
-    var s = bulkCfgSizeName(raw);
+    var s = normSizeName(bulkCfgSizeName(raw));
     if(!s) return;
-    if(s === "Free Size" || s === "均码 / Free Size" || s === "FreeSize") s = "均码";
     var k = s.toUpperCase();
     if(seen[k]) return;
     seen[k] = 1;
@@ -5032,7 +5065,7 @@ function renderLookup(){
     if(lkFilter.cat !== "all" && r.kind !== lkFilter.cat) return false;
     if(lkFilter.sub && r.subZh !== lkFilter.sub) return false;
     if(lkFilter.color && r.colorZh !== lkFilter.color) return false;
-    if(lkFilter.size && r.sizeRaw !== lkFilter.size) return false;
+    if(lkFilter.size && r.sizeRaw !== normSizeName(lkFilter.size)) return false;
     if(lkFilter.comp && r.comp !== lkFilter.comp) return false;
     if(!q) return true;
     return [r.name, r.code, r.color, r.size, r.catName].join(" ").toLowerCase().indexOf(q) >= 0;
@@ -5180,8 +5213,7 @@ function openEditRequest(r){
   if(r.kind === "fabric"){
     specField = '<div class="field"><label>' + esc(t("editCompLbl")) + '</label><input type="text" id="edComp" value="' + esc(it.composition || "") + '" autocomplete="off" /></div>';
   } else {
-    var curSize = (it.size || "").toString().trim();
-    if(curSize === "均码 / Free Size" || curSize === "Free Size") curSize = "均码";
+    var curSize = normSizeName((it.size || "").toString());
     var sizeOpts = '<option value="">—</option>', sizeMatched = false;
     SIZES.forEach(function(s){
       var isSel = (curSize === s);
