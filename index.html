@@ -251,6 +251,8 @@
       @media (max-width:560px){ .sync-bar .sync-btn{ flex:1 1 100%; } }
       /* upload button state: yellow only when there is something to upload;
          with nothing pending it is grey and disabled (set by refreshSyncUI) */
+      .sync-bar .pull-btn{ flex:0 1 auto; min-height:3rem; font-size:15.5px; padding:8px 18px; }
+      @media (max-width:560px){ .sync-bar .pull-btn{ flex:1 1 100%; } }
       .sync-bar .sync-btn.no-pend{ background:#d8dfe7; border-color:#d8dfe7; color:var(--ink2); opacity:1; cursor:not-allowed; }
       .sync-bar .sync-btn.no-pend:hover{ background:#d8dfe7; border-color:#d8dfe7; }
       @media (prefers-color-scheme: dark){ .sync-bar .sync-btn.no-pend{ background:#2a3c52; border-color:#2a3c52; } .sync-bar .sync-btn.no-pend:hover{ background:#2a3c52; border-color:#2a3c52; } }
@@ -455,6 +457,7 @@
         <div class="sync-bar">
           <div class="sync-info"><span class="sync-meta"></span></div>
           <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <div class="home-grid">
           <button type="button" class="home-card" id="homeInvBtn">
@@ -499,6 +502,7 @@
         <div class="sync-bar">
           <div class="sync-info"><span class="sync-meta"></span></div>
           <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <button type="button" class="btn primary" id="checkImportBtn" style="width:100%;min-height:3rem;font-size:16px;"></button>
         <div id="srcList" style="margin-top:16px;"></div>
@@ -535,6 +539,7 @@
         <div class="sync-bar">
           <div class="sync-info"><span class="sync-meta"></span></div>
           <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <h3 class="chk-group-title" id="poListTitle" style="margin-top:6px;"></h3>
         <p class="view-desc" id="poListDesc"></p>
@@ -553,6 +558,7 @@
         <div class="sync-bar">
           <div class="sync-info"><span class="sync-meta"></span></div>
           <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <div id="checkBody"></div>
       </div>
@@ -638,6 +644,7 @@
       <div class="sync-bar">
         <div class="sync-info"><span class="sync-meta"></span></div>
         <button type="button" class="btn gold sync-btn">一键上传服务器 / Upload to Server</button>
+          <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
       </div>
       <div class="toolbar">
         <div class="search">
@@ -893,6 +900,12 @@ var I = {
     progTxt: "已查 {a} / 共 {b} 行",
     importOkMsg: "已导入 {a} 份表格，共 {b} 条记录",
     importSkipMsg: "，跳过无法识别的文件 {n} 个",
+    pullBtn: "刷新拉取",
+    pullDone: "已从服务器拉取最新数据",
+    qtyInvalid: "数量不能是负数，也不能填文字，请重新填。",
+    importDupMsg: "，跳过重复导入的文件 {n} 个",
+    resumeCheck: "继续上次查货",
+    checkDraftNote: "上次查货还没做完，进度已保存在本机，点这里接着查。",
     lkCountMsg: "共 {n} 条",
     lkLowMsg: "库存不足 {n} 条",
     homeOut: "出库", homeOutDesc: "和货物查询一样能搜能看，点一件货填出库数量就能出库，出完仓库里自动只剩剩下的数量，每次出库都会留记录。",
@@ -1073,6 +1086,12 @@ var I = {
     progTxt: "Checked {a} of {b} rows",
     importOkMsg: "Imported {a} file(s), {b} items in total",
     importSkipMsg: "; skipped unrecognised file(s): {n}",
+    pullBtn: "Refresh",
+    pullDone: "Fetched the latest data from the server",
+    qtyInvalid: "Quantity can't be negative or text — please re-enter it.",
+    importDupMsg: "; skipped duplicate file(s): {n}",
+    resumeCheck: "Resume Check",
+    checkDraftNote: "The last check is unfinished — its progress is saved on this device. Tap to carry on.",
     lkCountMsg: "{n} item(s)",
     lkLowMsg: "Low stock: {n}",
     homeOut: "Stock Out", homeOutDesc: "Search and browse just like Goods Lookup — tap an item, enter how many go out, and the warehouse quantity drops to what is left. Every stock-out is recorded.",
@@ -1201,7 +1220,8 @@ function defaultState(){
     history: [],
     checkRecords: [],
     counters: {},
-    lastExportFp: ""
+    lastExportFp: "",
+    importedHashes: {}
   };
 }
 var LS_KEY = "zptb_inventory_v1";
@@ -1209,7 +1229,7 @@ var state = loadState();
 function loadState(){
   try{
     var raw = localStorage.getItem(LS_KEY);
-    if(raw){ var s = JSON.parse(raw); if(s && s.categories && s.items){ if(!s.checkRecords) s.checkRecords = []; return s; } }
+    if(raw){ var s = JSON.parse(raw); if(s && s.categories && s.items){ if(!s.checkRecords) s.checkRecords = []; if(!s.importedHashes) s.importedHashes = {}; return s; } }
   }catch(e){}
   return defaultState();
 }
@@ -1630,6 +1650,21 @@ function bindItems(wrap){
     card.querySelectorAll("[data-f]").forEach(function(inp){
       inp.addEventListener("change", function(){
         var f = inp.getAttribute("data-f");
+        if(f === "value"){
+          /* a quantity is a number >= 0 or blank (not counted yet):
+             a negative or non-numeric value used to be saved as-is
+             and then flowed into stock-in records and Goods Lookup,
+             where it quietly subtracted stock that was never taken */
+          var raw = String(inp.value).trim();
+          if(raw !== "" && (!isFinite(Number(raw)) || Number(raw) < 0)){
+            toast(t("qtyInvalid"), 6000);
+            inp.value = (item.value == null ? "" : item.value);
+            return;
+          }
+          item.value = raw === "" ? "" : Number(raw);
+          save(); render();
+          return;
+        }
         item[f] = inp.value;
         if(f === "subId" && item.subId){ ensureCode(item); }
         save(); render();
@@ -1659,6 +1694,7 @@ function bindItems(wrap){
   });
 }
 function addItem(){
+  if(typeof cloud !== "undefined" && cloud.user && !(hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"))){ toast(t("reqForbidden"), 6000); return; }
   var cat = getCat(state.activeCat);
   var it = newItem(cat);
   state.items.push(it); save(); render();
@@ -1971,6 +2007,7 @@ function findDuplicates(){
   return dups;
 }
 function startExport(){
+  if(typeof cloud !== "undefined" && cloud.user && !hasPerm("warehouse", "export")){ toast(t("reqForbidden"), 6000); return; }
   if(state.items.length === 0){ toast(t("exportEmpty")); return; }
   state.items.forEach(function(it){ ensureCode(it); });
   save();
@@ -2035,7 +2072,7 @@ function doExport(manager, dateStr){
   var url = URL.createObjectURL(blob);
   var fp = state.items.map(function(i){ return i.id + ":" + i.code; }).join(",") + "|" + dateStr + "|" + manager;
   if(fp !== state.lastExportFp){
-    state.history.unshift({ id: uid(), date: dateStr, manager: manager, source: "export", fileName: fileName,
+    state.history.unshift({ id: uid(), date: dateStr, at: Date.now(), manager: manager, source: "export", fileName: fileName,
       items: JSON.parse(JSON.stringify(state.items)) });
     state.lastExportFp = fp;
   }
@@ -2075,7 +2112,7 @@ function archiveAndNew(){
   var fp = state.items.map(function(i){ return i.id + ":" + i.code; }).join(",");
   var already = state.lastExportFp && state.lastExportFp.indexOf(fp) === 0 && fp !== "";
   if(state.items.length && !already){
-    state.history.unshift({ id: uid(), date: todayStr(), manager: "", source: "archive", fileName: "",
+    state.history.unshift({ id: uid(), date: todayStr(), at: Date.now(), manager: "", source: "archive", fileName: "",
       items: JSON.parse(JSON.stringify(state.items)) });
   }
   state.items = []; state.lastExportFp = "";
@@ -2208,6 +2245,7 @@ function openStockInConfirm(list){
   document.getElementById("mOk").addEventListener("click", doStockIn);
 }
 function openStockIn(){
+  if(typeof cloud !== "undefined" && cloud.user && !(hasPerm("warehouse", "edit") || hasPerm("warehouse", "add"))){ toast(t("reqForbidden"), 6000); return; }
   var conf = state.items.filter(function(it){ return it.confirmed; });
   if(!conf.length){ toast(t("stockInNone")); return; }
   var blocks = pendingPoBlocks(conf);
@@ -2387,15 +2425,24 @@ function importFiles(files){
   });
 }
 function importFilesInner(files){
-  var okFiles = 0, okItems = 0, skipped = [];
+  var okFiles = 0, okItems = 0, skipped = [], dupFiles = 0;
+  if(!state.importedHashes) state.importedHashes = {};
   var chain = Promise.resolve();
   Array.prototype.forEach.call(files, function(file){
     chain = chain.then(function(){
       return file.arrayBuffer().then(function(buf){
+        /* the same file imported twice used to land as two history
+           sheets, and its goods then counted again on top of the
+           first copy (a re-import of an exported sheet plus a stock-in
+           of the same goods is exactly how quantities doubled). The
+           file's content fingerprint is remembered, so a repeat
+           import of identical bytes is skipped. */
+        var fh = "imp" + hashBufferStr(buf);
+        if(state.importedHashes[fh]){ dupFiles++; return; }
         var wb = new ExcelJS.Workbook();
         return wb.xlsx.load(buf).then(function(){
           var entry = importFromDataSheet(wb, file.name) || importFromVisibleSheets(wb, file.name);
-          if(entry){ state.history.unshift(entry); okFiles++; okItems += entry.items.length; }
+          if(entry){ entry.at = Date.now(); state.history.unshift(entry); state.importedHashes[fh] = 1; okFiles++; okItems += entry.items.length; }
           else skipped.push(file.name);
         });
       }).catch(function(){ skipped.push(file.name); });
@@ -2405,6 +2452,7 @@ function importFilesInner(files){
     save(); render();
     var msg = tf("importOkMsg", { a: okFiles, b: okItems });
     if(skipped.length) msg += tf("importSkipMsg", { n: skipped.length });
+    if(dupFiles) msg += tf("importDupMsg", { n: dupFiles });
     toast(msg);
     openSettings();
   });
@@ -2412,6 +2460,7 @@ function importFilesInner(files){
 /* ============================== settings & history ============================== */
 function sourceLabel(s){ return s === "export" ? t("sourceExport") : (s === "import" ? t("sourceImport") : (s === "stockin" ? t("sourceStockIn") : (s === "stockout" ? t("sourceStockOut") : t("sourceArchive")))); }
 function openSettings(){
+  if(typeof cloud !== "undefined" && cloud.user && !hasPerm("warehouse", "manage")){ toast(t("reqForbidden"), 6000); return; }
   var hist = state.history.map(function(h, i){
     return '<div class="hist-item"><div class="t">' + esc(h.date || "") + (h.manager ? ' · ' + esc(h.manager) : '') + '</div>'
       + '<div class="m">' + esc(sourceLabel(h.source)) + ' · ' + h.items.length + ' ' + esc(t("entries")) + (h.fileName ? ' · ' + esc(h.fileName) : '') + '</div>'
@@ -2494,18 +2543,54 @@ function viewHistory(idx){
 }
 /* ============================== stock check ============================== */
 var checkSession = null;
+/* ---------- check progress survives a refresh ----------
+   The in-progress check used to live only in this variable: a page
+   refresh (or the app being closed mid-check on a phone) threw away
+   every tick, cross and photo. The session is now mirrored to local
+   storage on every change (see the saveCheckDraft calls in
+   renderCheck and its input handlers), restored once at startup,
+   and offered as a resume card on the check-source page. Finishing
+   a check clears the draft, so a completed check never resumes. */
+var CHK_DRAFT_LS = "zptb_wh_checkdraft_v1";
+function saveCheckDraft(){
+  try{
+    if(checkSession && !checkSession.doneExport && checkSession.items && checkSession.items.length){
+      localStorage.setItem(CHK_DRAFT_LS, JSON.stringify(checkSession));
+    } else {
+      localStorage.removeItem(CHK_DRAFT_LS);
+    }
+  }catch(e){}
+}
+function restoreCheckDraft(){
+  try{
+    var raw = localStorage.getItem(CHK_DRAFT_LS);
+    if(!raw) return;
+    var d = JSON.parse(raw);
+    if(d && d.items && d.items.length && !d.doneExport) checkSession = d;
+  }catch(e){}
+}
 var chkPhotoTarget = null;
 function renderCheckSource(){
   var wrap = document.getElementById("srcList");
+  /* an unfinished check restored from the on-device draft comes
+     first: one tap goes straight back into it, progress intact */
+  var resumeHtml = "";
+  if(checkSession && !checkSession.doneExport && checkSession.items && checkSession.items.length){
+    var doneN = checkSession.items.filter(function(r){ return r.status; }).length;
+    resumeHtml = '<div class="hist-item"><div class="t">' + esc(t("resumeCheck")) + ' · ' + esc(tf("progTxt", { a: doneN, b: checkSession.items.length })) + '</div>'
+      + '<div class="m">' + esc(t("checkDraftNote")) + '</div>'
+      + '<div class="row-btns"><button type="button" class="btn small primary" id="resumeChkBtn">' + esc(t("resumeCheck")) + '</button></div></div>';
+  }
   /* stock-out records are movements, not sheets: they can never be a
      check source (checking one would set quantities to the out amounts) */
   var list = [];
   state.history.forEach(function(h, i){ if(h && h.source !== "stockout") list.push(i); });
   if(!list.length){
-    wrap.innerHTML = '<div class="empty"><p>' + esc(t("noHistory")) + '</p></div>';
+    wrap.innerHTML = resumeHtml + '<div class="empty"><p>' + esc(t("noHistory")) + '</p></div>';
+    bindResumeChk();
     return;
   }
-  wrap.innerHTML = list.map(function(i){
+  wrap.innerHTML = resumeHtml + list.map(function(i){
     var h = state.history[i];
     return '<div class="hist-item"><div class="t">' + esc(h.date || "") + (h.manager ? ' · ' + esc(h.manager) : '') + '</div>'
       + '<div class="m">' + esc(sourceLabel(h.source)) + ' · ' + h.items.length + ' ' + esc(t("entries")) + (h.fileName ? ' · ' + esc(h.fileName) : '') + '</div>'
@@ -2517,8 +2602,17 @@ function renderCheckSource(){
       if(h) startCheck(h);
     });
   });
+  bindResumeChk();
+}
+function bindResumeChk(){
+  var b = document.getElementById("resumeChkBtn");
+  if(b) b.addEventListener("click", function(){
+    if(!checkSession) return;
+    ui.view = "check"; render(); window.scrollTo(0, 0);
+  });
 }
 function startCheck(entry, mode, purchaseMeta){
+  if(typeof cloud !== "undefined" && cloud.user && !(hasPerm("warehouse", "check") || hasPerm("warehouse", "inbound"))){ toast(t("reqForbidden"), 6000); return; }
   checkSession = {
     mode: mode || "warehouse",
     purchase: purchaseMeta || null,
@@ -2632,8 +2726,9 @@ function renderCheck(){
     });
   });
   body.innerHTML = h;
-  document.getElementById("chkName").addEventListener("input", function(e){ checkSession.checker = e.target.value; });
-  document.getElementById("chkDate").addEventListener("change", function(e){ checkSession.date = e.target.value || todayStr(); });
+  saveCheckDraft();
+  document.getElementById("chkName").addEventListener("input", function(e){ checkSession.checker = e.target.value; saveCheckDraft(); });
+  document.getElementById("chkDate").addEventListener("change", function(e){ checkSession.date = e.target.value || todayStr(); saveCheckDraft(); });
   document.getElementById("allOkBtn").addEventListener("click", function(){
     checkSession.items.forEach(function(r){ if(r.status !== "ok"){ r.status = "ok"; r.newValue = ""; r.remark = ""; r.photos = []; } });
     renderCheck();
@@ -2649,9 +2744,9 @@ function renderCheck(){
       });
     });
     var newInp = rowEl.querySelector("[data-chknew]");
-    if(newInp) newInp.addEventListener("input", function(){ r.newValue = newInp.value; });
+    if(newInp) newInp.addEventListener("input", function(){ r.newValue = newInp.value; saveCheckDraft(); });
     var remInp = rowEl.querySelector("[data-chkremark]");
-    if(remInp) remInp.addEventListener("input", function(){ r.remark = remInp.value; });
+    if(remInp) remInp.addEventListener("input", function(){ r.remark = remInp.value; saveCheckDraft(); });
     rowEl.querySelectorAll("[data-chkphoto]").forEach(function(b){
       b.addEventListener("click", function(){
         chkPhotoTarget = i;
@@ -2846,7 +2941,7 @@ function finishCheck(){
     document.getElementById("mTopBack").addEventListener("click", closeModal);
     return;
   }
-  var missing = checkSession.items.filter(function(r){ return r.status === "wrong" && (r.newValue === "" || r.newValue == null || isNaN(Number(r.newValue))); }).length;
+  var missing = checkSession.items.filter(function(r){ return r.status === "wrong" && (r.newValue === "" || r.newValue == null || isNaN(Number(r.newValue)) || Number(r.newValue) < 0); }).length;
   if(missing > 0){
     openModal(modalBackHtml("mTopBack", BACK_CHECK_TXT) + '<h3>' + esc(t("wrongQtyT")) + '</h3><p class="desc">' + esc(tf("wrongQtyMsg", { n: missing })) + '</p>'
       + '<div class="row-btns"><button type="button" class="btn primary" id="mBack">' + esc(t("backCheck")) + '</button></div>');
@@ -2887,7 +2982,7 @@ function doCheckExport(checker, dateStr){
   });
   /* 2) save a check record */
   var okCount = checkSession.items.filter(function(r){ return r.status === "ok"; }).length;
-  var rec = { id: uid(), date: dateStr, checker: checker, sourceId: checkSession.sourceId,
+  var rec = { id: uid(), date: dateStr, at: Date.now(), checker: checker, sourceId: checkSession.sourceId,
     sourceDate: checkSession.sourceDate, sourceManager: checkSession.sourceManager,
     okCount: okCount, wrongCount: checkSession.items.length - okCount,
     rows: checkSession.items.map(function(r){
@@ -2899,6 +2994,7 @@ function doCheckExport(checker, dateStr){
   if(!state.checkRecords) state.checkRecords = [];
   state.checkRecords.unshift(rec);
   checkSession.doneExport = true;
+  saveCheckDraft(); /* finished: the draft goes away, this check never resumes */
   save();
   /* 3) download the check sheet */
   var fileName = "ZPTB查货表_" + dateStr + ".xlsx";
@@ -3245,6 +3341,7 @@ function doInbound(checker, dateStr){
 }
 function doInboundNow(checker, dateStr){
   checkSession.doneExport = true;
+  saveCheckDraft(); /* finished: clear the on-device draft */
   closeModal();
   var p = checkSession.purchase || {};
   /* 1) stock in, directly as a stock-in record — NOT by adding rows to
@@ -3285,7 +3382,7 @@ function doInboundNow(checker, dateStr){
   }
   /* 2) save the record (viewable under Check Records in Settings) */
   var okCount = checkSession.items.filter(function(r){ return r.status === "ok"; }).length;
-  var rec = { id: checkSession.inboundRecId || uid(), kind: "domestic", date: dateStr, checker: checker, sourceId: checkSession.sourceId,
+  var rec = { id: checkSession.inboundRecId || uid(), kind: "domestic", date: dateStr, at: Date.now(), checker: checker, sourceId: checkSession.sourceId,
     poId: (checkSession.purchase && checkSession.purchase.poId) || "",
     sourceDate: checkSession.sourceDate, sourceManager: "",
     shipMethod: p.shipMethod || "", shipDate: p.shipDate || "", eta: p.eta || "", fileName: p.fileName || "",
@@ -3401,14 +3498,17 @@ function importFilesForCheck(files){
   ensureExcelJS(function(ok){
     if(!ok){ toast("Excel 组件加载失败，请检查网络后重试。 / Excel library failed to load — check your network and retry."); return; }
     var entries = [], skipped = 0;
+    if(!state.importedHashes) state.importedHashes = {};
     var chain = Promise.resolve();
     Array.prototype.forEach.call(files, function(file){
       chain = chain.then(function(){
         return file.arrayBuffer().then(function(buf){
+          var fh = "imp" + hashBufferStr(buf);
+          if(state.importedHashes[fh]){ skipped++; return; } /* same file as an earlier import: never join it twice */
           var wb = new ExcelJS.Workbook();
           return wb.xlsx.load(buf).then(function(){
             var entry = importFromDataSheet(wb, file.name) || importFromVisibleSheets(wb, file.name);
-            if(entry) entries.push(entry); else skipped++;
+            if(entry){ entry.at = Date.now(); state.importedHashes[fh] = 1; entries.push(entry); } else skipped++;
           });
         }).catch(function(){ skipped++; });
       });
@@ -3768,11 +3868,25 @@ function hasPerm(site, action){
   if(!p) return true;
   if(Object.prototype.toString.call(p) === "[object Array]") return false;
   var s = p[site];
+  if(s && Object.prototype.toString.call(s) === "[object Array]") return false; /* a per-site list is exhaustive, like a top-level one */
   if(s && typeof s === "object"){
-    if(typeof s.view === "boolean") return s.view;
+    /* The Workbench account editor writes this site's FULL permission
+       set (view / add / edit / check / inbound / outbound / export /
+       manage), so when the object records any grant at all it is the
+       complete configuration, and an action it does not record is NOT
+       granted. This used to fall back to the view flag, which silently
+       handed a view-only account edit, check, export and manage too.
+       An object with nothing recorded carries no information, so it
+       stays permissive like the no-permissions case. */
+    var ks = Object.keys(s);
+    for(var ki = 0; ki < ks.length; ki++){
+      if(typeof s[ks[ki]] === "boolean" || typeof s[ks[ki]] === "number") return false;
+    }
     return true;
   }
-  return true;
+  if(s != null) return true; /* an unrecognised non-object shape: stay tolerant */
+  /* permissions exist but say nothing about this site at all: no grant */
+  return Object.keys(p).length === 0;
 }
 function canOutbound(){ return hasPerm("warehouse", "outbound"); }
 function canEditWarehouse(){ return hasPerm("warehouse", "edit"); }
@@ -3849,6 +3963,13 @@ function refreshSyncUI(){
     b.disabled = !!syncing || !hasPend;
     b.classList.toggle("no-pend", !hasPend);
   });
+  /* the pull-only button is NOT tied to the pending count: pulling is
+     how other people's records and an admin clear reach this phone,
+     and it must stay tappable exactly when there is nothing to upload
+     (the state the grey upload button used to trap the phone in) */
+  document.querySelectorAll(".pull-btn").forEach(function(b){
+    b.disabled = !!syncing || (typeof pulling !== "undefined" && !!pulling);
+  });
 }
 function scheduleSyncUI(){ clearTimeout(syncUiTimer); syncUiTimer = setTimeout(refreshSyncUI, 450); }
 /* ---------- pull application ---------- */
@@ -3904,6 +4025,7 @@ function applyPullRows(rows, opts){
           state.items = [];
           state.cloudSessionId = uid();
           state.sessionDate = todayStr();
+          state.sessionStartedAt = Date.now();
           cloud.uploadedItems = {};
           cloud.uploadedItemsInit = true;
         }
@@ -3923,6 +4045,8 @@ function applyPullRows(rows, opts){
           cloud.uploadedItems = {};
           (data.items || []).forEach(function(it){ if(it && it.id) cloud.uploadedItems[it.id] = 1; });
           cloud.uploadedItemsInit = true;
+          cloud.hashes[row.id] = h32(JSON.stringify(data));
+          downloaded++;
         }
       } else {
         var entry = data;
@@ -3930,17 +4054,31 @@ function applyPullRows(rows, opts){
         if(!entry.items) entry.items = [];
         var hi = -1;
         (state.history || []).forEach(function(h, i){ if(h.id === row.id) hi = i; });
-        if(hi >= 0) state.history[hi] = entry; else state.history.unshift(entry);
+        /* a local copy that no longer matches the hash of the last
+           synced version carries edits that were never uploaded
+           (e.g. a check write-back done offline): the pull must not
+           silently overwrite them with the server's older copy. The
+           local version stays, still counts as pending, and the next
+           push puts it on the server. The current sheet has always
+           had this protection (currentIsDirty); history sheets and
+           check records get the same rule here. */
+        var localDirty = hi >= 0 && cloud.hashes[row.id] && cloud.hashes[row.id] !== h32(JSON.stringify(state.history[hi]));
+        if(!localDirty){
+          if(hi >= 0) state.history[hi] = entry; else state.history.unshift(entry);
+          cloud.hashes[row.id] = h32(JSON.stringify(data));
+          downloaded++;
+        }
       }
-      cloud.hashes[row.id] = h32(JSON.stringify(data));
-      downloaded++;
     } else if(row.table === "warehouse_checks"){
       if(!state.checkRecords) state.checkRecords = [];
       var ci = -1;
       state.checkRecords.forEach(function(r, i){ if(r.id === row.id) ci = i; });
-      if(ci >= 0) state.checkRecords[ci] = data; else state.checkRecords.unshift(data);
-      cloud.hashes[row.id] = h32(JSON.stringify(data));
-      downloaded++;
+      var chkDirty = ci >= 0 && cloud.hashes[row.id] && cloud.hashes[row.id] !== h32(JSON.stringify(state.checkRecords[ci]));
+      if(!chkDirty){
+        if(ci >= 0) state.checkRecords[ci] = data; else state.checkRecords.unshift(data);
+        cloud.hashes[row.id] = h32(JSON.stringify(data));
+        downloaded++;
+      }
     }
   });
   savePoCache();
@@ -3999,13 +4137,24 @@ function applyClearEpochs(epochs){
   state.history = (state.history || []).filter(function(h){ return h && !recBeforeClear(h, ep); });
   (state.checkRecords || []).forEach(function(r){ if(r && recBeforeClear(r, ep)){ delete cloud.hashes[r.id]; dropped++; } });
   state.checkRecords = (state.checkRecords || []).filter(function(r){ return r && !recBeforeClear(r, ep); });
-  if(state.cloudSessionId) delete cloud.hashes[state.cloudSessionId];
-  state.items = [];
-  state.cloudSessionId = uid();
-  state.sessionDate = todayStr();
-  state.lastExportFp = "";
-  cloud.uploadedItems = {};
-  cloud.uploadedItemsInit = true;
+  /* The in-progress sheet is wiped only when it was started BEFORE
+     the clear. It used to be emptied unconditionally — and since the
+     sheet's only timestamp was its date, work keyed in after the
+     clear on the same day was destroyed too. sessionStartedAt is
+     stamped whenever a sheet id is minted (init, archive, and here);
+     sheets saved before it existed fall back to their date's start. */
+  var curStart = (typeof state.sessionStartedAt === "number" && state.sessionStartedAt > 0) ? state.sessionStartedAt : 0;
+  if(!curStart && state.sessionDate){ var csd = new Date(state.sessionDate + "T00:00:00"); if(!isNaN(csd.getTime())) curStart = csd.getTime(); }
+  if(!(curStart >= ep)){
+    if(state.cloudSessionId) delete cloud.hashes[state.cloudSessionId];
+    state.items = [];
+    state.cloudSessionId = uid();
+    state.sessionDate = todayStr();
+    state.sessionStartedAt = Date.now();
+    state.lastExportFp = "";
+    cloud.uploadedItems = {};
+    cloud.uploadedItemsInit = true;
+  }
   /* the server-side PO stock-in flags were wiped by the clear too:
      drop the cached flags (refreshPoStockedIn rebuilds them from the
      server) and any not-yet-claimed queue entries from before it */
@@ -4070,6 +4219,32 @@ function reconcileCodesWithServer(serverSessions){
   if(state.cloudSessionId && pending[state.cloudSessionId]) state.items.forEach(checkItem);
   (state.history || []).forEach(function(h){ if(h && pending[h.id]) (h.items || []).forEach(checkItem); });
   return renames;
+}
+/* ---------- pull-only refresh ----------
+   The upload button is disabled when nothing is pending (by design),
+   but pulling must never be disabled with it: a phone with nothing to
+   upload still needs other people's new records and an admin's clear
+   to arrive. This is that path — the same pull half of doSync, with
+   the clear epochs applied first, and nothing pushed. It also runs
+   once, silently, when the app opens. */
+var pulling = false;
+function doPullRefresh(silent){
+  if(syncing || pulling) return;
+  pulling = true; refreshSyncUI();
+  pullSince(cloud.lastSync || 0).then(function(res){
+    applyClearEpochs(res.epochs);
+    var applied = applyPullRows(res.rows, {});
+    cloud.lastSync = nextLastSync(res);
+    saveCloud(); save();
+    return refreshPoStockedIn().then(function(){ return applied; });
+  }).then(function(applied){
+    render();
+    if(!silent) toast(t("pullDone") + "：" + t("downN") + " " + (applied ? applied.downloaded : 0));
+  }).catch(function(err){
+    if(!silent && (!err || err.message !== "unauthorized")) toast(tf("syncFailWhy", { msg: errText(err) }), 8000);
+  }).then(function(){
+    pulling = false; refreshSyncUI();
+  });
 }
 /* ---------- the one-tap manual sync ---------- */
 var syncing = false;
@@ -4311,7 +4486,17 @@ function lookupSessions(){
   lookupCache.sessions.forEach(function(s){ if(s && s.id && s.id !== curId && !byId[s.id]){ byId[s.id] = 1; list.push(s); } });
   (state.history || []).forEach(function(h){ if(h && h.id && h.id !== curId && !byId[h.id]){ byId[h.id] = 1; list.push(h); } });
   if(curId) list.push(currentSessionData());
-  list.sort(function(a, b){ return String(b.date || "") < String(a.date || "") ? -1 : (String(b.date || "") > String(a.date || "") ? 1 : 0); });
+  /* newest first by real time, not by date alone: two sheets from the
+     same day (a count exported in the morning, its goods stocked in
+     after lunch) must replay in the order they happened, or Goods
+     Lookup applies them backwards. Entries stamped with an exact
+     "at" use it; older entries fall back to the start of their date. */
+  function sessTime(s){
+    if(s && typeof s.at === "number" && s.at > 0) return s.at;
+    var d = new Date(String((s && s.date) || "") + "T00:00:00");
+    return isNaN(d.getTime()) ? 0 : d.getTime();
+  }
+  list.sort(function(a, b){ return sessTime(b) - sessTime(a); });
   return list;
 }
 function lookupRows(){
@@ -4341,11 +4526,32 @@ function lookupRows(){
     var n = Number(item.value);
     return isFinite(n) ? n : null;
   }
+  /* A count and the stock-in taken from it must never BOTH count the
+     same goods. The stock-in record is a copy of the sheet's rows —
+     same item ids — so with the old rule (a count SETS the quantity,
+     a stock-in ADDS on top) the natural flow count 100 → export →
+     put into warehouse replayed as 100 set + 100 added = 200. The
+     later stock-in now supersedes the count for exactly the items it
+     took: those items contribute through the stock-in record only.
+     A later recount is a new sheet with new item rows, so it still
+     sets the quantity as before; purchase-order stock-ins mint fresh
+     item ids (those goods were never on a count sheet), so they
+     still add on top of whatever came before. */
+  var stockInPos = {};
+  for(var sj = 0; sj < sessions.length; sj++){
+    var ssj = sessions[sj];
+    if(!ssj || ssj.source !== "stockin") continue;
+    var posJ = sessions.length - 1 - sj;
+    (ssj.items || []).forEach(function(sit){ if(sit && sit.id && (stockInPos[sit.id] == null || posJ > stockInPos[sit.id])) stockInPos[sit.id] = posJ; });
+  }
   for(var si = sessions.length - 1; si >= 0; si--){
     var sess = sessions[si];
+    var posI = sessions.length - 1 - si;
+    var isCount = sess.source !== "stockin" && sess.source !== "stockout";
     var cats = sess.categories || state.categories;
     var perSession = {};
     (sess.items || []).forEach(function(item){
+      if(isCount && item && item.id && stockInPos[item.id] != null && stockInPos[item.id] > posI) return; /* this row's quantity is carried by the later stock-in */
       var cat = null, sub = null;
       for(var i = 0; i < cats.length; i++) if(cats[i].id === item.catId) cat = cats[i];
       if(!cat) cat = getCat(item.catId);
@@ -4659,8 +4865,14 @@ function openEditRequest(r){
     var btn = this;
     if(btn.disabled) return;
     btn.disabled = true;
+    var qtyRaw = document.getElementById("edQty").value.trim();
+    if(qtyRaw !== "" && (!isFinite(Number(qtyRaw)) || Number(qtyRaw) < 0)){
+      btn.disabled = false;
+      toast(t("qtyInvalid"), 6000);
+      return;
+    }
     var changes = {
-      value: document.getElementById("edQty").value.trim(),
+      value: qtyRaw,
       color: document.getElementById("edColor").value,
       remark: document.getElementById("edRemark").value.trim()
     };
@@ -5064,12 +5276,14 @@ archiveAndNew = function(){
   }
   state.cloudSessionId = uid();
   state.sessionDate = todayStr();
+  state.sessionStartedAt = Date.now();
   cloud.uploadedItems = {};
   cloud.uploadedItemsInit = true;
   saveCloud();
   save();
 };
 document.querySelectorAll(".sync-btn").forEach(function(b){ b.addEventListener("click", doSync); });
+document.querySelectorAll(".pull-btn").forEach(function(b){ b.addEventListener("click", function(){ doPullRefresh(false); }); });
 document.getElementById("homeLookupBtn").addEventListener("click", function(){
   if(!hasPerm("warehouse", "view")) return;
   ui.view = "lookup"; render(); window.scrollTo(0, 0);
@@ -5137,10 +5351,15 @@ window.__authReady.then(function(){
     cloud.wiped = true; cloud.hashes = {}; cloud.uploadedPhotos = {}; cloud.photoIds = {}; cloud.lastSync = 0; cloud.clearEpoch = 0;
     cloud.poStockedIn = {}; cloud.poStockInPending = {}; cloud.uploadedItems = {}; cloud.uploadedItemsInit = true;
     poRows = []; lookupCache = { sessions: [] };
-    try{ localStorage.removeItem(PO_LS); localStorage.removeItem(LOOKUP_LS); }catch(e){}
+    try{ localStorage.removeItem(PO_LS); localStorage.removeItem(LOOKUP_LS); localStorage.removeItem(CHK_DRAFT_LS); }catch(e){}
     saveCloud();
   }
   if(!state.cloudSessionId){ state.cloudSessionId = uid(); state.sessionDate = todayStr(); }
+  /* when this sheet was started, so an admin clear can tell it apart
+     from a sheet begun after the clear on the same day (see
+     applyClearEpochs). Stamped once here for sheets saved before the
+     field existed, and at every later id rotation. */
+  if(!state.sessionStartedAt) state.sessionStartedAt = Date.now();
   /* states saved before sessionDate existed: pin the sheet's date once,
      so its sync hash stops moving with the calendar (one last upload of
      the sheet may follow; after that the pending count stays truthful) */
@@ -5148,14 +5367,41 @@ window.__authReady.then(function(){
   __saveCloud();
   return apiJson("/api/auth/me").then(function(j){
     cloud.user = j.user || j.me || j;
+    var uname = cloud.user && (cloud.user.username || cloud.user.name || "");
+    if(uname){
+      if(cloud.ownerUsername && cloud.ownerUsername !== uname){
+        /* A different account signed in on this phone. Local records
+           are not separated by account, so the previous account's
+           sheets, check records, pending-upload bookkeeping and check
+           draft would bleed straight into this account's work (and be
+           uploaded under its name). Reset the local business data
+           exactly like the first-login wipe: nothing on the server is
+           touched, and this account's own data pulls back down. */
+        var lang2 = state.lang;
+        state = defaultState();
+        state.lang = lang2;
+        cloud.hashes = {}; cloud.uploadedPhotos = {}; cloud.photoIds = {}; cloud.lastSync = 0; cloud.clearEpoch = 0;
+        cloud.poStockedIn = {}; cloud.poStockInPending = {}; cloud.uploadedItems = {}; cloud.uploadedItemsInit = true;
+        poRows = []; lookupCache = { sessions: [] };
+        try{ localStorage.removeItem(PO_LS); localStorage.removeItem(LOOKUP_LS); localStorage.removeItem(CHK_DRAFT_LS); }catch(e){}
+        state.cloudSessionId = uid(); state.sessionDate = todayStr(); state.sessionStartedAt = Date.now();
+        __saveCloud();
+      }
+      cloud.ownerUsername = uname;
+    }
     saveCloud();
   }).catch(function(){ /* offline: keep cached user, app still opens */ });
 }).then(function(){
   var gate = document.getElementById("authGate");
   if(gate) gate.style.display = "none";
+  restoreCheckDraft();
   window.__startApp();
   refreshSyncUI();
   refreshPoStockedIn();
+  /* opening the app pulls once on its own, so a phone that has nothing
+     to upload still receives everyone else's records (and an admin
+     clear) without anyone having to tap anything */
+  doPullRefresh(true);
 });
 </script>
 </body>
