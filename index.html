@@ -499,6 +499,7 @@
       .notif-empty{ padding:22px 14px; text-align:center; color:var(--ink2); font-size:13.5px; line-height:1.6; }
 </style>
   <style>.topbar{padding-top:env(safe-area-inset-top,0px)}body{padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<style>@media (display-mode:standalone){.topbar{padding-top:max(env(safe-area-inset-top,0px),50px)!important}}#view-login:not(.hidden){display:flex!important;flex-direction:column;justify-content:center;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 150px)}</style>
 </head>
   <body>
     <div id="authGate" style="position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;">
