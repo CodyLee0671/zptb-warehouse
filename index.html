@@ -852,7 +852,7 @@ var I = {
     ownCustomer: "客户订单货品", ownOwn: "自有货品",
     fMeasureQty: "数量", fMeasureWeight: "重量", fRemark: "备注", remarkPh: "如破损、缺货等情况，可随手记一句",
     fFabricType: "布料类型", fComposition: "成分", fGsm: "克重 (g/m²)", fShrink: "缩率 (%)", fCount: "支数",
-    fDensity: "密度", fWarp: "经向", fWeft: "纬向", fWidth: "门幅 (cm)",
+    fDensity: "密度", fWarp: "经向", fWeft: "纬向", fWidth: "门幅 (cm)", fRollMeters: "每卷米数（可选）", fRollMeters: "每卷米数（可选）",
     takePhoto: "拍照", fromAlbum: "相册选图",
     confirm: "确认", confirmed: "已确认", unconfirmed: "未确认", reopen: "重新打开",
     cancel: "取消",
@@ -1045,7 +1045,7 @@ var I = {
     ownCustomer: "Customer Order Goods", ownOwn: "Own Stock",
     fMeasureQty: "Qty", fMeasureWeight: "Weight", fRemark: "Remark", remarkPh: "e.g. damaged, short stock…",
     fFabricType: "Fabric Type", fComposition: "Composition", fGsm: "GSM (g/m²)", fShrink: "Shrinkage (%)", fCount: "Yarn Count",
-    fDensity: "Density", fWarp: "Warp", fWeft: "Weft", fWidth: "Width (cm)",
+    fDensity: "Density", fWarp: "Warp", fWeft: "Weft", fWidth: "Width (cm)", fRollMeters: "Metres per roll (optional)", fRollMeters: "Metres per roll (optional)",
     takePhoto: "Take Photo", fromAlbum: "From Album",
     confirm: "Confirm", confirmed: "Confirmed", unconfirmed: "Unconfirmed", reopen: "Reopen",
     cancel: "Cancel",
@@ -1375,7 +1375,7 @@ function registerCode(code){
 }
 function newItem(cat){
   return { id: uid(), catId: cat.id, subId: "", name: "", color: "", size: "",
-    composition: "", gsm: "", shrinkage: "", count: "", density: "", warp: "", weft: "", width: "",
+    composition: "", gsm: "", shrinkage: "", count: "", density: "", warp: "", weft: "", width: "", roll_meters: "",
     ownership: "own", measure: "qty", value: "", unit: cat.kind === "fabric" ? "卷" : "件",
     low_stock_threshold: null,
     remark: "", confirmed: false, photos: [], code: "" };
@@ -1734,6 +1734,7 @@ function itemCard(item, idx){
     h += fieldHtml(item, "warp", t("fWarp"));
     h += fieldHtml(item, "weft", t("fWeft"));
     h += fieldHtml(item, "width", t("fWidth"), {type:"number"});
+    h += fieldHtml(item, "roll_meters", t("fRollMeters"), {type:"number"});
   } else {
     h += sizeFieldHtml(item);
   }
@@ -2079,7 +2080,7 @@ function buildXlsxBlob(manager, dateStr){
     var rec = { code: item.code, catZh: cat.zh, catEn: cat.en, catCode: cat.code, catKind: cat.kind,
       subZh: sub ? sub.zh : "", subEn: sub ? sub.en : "", subCode: sub ? sub.code : "",
       name: item.name, color: item.color, size: item.size, composition: item.composition, gsm: item.gsm,
-      shrinkage: item.shrinkage, count: item.count, density: item.density, warp: item.warp, weft: item.weft, width: item.width,
+      shrinkage: item.shrinkage, count: item.count, density: item.density, warp: item.warp, weft: item.weft, width: item.width, roll_meters: item.roll_meters || "",
       ownership: item.ownership, measure: item.measure, value: item.value, unit: item.unit, remark: item.remark, confirmed: item.confirmed,
       low_stock_threshold: item.low_stock_threshold != null ? item.low_stock_threshold : null };
     dataRows.push(["ITEM", item.code].concat(chunkStr(JSON.stringify(rec), 15000)));
@@ -2327,7 +2328,7 @@ function poItemAsItem(raw){
   var it = { id: "", catId: cat.id, subId: sub ? sub.id : "", name: raw.name || raw.itemName || raw.productName || "",
     color: raw.color || raw.colour || "", size: raw.size || raw.spec || "",
     composition: raw.composition || "", gsm: raw.gsm || "", shrinkage: raw.shrinkage || "", count: raw.count || "", density: raw.density || "",
-    warp: raw.warp || "", weft: raw.weft || "", width: raw.width || "", ownership: raw.ownership || "own",
+    warp: raw.warp || "", weft: raw.weft || "", width: raw.width || "", roll_meters: raw.roll_meters || "", ownership: raw.ownership || "own",
     code: raw.code || raw.poCode || raw.sku || "" };
   return { item: it, cat: cat, sub: sub };
 }
@@ -2504,7 +2505,7 @@ function importFromDataSheet(wb, fileName){
     registerCode(rec.code);
     return { id: uid(), catId: cat.id, subId: sub ? sub.id : "", name: rec.name || "", color: rec.color || "", size: rec.size || "",
       composition: rec.composition || "", gsm: rec.gsm || "", shrinkage: rec.shrinkage || "", count: rec.count || "", density: rec.density || "",
-      warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", ownership: rec.ownership || "own",
+      warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", roll_meters: rec.roll_meters || "", ownership: rec.ownership || "own",
       measure: rec.measure || "qty", value: rec.value == null ? "" : rec.value, unit: rec.unit || "件",
       low_stock_threshold: normalizeLowStockThreshold(rec.low_stock_threshold != null ? rec.low_stock_threshold : rec.lowStockThreshold),
       remark: rec.remark || "", confirmed: !!rec.confirmed, photos: (photosByCode[rec.code] || []).filter(function(x){ return typeof x === "string" && /^data:image\//i.test(x); }), code: rec.code || "" };
@@ -3315,7 +3316,7 @@ function parsePurchaseDataSheet(wb){
     var sub = findOrCreateSub(cat, rec.subZh, rec.subEn, rec.subCode);
     return { id: uid(), catId: cat.id, subId: sub ? sub.id : "", name: rec.name || "", color: rec.color || "", size: rec.size || "",
       composition: rec.composition || "", gsm: rec.gsm || "", shrinkage: rec.shrinkage || "", count: rec.count || "", density: rec.density || "",
-      warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", ownership: rec.ownership || "own",
+      warp: rec.warp || "", weft: rec.weft || "", width: rec.width || "", roll_meters: rec.roll_meters || "", ownership: rec.ownership || "own",
       measure: rec.measure || "qty", value: rec.value == null ? "" : rec.value, unit: rec.unit || "件",
       low_stock_threshold: normalizeLowStockThreshold(rec.low_stock_threshold != null ? rec.low_stock_threshold : rec.lowStockThreshold),
       remark: rec.remark || "", confirmed: false, photos: (photosByCode[rec.code] || []).filter(function(x){ return typeof x === "string" && /^data:image\//i.test(x); }), code: rec.code || "" };
@@ -5813,7 +5814,7 @@ function startPoCheckInner(row){
     var val = it.value != null ? it.value : (it.qty != null ? it.qty : (it.quantity != null ? it.quantity : (it.purchaseQty != null ? it.purchaseQty : (it.count != null ? it.count : ""))));
     return { id: uid(), catId: cat.id, subId: sub ? sub.id : "", name: it.name || it.itemName || it.productName || "", color: it.color || it.colour || "", size: it.size || it.spec || "",
       composition: it.composition || "", gsm: it.gsm || "", shrinkage: it.shrinkage || "", count: it.count || "", density: it.density || "",
-      warp: it.warp || "", weft: it.weft || "", width: it.width || "", ownership: it.ownership || "own",
+      warp: it.warp || "", weft: it.weft || "", width: it.width || "", roll_meters: it.roll_meters || "", ownership: it.ownership || "own",
       measure: it.measure || "qty", value: val, unit: it.unit || "件",
       low_stock_threshold: normalizeLowStockThreshold(it.low_stock_threshold != null ? it.low_stock_threshold : it.lowStockThreshold),
       remark: it.remark || "", confirmed: false,
@@ -6146,7 +6147,7 @@ window.__authReady.then(function(){
     msgsEl.scrollTop = msgsEl.scrollHeight;
     return d;
   }
-  var CHIPS = ['怎么录付款？', '哪些订单快到期了？', 'How do I record a payment?', 'Which orders are due soon?'];
+  var CHIPS = ['怎么录付款？', '交货风险分析', '报价参考', '异常订单', '呆滞库存', '补货建议', '扣分趋势', 'How do I record a payment?', 'Delivery risk analysis', 'Quote reference', 'Abnormal orders', 'Slow-moving stock', 'Replenishment advice', 'FSA deduction trend'];
   CHIPS.forEach(function (c) {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'zptb-ai-chip'; b.textContent = c;
