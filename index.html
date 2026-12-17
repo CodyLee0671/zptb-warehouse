@@ -498,8 +498,8 @@
       .notif-item-time{ display:block; font-size:11.5px; color:var(--ink2); margin-top:4px; }
       .notif-empty{ padding:22px 14px; text-align:center; color:var(--ink2); font-size:13.5px; line-height:1.6; }
 </style>
-  <style>.topbar{padding-top:env(safe-area-inset-top,0px)}body{padding-bottom:env(safe-area-inset-bottom,0px)}</style>
-<style>@media (display-mode:standalone){.topbar{padding-top:max(env(safe-area-inset-top,0px),50px)!important}}#view-login:not(.hidden){display:flex!important;flex-direction:column;justify-content:center;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 150px)}</style>
+  <style>/* normal browser: no safe-area top padding, only standalone PWA (below) */.topbar{padding-top:0}body{padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<style>@media (display-mode:standalone){.topbar{padding-top:max(env(safe-area-inset-top,0px),50px)!important}#view-login:not(.hidden){min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 150px)}}#view-login:not(.hidden){display:flex!important;flex-direction:column;justify-content:center;min-height:calc(100dvh - 150px)}</style>
 </head>
   <body>
     <div id="authGate" style="position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;">
@@ -6038,11 +6038,12 @@ window.__authReady.then(function(){
   @media (max-width:640px){
     #zptbAiPanel{ right:8px; left:8px; width:auto;
       bottom:calc(12px + env(safe-area-inset-bottom, 0px));
-      height:calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
-    #zptbAiHead{ padding-top:calc(14px + env(safe-area-inset-top, 0px)); }
+      height:calc(100dvh - 24px - env(safe-area-inset-bottom, 0px)); }
+    
   }
   @media (display-mode:standalone) and (max-width:640px){
     #zptbAiPanel{ height:calc(100dvh - 24px - max(env(safe-area-inset-top, 0px), 50px) - env(safe-area-inset-bottom, 0px)); }
+    #zptbAiHead{ padding-top:calc(14px + max(env(safe-area-inset-top, 0px), 50px)); }
   }
   #zptbAiHead{ background:#10304f; color:#fff; padding:14px 16px; display:flex;
     align-items:center; gap:10px; flex:0 0 auto; }
