@@ -304,7 +304,8 @@
       .pda-cam-stage{ position:relative; flex:1; min-height:0; border-radius:16px; overflow:hidden; background:#000; }
       .pda-cam-video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
       .pda-cam-canvas{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:transparent; }
-      .pda-cam-status{ position:absolute; left:0; right:0; top:10px; text-align:center; font-size:17px; font-weight:800; color:#fff; text-shadow:0 1px 4px #000; }
+      .pda-cam-status{ position:absolute; left:0; right:0; top:10px; z-index:3; text-align:center; font-size:17px; font-weight:800; color:#fff; text-shadow:0 1px 4px #000; }
+      .pda-cam-frame{ position:absolute; left:50%; top:50%; z-index:2; width:min(74vw,54vh); aspect-ratio:1/1; transform:translate(-50%,-50%); border:4px solid #ffd60a; border-radius:18px; box-sizing:border-box; box-shadow:0 0 0 9999px rgba(0,0,0,.45); pointer-events:none; }
       .pda-cam-hint{ font-size:17px; font-weight:700; line-height:1.5; margin:12px 0; }
       .pda-cam-error{ background:#b42318; color:#fff; font-size:20px; font-weight:800; line-height:1.55; border-radius:14px; padding:16px; margin:12px 0; }
       .pda-qty{ font-size:26px !important; padding:14px !important; }
@@ -317,12 +318,14 @@
       .pda-goods-meta{ font-size:15px; color:var(--ink2); margin-top:4px; word-break:break-all; }
       .pda-goods-stock{ font-size:19px; margin-top:10px; }
       .pda-last{ font-size:16px; margin:10px 0; line-height:1.6; }
-      .pda-label{ width:60mm; height:40mm; border:1px solid #999; display:flex; align-items:center; gap:3mm; padding:3mm; box-sizing:border-box; background:#fff; color:#17293c; }
+      .pda-label{ width:50mm; height:30mm; border:1px solid #999; display:flex; align-items:center; gap:2.5mm; padding:2mm; box-sizing:border-box; background:#fff; color:#17293c; }
       .pda-label-text{ flex:1; min-width:0; }
-      .pda-label-cat{ font-size:13px; font-weight:700; }
-      .pda-label-code{ font-size:19px; font-weight:800; word-break:break-all; }
-      .pda-label-name{ font-size:14px; word-break:break-all; }
-      .pda-label-qr svg{ width:30mm; height:30mm; }
+      .pda-label-cat{ font-size:11px; font-weight:700; }
+      .pda-label-code{ font-size:16px; font-weight:800; word-break:break-all; line-height:1.15; }
+      .pda-label-name{ font-size:12px; word-break:break-all; line-height:1.25; }
+      .pda-label-qr{ flex:0 0 auto; line-height:0; }
+      .pda-label-qr svg{ width:24mm; height:24mm; }
+      .lk-print{ margin-top:8px; }
       .pda-label-preview{ display:flex; justify-content:center; margin:12px 0; }
       .lookup-row.low{ background:var(--red-bg); border-color:var(--red-line); }
       .lookup-row.low .lk-name{ color:var(--red); }
@@ -5388,8 +5391,18 @@ function renderLookup(){
       + '<span class="lk-qty">' + esc(r.qty) + (r.qty !== "—" ? ' <small style="font-size:12.5px;font-weight:600;">' + esc(r.unit) + '</small>' : '') + '</span>'
       + '<span class="lk-go" aria-hidden="true">›</span></div>'
       + '<div class="lk-meta">' + meta.join(" · ") + '</div>'
-      + '<div class="lk-hint">' + esc(t("lkTapHint")) + '</div></div>';
+      + '<div class="lk-hint">' + esc(t("lkTapHint")) + '</div>'
+      + (r.code ? '<button type="button" class="btn small lk-print" data-lkprint="' + ri + '">打印条码 Print Label</button>' : '')
+      + '</div>';
   }).join("");
+  wrap.querySelectorAll("[data-lkprint]").forEach(function(el){
+    el.addEventListener("click", function(e){
+      e.stopPropagation();
+      var r = rows[parseInt(el.getAttribute("data-lkprint"), 10)];
+      if(r && typeof pdaShowLabel === "function") pdaShowLabel({ catName: r.catName, code: r.code, name: r.name, copies: 1 });
+    });
+    el.addEventListener("keydown", function(e){ e.stopPropagation(); });
+  });
   wrap.querySelectorAll("[data-lkrow]").forEach(function(el){
     el.addEventListener("click", function(){ openLookupRow(rows[parseInt(el.getAttribute("data-lkrow"), 10)]); });
     el.addEventListener("keydown", function(e){
@@ -8723,10 +8736,12 @@ function renderPdaToday(){
 }
 /* ---------- labels / roster / book printing ---------- */
 function pdaLabelHtml(label){
-  return '<div class="pda-label"><div class="pda-label-text"><div class="pda-label-cat">' + esc(label.catName || "") + '</div>'
+  /* 50x30mm landscape: QR (bag code) on the left,
+     category / code / name on the right. */
+  return '<div class="pda-label"><div class="pda-label-qr">' + pdaQrSvg(pdaBagCode(label.code || ""), 4) + '</div>'
+    + '<div class="pda-label-text"><div class="pda-label-cat">' + esc(label.catName || "") + '</div>'
     + '<div class="pda-label-code">' + esc(label.code || "") + '</div>'
-    + '<div class="pda-label-name">' + esc(label.name || "") + '</div></div>'
-    + '<div class="pda-label-qr">' + pdaQrSvg(pdaBagCode(label.code || ""), 4) + '</div></div>';
+    + '<div class="pda-label-name">' + esc(label.name || "") + '</div></div></div>';
 }
 function pdaPrintWindow(title, bodyHtml, extraCss){
   var w = window.open("", "_blank");
@@ -8736,10 +8751,10 @@ function pdaPrintWindow(title, bodyHtml, extraCss){
     + "h1{font-size:20px;} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;}"
     + ".card{border:1px solid #cbd6e2;border-radius:12px;padding:12px;text-align:center;page-break-inside:avoid;}"
     + ".card .nm{font-size:17px;font-weight:800;margin:6px 0 2px;} .card .cd{font-size:13px;color:#5b6b7c;}"
-    + ".pda-label{width:60mm;height:40mm;border:1px solid #999;display:flex;align-items:center;gap:3mm;padding:3mm;box-sizing:border-box;page-break-after:always;}"
-    + ".pda-label-text{flex:1;min-width:0;} .pda-label-cat{font-size:13px;font-weight:700;}"
-    + ".pda-label-code{font-size:19px;font-weight:800;word-break:break-all;} .pda-label-name{font-size:14px;word-break:break-all;}"
-    + ".pda-label-qr svg{width:30mm;height:30mm;}"
+    + ".pda-label{width:50mm;height:30mm;border:1px solid #999;display:flex;align-items:center;gap:2.5mm;padding:2mm;box-sizing:border-box;page-break-after:always;}"
+    + ".pda-label-text{flex:1;min-width:0;} .pda-label-cat{font-size:11px;font-weight:700;}"
+    + ".pda-label-code{font-size:16px;font-weight:800;word-break:break-all;line-height:1.15;} .pda-label-name{font-size:12px;word-break:break-all;line-height:1.25;}"
+    + ".pda-label-qr{flex:0 0 auto;line-height:0;} .pda-label-qr svg{width:24mm;height:24mm;}"
     + (extraCss || "")
     + "@media print{button{display:none;}}"
     + "</style></head><body><button onclick=\"window.print()\" style=\"font-size:16px;padding:10px 22px;margin-bottom:14px;\">打印 Print</button>"
@@ -8748,8 +8763,10 @@ function pdaPrintWindow(title, bodyHtml, extraCss){
 }
 function pdaShowLabel(label){
   var copies = Math.max(1, label.copies || 1);
-  var html = '<h3>标签预览 Label Preview · ' + copies + ' 张</h3>'
+  var html = '<h3>打印条码 Print Label · 50×30mm</h3>'
     + '<div class="pda-label-preview">' + pdaLabelHtml(label) + '</div>'
+    + '<div class="field"><label>打印几张 Copies</label>'
+    + '<input type="number" inputmode="numeric" min="1" max="200" step="1" id="pdaLabelCopies" value="' + copies + '" /></div>'
     + '<p class="desc">类别、编号、品名、二维码。蓝牙打印精臣 B3S_P 还没在真机上验证过，打不出来就用预览打印。'
     + ' Bluetooth printing to the NIIMBOT B3S_P is not yet verified on real hardware — use preview print if it fails.</p>'
     + '<div class="row-btns"><button type="button" class="btn" id="pdaLabelClose">关闭 Close</button>'
@@ -8757,14 +8774,21 @@ function pdaShowLabel(label){
     + '<button type="button" class="btn primary" id="pdaLabelBle">蓝牙打印 Bluetooth Print</button></div>';
   openModal(html);
   document.getElementById("pdaLabelClose").addEventListener("click", function(){ closeModal(); setTimeout(pdaFocusScan, 60); });
+  function labelCopies(){
+    var el = document.getElementById("pdaLabelCopies");
+    var n = el ? parseInt(el.value, 10) : copies;
+    if(!isFinite(n) || n < 1) n = 1;
+    if(n > 200) n = 200;
+    return n;
+  }
   document.getElementById("pdaLabelPrint").addEventListener("click", function(){
-    var body = "";
-    for(var i = 0; i < copies; i++) body += pdaLabelHtml(label);
-    pdaPrintWindow("ZPTB 标签 Label", body, "@page{size:60mm 40mm;margin:0;} body{margin:0;}");
+    var body = "", n = labelCopies();
+    for(var i = 0; i < n; i++) body += pdaLabelHtml(label);
+    pdaPrintWindow("ZPTB 标签 Label", body, "@page{size:50mm 30mm;margin:0;} body{margin:0;}");
   });
   document.getElementById("pdaLabelBle").addEventListener("click", function(){
     var btn = this; btn.disabled = true; btn.textContent = "连接打印机… Connecting…";
-    pdaBlePrintLabel(label, copies).then(function(){
+    pdaBlePrintLabel(label, labelCopies()).then(function(){
       toast("已发送到打印机 Sent to printer", 5000);
       closeModal(); setTimeout(pdaFocusScan, 60);
     }).catch(function(err){
@@ -8775,7 +8799,7 @@ function pdaShowLabel(label){
 }
 function pdaPrintRoster(){
   pdaFetchClerks().then(function(clerks){
-    if(!clerks.length){ toast("文员名单是空的，先确认账号职责是文员A/文员B。No clerks found — check account duties.", 8000); return; }
+    if(!clerks.length){ toast("取货人名单是空的，先确认账号职责。No people found — check account duties.", 8000); return; }
     var cards = clerks.map(function(c){
       return '<div class="card">' + pdaQrSvg(pdaPersonCode(c), 5)
         + '<div class="nm">' + esc(c.username) + '</div><div class="cd">' + esc(c.duty || "") + '</div></div>';
@@ -8806,33 +8830,37 @@ function pdaPrintBook(){
    Sequence follows the reverse-engineered B1 (protocol 3) flow.
    NOT verified on a B3S_P — the preview print above is the fallback. */
 function pdaLabelCanvas(label){
-  var W = 480, H = 320; /* 60x40mm at 203dpi */
+  var W = 400, H = 240; /* 50x30mm landscape at 203dpi */
   var canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   var ctx = canvas.getContext("2d");
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#000";
-  ctx.font = "bold 34px sans-serif";
-  ctx.fillText(String(label.catName || ""), 24, 52, 230);
-  ctx.font = "bold 44px sans-serif";
-  ctx.fillText(String(label.code || ""), 24, 112, 230);
-  ctx.font = "32px sans-serif";
+  /* QR (bag code) on the left */
+  var qr = qrcode(0, "M");
+  qr.addData(pdaBagCode(label.code || ""));
+  qr.make();
+  var n = qr.getModuleCount(), size = 192, cell = Math.floor(size / n);
+  var qrPx = cell * n, qrX = 16, qrY = Math.floor((H - qrPx) / 2);
+  for(var r = 0; r < n; r++) for(var c = 0; c < n; c++){
+    if(qr.isDark(r, c)) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
+  }
+  /* category / code / name on the right */
+  var tx = qrX + qrPx + 18, tw = W - tx - 14;
+  ctx.font = "bold 26px sans-serif";
+  ctx.fillText(String(label.catName || ""), tx, 44, tw);
+  ctx.font = "bold 36px sans-serif";
+  ctx.fillText(String(label.code || ""), tx, 92, tw);
+  ctx.font = "26px sans-serif";
   var name = String(label.name || "");
   var lines = [], cur = "";
   for(var i = 0; i < name.length; i++){
-    if(ctx.measureText(cur + name[i]).width > 225 && cur){ lines.push(cur); cur = name[i]; }
+    if(ctx.measureText(cur + name[i]).width > tw && cur){ lines.push(cur); cur = name[i]; }
     else cur += name[i];
     if(lines.length >= 4) break;
   }
   if(cur && lines.length < 5) lines.push(cur);
-  lines.forEach(function(l, idx){ ctx.fillText(l, 24, 162 + idx * 40, 230); });
-  var qr = qrcode(0, "M");
-  qr.addData(pdaBagCode(label.code || ""));
-  qr.make();
-  var n = qr.getModuleCount(), size = 248, cell = Math.floor(size / n), off = 480 - cell * n - 16, top = Math.floor((H - cell * n) / 2);
-  for(var r = 0; r < n; r++) for(var c = 0; c < n; c++){
-    if(qr.isDark(r, c)) ctx.fillRect(off + c * cell, top + r * cell, cell, cell);
-  }
+  lines.forEach(function(l, idx){ ctx.fillText(l, tx, 132 + idx * 32, tw); });
   return canvas;
 }
 function pdaBlePrintLabel(label, copies){
@@ -8978,9 +9006,10 @@ function openCameraScan(inputId, onResult){
     + '<div class="pda-cam-stage" id="pdaCamStage">'
     + '<video class="pda-cam-video" id="pdaCamVideo" autoplay playsinline muted></video>'
     + '<canvas class="pda-cam-canvas" id="pdaCamCanvas"></canvas>'
+    + '<div class="pda-cam-frame" id="pdaCamFrame"></div>'
     + '<div class="pda-cam-status" id="pdaCamStatus">正在打开摄像头… Opening camera…</div>'
     + '</div>'
-    + '<div class="pda-cam-hint" id="pdaCamHint">把二维码对准摄像头，扫到会自动填入。Point the camera at the QR code — it fills in automatically.</div>'
+    + '<div class="pda-cam-hint" id="pdaCamHint">把二维码对准方框里面，框外不扫，扫到会自动填入。Put the QR code inside the frame — codes outside the frame are ignored.</div>'
     + '<div class="pda-cam-error" id="pdaCamError" style="display:none;"></div>'
     + '<button type="button" class="btn gold pda-big" id="pdaCamSwitch">切换摄像头 Switch Camera</button>'
     + '<button type="button" class="btn primary pda-big" id="pdaCamClose">关闭摄像头 Close Camera</button>';
@@ -9082,8 +9111,33 @@ function openCameraScan(inputId, onResult){
           if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
           var ctx = canvas.getContext("2d", { willReadFrequently: true });
           try{ ctx.drawImage(video, 0, 0, w, h); }catch(e){}
+          /* Decode ONLY what is inside the on-screen frame: map the
+             frame rectangle back to canvas pixels (the preview is
+             object-fit:cover, so account for the crop offset), crop
+             that region, and decode the crop — codes outside the
+             frame are never seen by the decoder. */
+          var crop = canvas, cropCtx = ctx, cw = w, ch = h;
+          try{
+            var frameEl = overlay.querySelector("#pdaCamFrame");
+            var sr = stage.getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
+            if(sr.width > 0 && sr.height > 0 && fr.width > 0){
+              var disp = Math.max(sr.width / w, sr.height / h);
+              var offX = (sr.width - w * disp) / 2, offY = (sr.height - h * disp) / 2;
+              var cx = Math.max(0, Math.round((fr.left - sr.left - offX) / disp));
+              var cy = Math.max(0, Math.round((fr.top - sr.top - offY) / disp));
+              cw = Math.min(w - cx, Math.round(fr.width / disp));
+              ch = Math.min(h - cy, Math.round(fr.height / disp));
+              if(cw > 40 && ch > 40){
+                if(!st.cropCanvas) st.cropCanvas = document.createElement("canvas");
+                crop = st.cropCanvas;
+                if(crop.width !== cw || crop.height !== ch){ crop.width = cw; crop.height = ch; }
+                cropCtx = crop.getContext("2d", { willReadFrequently: true });
+                cropCtx.drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
+              } else { cw = w; ch = h; }
+            }
+          }catch(e){ crop = canvas; cropCtx = ctx; cw = w; ch = h; }
           if(detector){
-            detector.detect(canvas).then(function(codes){
+            detector.detect(crop).then(function(codes){
               if(codes && codes.length && codes[0].rawValue){ succeed(codes[0].rawValue); return; }
               st.timer = setTimeout(tick, 120);
             }).catch(function(){ detector = null; st.timer = setTimeout(tick, 120); });
@@ -9091,7 +9145,7 @@ function openCameraScan(inputId, onResult){
           }
           if(window.jsQR){
             try{
-              var img = ctx.getImageData(0, 0, w, h);
+              var img = cropCtx.getImageData(0, 0, cw, ch);
               var found = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
               if(found && found.data){ succeed(found.data); return; }
             }catch(e){}
