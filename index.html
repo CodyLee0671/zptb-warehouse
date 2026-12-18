@@ -301,7 +301,10 @@
       .pda-scan{ width:100%; font-size:22px; padding:16px 14px; border:3px solid var(--blue); border-radius:14px; box-sizing:border-box; }
       .pda-cam-overlay{ position:fixed; inset:0; z-index:9999; background:#0b1622; color:#fff; display:flex; flex-direction:column; padding:16px; box-sizing:border-box; }
       .pda-cam-title{ font-size:22px; font-weight:800; margin:4px 0 10px; }
-      .pda-cam-video{ width:100%; flex:1; min-height:0; object-fit:cover; border-radius:16px; background:#000; }
+      .pda-cam-stage{ position:relative; flex:1; min-height:0; border-radius:16px; overflow:hidden; background:#000; }
+      .pda-cam-video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
+      .pda-cam-canvas{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:transparent; }
+      .pda-cam-status{ position:absolute; left:0; right:0; top:10px; text-align:center; font-size:17px; font-weight:800; color:#fff; text-shadow:0 1px 4px #000; }
       .pda-cam-hint{ font-size:17px; font-weight:700; line-height:1.5; margin:12px 0; }
       .pda-cam-error{ background:#b42318; color:#fff; font-size:20px; font-weight:800; line-height:1.55; border-radius:14px; padding:16px; margin:12px 0; }
       .pda-qty{ font-size:26px !important; padding:14px !important; }
@@ -8972,14 +8975,22 @@ function openCameraScan(inputId, onResult){
   var overlay = document.createElement("div");
   overlay.className = "pda-cam-overlay";
   overlay.innerHTML = '<div class="pda-cam-title">摄像头扫码 Camera Scan</div>'
+    + '<div class="pda-cam-stage" id="pdaCamStage">'
     + '<video class="pda-cam-video" id="pdaCamVideo" autoplay playsinline muted></video>'
+    + '<canvas class="pda-cam-canvas" id="pdaCamCanvas"></canvas>'
+    + '<div class="pda-cam-status" id="pdaCamStatus">正在打开摄像头… Opening camera…</div>'
+    + '</div>'
     + '<div class="pda-cam-hint" id="pdaCamHint">把二维码对准摄像头，扫到会自动填入。Point the camera at the QR code — it fills in automatically.</div>'
     + '<div class="pda-cam-error" id="pdaCamError" style="display:none;"></div>'
+    + '<button type="button" class="btn gold pda-big" id="pdaCamSwitch">切换摄像头 Switch Camera</button>'
     + '<button type="button" class="btn primary pda-big" id="pdaCamClose">关闭摄像头 Close Camera</button>';
   document.body.appendChild(overlay);
-  var st = { overlay: overlay, stream: null, timer: null, done: false };
+  var st = { overlay: overlay, stream: null, timer: null, done: false, facing: "environment", attempt: 0 };
   pdaCamState = st;
   var video = overlay.querySelector("#pdaCamVideo");
+  var canvas = overlay.querySelector("#pdaCamCanvas");
+  var stage = overlay.querySelector("#pdaCamStage");
+  var statusEl = overlay.querySelector("#pdaCamStatus");
   var errEl = overlay.querySelector("#pdaCamError");
   var hintEl = overlay.querySelector("#pdaCamHint");
   function fail(msg){
@@ -8987,12 +8998,18 @@ function openCameraScan(inputId, onResult){
     errEl.textContent = msg;
     errEl.style.display = "";
     hintEl.style.display = "none";
-    video.style.display = "none";
+    stage.style.display = "none";
   }
   overlay.querySelector("#pdaCamClose").addEventListener("click", function(){
     closeCameraScan();
     var inp = document.getElementById(inputId);
     if(inp) inp.focus();
+  });
+  overlay.querySelector("#pdaCamSwitch").addEventListener("click", function(){
+    st.facing = st.facing === "environment" ? "user" : "environment";
+    st.attempt = 0;
+    errEl.style.display = "none"; hintEl.style.display = ""; stage.style.display = "";
+    startStream();
   });
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     fail("这个浏览器不支持摄像头扫码，请手动输入码。Camera scanning is not supported here — please type the code manually.");
@@ -9009,60 +9026,102 @@ function openCameraScan(inputId, onResult){
     try{ if(navigator.vibrate) navigator.vibrate(80); }catch(e){}
     onResult(v);
   }
-  navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-    audio: false
-  }).then(function(stream){
-    if(pdaCamState !== st){ stream.getTracks().forEach(function(tr){ tr.stop(); }); return; }
-    st.stream = stream;
-    video.srcObject = stream;
-    var p = video.play();
-    if(p && p.catch) p.catch(function(){});
-    var detector = null;
-    if(window.BarcodeDetector){
-      try{
-        detector = new BarcodeDetector({ formats: ["qr_code","code_128","code_39","code_93","ean_13","ean_8","upc_a","upc_e","itf","codabar","data_matrix","pdf417","aztec"] });
-      }catch(e){
-        try{ detector = new BarcodeDetector(); }catch(e2){ detector = null; }
-      }
+  var detector = null;
+  if(window.BarcodeDetector){
+    try{
+      detector = new BarcodeDetector({ formats: ["qr_code","code_128","code_39","code_93","ean_13","ean_8","upc_a","upc_e","itf","codabar","data_matrix","pdf417","aztec"] });
+    }catch(e){
+      try{ detector = new BarcodeDetector(); }catch(e2){ detector = null; }
     }
-    var canvas = document.createElement("canvas");
-    function tick(){
-      if(pdaCamState !== st || st.done) return;
-      if(video.readyState >= 2 && video.videoWidth > 0){
-        if(detector){
-          detector.detect(video).then(function(codes){
-            if(codes && codes.length && codes[0].rawValue){ succeed(codes[0].rawValue); return; }
-            st.timer = setTimeout(tick, 150);
-          }).catch(function(){ detector = null; st.timer = setTimeout(tick, 150); });
+  }
+  function stopStream(){
+    if(st.stream){ st.stream.getTracks().forEach(function(tr){ try{ tr.stop(); }catch(e){} }); st.stream = null; }
+    try{ video.srcObject = null; }catch(e){}
+  }
+  function constraintSets(){
+    var other = st.facing === "environment" ? "user" : "environment";
+    return [
+      { video: { facingMode: { ideal: st.facing } }, audio: false },
+      { video: true, audio: false },
+      { video: { facingMode: { ideal: other } }, audio: false }
+    ];
+  }
+  function startStream(){
+    if(pdaCamState !== st || st.done) return;
+    if(st.timer) clearTimeout(st.timer);
+    stopStream();
+    var sets = constraintSets();
+    if(st.attempt >= sets.length){
+      fail("摄像头画面打不开（黑屏）。请点「切换摄像头」再试，或手动输入码。Camera preview is black — tap Switch Camera, or type the code manually.");
+      return;
+    }
+    statusEl.textContent = "正在打开摄像头… Opening camera…";
+    statusEl.style.display = "";
+    var myAttempt = st.attempt;
+    navigator.mediaDevices.getUserMedia(sets[myAttempt]).then(function(stream){
+      if(pdaCamState !== st || st.done || st.attempt !== myAttempt){
+        stream.getTracks().forEach(function(tr){ tr.stop(); }); return;
+      }
+      st.stream = stream;
+      video.muted = true;
+      video.setAttribute("playsinline", "");
+      video.srcObject = stream;
+      var p = video.play();
+      if(p && p.catch) p.catch(function(){});
+      var startedAt = Date.now(), lastTime = -1, frames = 0;
+      function tick(){
+        if(pdaCamState !== st || st.done || st.attempt !== myAttempt) return;
+        var hasFrame = video.readyState >= 2 && video.videoWidth > 0;
+        if(hasFrame && video.currentTime !== lastTime){ lastTime = video.currentTime; frames++; }
+        if(frames >= 2){
+          statusEl.style.display = "none";
+          /* Paint frames ourselves: some Android WebViews show a black
+             <video> layer even though the stream has real frames. */
+          var scale = Math.min(1, 960 / video.videoWidth);
+          var w = Math.round(video.videoWidth * scale), h = Math.round(video.videoHeight * scale);
+          if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+          var ctx = canvas.getContext("2d", { willReadFrequently: true });
+          try{ ctx.drawImage(video, 0, 0, w, h); }catch(e){}
+          if(detector){
+            detector.detect(canvas).then(function(codes){
+              if(codes && codes.length && codes[0].rawValue){ succeed(codes[0].rawValue); return; }
+              st.timer = setTimeout(tick, 120);
+            }).catch(function(){ detector = null; st.timer = setTimeout(tick, 120); });
+            return;
+          }
+          if(window.jsQR){
+            try{
+              var img = ctx.getImageData(0, 0, w, h);
+              var found = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
+              if(found && found.data){ succeed(found.data); return; }
+            }catch(e){}
+          }
+          st.timer = setTimeout(tick, 120);
           return;
         }
-        if(window.jsQR){
-          try{
-            var scale = Math.min(1, 960 / video.videoWidth);
-            canvas.width = Math.round(video.videoWidth * scale);
-            canvas.height = Math.round(video.videoHeight * scale);
-            var ctx = canvas.getContext("2d", { willReadFrequently: true });
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            var found = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
-            if(found && found.data){ succeed(found.data); return; }
-          }catch(e){}
+        if(Date.now() - startedAt > 3500){
+          /* Stream opened but no frames (black preview): try next camera. */
+          st.attempt++;
+          startStream();
+          return;
         }
+        st.timer = setTimeout(tick, 150);
       }
       st.timer = setTimeout(tick, 150);
-    }
-    st.timer = setTimeout(tick, 200);
-  }).catch(function(err){
-    var name = (err && err.name) || "";
-    if(name === "NotAllowedError" || name === "SecurityError"){
-      fail("摄像头权限被拒绝了。请在浏览器/应用设置里允许摄像头，或手动输入码。Camera permission denied — allow camera access, or type the code manually.");
-    } else if(name === "NotFoundError" || name === "OverconstrainedError"){
-      fail("找不到摄像头，请手动输入码。No camera found — please type the code manually.");
-    } else {
-      fail("摄像头打不开，请手动输入码。Cannot open the camera — please type the code manually.");
-    }
-  });
+    }).catch(function(err){
+      if(pdaCamState !== st || st.done || st.attempt !== myAttempt) return;
+      var name = (err && err.name) || "";
+      if(name === "NotAllowedError" || name === "SecurityError"){
+        fail("摄像头权限被拒绝了。请在应用设置里允许摄像头，或手动输入码。Camera permission denied — allow camera access, or type the code manually.");
+      } else if(st.attempt < constraintSets().length - 1){
+        st.attempt++;
+        startStream();
+      } else {
+        fail("摄像头打不开（" + (name || "error") + "），请手动输入码。Cannot open the camera — please type the code manually.");
+      }
+    });
+  }
+  startStream();
 }
 /* ---------- PDA home entries / lookup scan wiring ---------- */
 function pdaLookupScan(raw){
