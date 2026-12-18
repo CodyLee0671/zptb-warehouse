@@ -327,6 +327,7 @@
       .pda-label-qr{ flex:0 0 auto; line-height:0; }
       .pda-label-qr svg{ width:20mm; height:20mm; }
       .lk-print{ margin-top:8px; }
+      .lk-del{ margin-top:8px; margin-left:8px; }
       .pda-label-preview{ display:flex; justify-content:center; margin:12px 0; }
       .lookup-row.low{ background:var(--red-bg); border-color:var(--red-line); }
       .lookup-row.low .lk-name{ color:var(--red); }
@@ -1056,8 +1057,10 @@ var I = {
     syncForbidden: "同步失败：这个账号没有上传权限，请联系管理员",
     delItem: "删除", delItemT: "删除这条货品", delItemBtn: "确认删除", itemDeleted: "已删除这条货品",
     delItemLocalD: "这张入库表还没有上传到服务器，这条货品只存在于这台手机上，删除后无法恢复，不需要管理员批准。",
-    delItemUploadedD: "这条货品已经上传到服务器了，不能直接删除。按规定，删除已上传的数据要先提交删除申请、等管理员在工作台批准；删除申请只能按整张表提交，批准后整张入库表会从服务器删除。如果只是这一条录错了，可以在「仓库货物查询」里点开这件货提交修改申请，不要删整张表。",
-    delSheetReqBtn: "申请删除整张入库表",
+    delItemUploadedD: "这件货已经上传到服务器了，不能直接删除。提交删除申请后，等有删除审批权限的人在工作台批准，批准后这件货会从仓库里删掉（其他货不受影响）；批准前货还在。",
+    delSheetReqBtn: "提交删除申请",
+    delGoodsUploadedD: "这件货已经上传到服务器了，删除要走审批：提交申请后，等有删除审批权限的人在工作台「设置 → 审批 → 删除审批」批准，批准后这件货从仓库删除、同步到所有设备；批准前货还在查询里。",
+    delGoodsLocalD: "这件货还没有上传到服务器，只存在于这台手机上，确认后直接删除，不需要审批，删除后无法恢复。",
     pendingN: "待上传", lastSync: "上次同步", neverSynced: "还没同步过", syncDone: "同步完成", upN: "上传", downN: "下载",
     syncFail: "同步失败，请检查网络后重试", syncBusy: "正在同步…", loggedIn: "已登录",
     homeLookup: "仓库货物查询", homeLookupDesc: "按品名、编码、颜色、码数查仓库里还有什么货，显示每种货的最新数量；国内和赞比亚都能查。",
@@ -1249,8 +1252,10 @@ var I = {
     syncForbidden: "Sync failed — this account has no upload permission; please contact the admin",
     delItem: "Delete", delItemT: "Delete This Item", delItemBtn: "Delete It", itemDeleted: "Item deleted",
     delItemLocalD: "This stock-in sheet hasn't been uploaded to the server yet, so this item only exists on this phone. Deleting it can't be undone and doesn't need admin approval.",
-    delItemUploadedD: "This item has already been uploaded to the server, so it can't be deleted directly. Deleting uploaded data needs a deletion request approved by an admin in the Workbench, and requests can only cover a whole sheet — approving one removes the entire stock-in sheet from the server. If just this row is wrong, open it in Warehouse Goods Lookup and submit an edit request instead of deleting the whole sheet.",
-    delSheetReqBtn: "Request Deletion of the Whole Stock-In Sheet",
+    delItemUploadedD: "This item has already been uploaded to the server, so it can't be deleted directly. Submit a deletion request and wait for someone with delete-approval permission to approve it in the Workbench; once approved this item is removed from the warehouse (other goods are unaffected). Until then it stays.",
+    delSheetReqBtn: "Submit Deletion Request",
+    delGoodsUploadedD: "This goods has already been uploaded to the server, so deleting it needs approval: submit the request, then someone with delete-approval permission approves it in the Workbench under Settings → Approvals → Delete Requests. Once approved the goods is removed from the warehouse and synced to all devices; until then it stays in lookup.",
+    delGoodsLocalD: "This goods has not been uploaded to the server yet — it only exists on this phone. Confirming deletes it directly, no approval needed, and it cannot be recovered.",
     pendingN: "To upload", lastSync: "Last sync", neverSynced: "Never synced", syncDone: "Sync complete", upN: "Uploaded", downN: "Downloaded",
     syncFail: "Sync failed — check your network and retry", syncBusy: "Syncing…", loggedIn: "Signed in",
     homeLookup: "Warehouse Goods Lookup", homeLookupDesc: "Search the warehouse by name, code, colour or size and see the latest quantity of every item — from China or Zambia.",
@@ -4966,16 +4971,13 @@ function requestDelete(table, rowId){
       });
   });
 }
-/* a single item inside the current sheet is NOT a server row: the
-   delete-request endpoint only accepts whole-row ids (a session or a check
-   record), so sending the item's id always came back row_not_found.
-   An item that has never been uploaded only exists on this device, so it
-   can still be removed here directly. But an item that IS on the server
-   must not disappear through a local edit + sync — that would delete
-   uploaded data without the admin approval the delete-request flow
-   exists for. Uploaded items therefore can't be deleted here; the only
-   path offered is a delete request for the whole sheet (the granularity
-   the server supports), which an admin approves in the Workbench.
+/* Deleting one item: an item that has never been uploaded only
+   exists on this device, so it is removed here directly. An item
+   that IS on the server must not disappear through a local edit +
+   sync — that would delete uploaded data without approval — so it
+   goes through an item-level delete request (v27): approve.delete
+   holders decide in the Workbench, and approval removes the goods
+   from every session holding it, other goods untouched.
    cloud.uploadedItems tracks exactly which item ids were in the last
    uploaded snapshot of the current sheet; for state saved by older
    versions (sheet uploaded, snapshot unknown) every item on an uploaded
@@ -4988,14 +4990,32 @@ function itemWasUploaded(item){
 function requestDeleteItem(item){
   if(!item) return;
   if(itemWasUploaded(item)){
-    openModal(modalBackHtml("mTopBack", "← 返回 / Back") + '<h3>' + esc(t("delItemT")) + '</h3><p class="desc">' + esc(t("delItemUploadedD")) + '</p>'
+    var itemLabel = (item.name || t("itemWord")) + (item.code ? "（" + item.code + "）" : "");
+    openModal(modalBackHtml("mTopBack", "← 返回 / Back") + '<h3>' + esc(t("delItemT")) + ' · ' + esc(itemLabel) + '</h3><p class="desc">' + esc(t("delItemUploadedD")) + '</p>'
+      + '<div class="field"><label>' + esc(t("reasonLbl")) + '</label><input type="text" id="delReason" placeholder="' + esc(t("reasonPh")) + '" autocomplete="off" /></div>'
       + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
       + '<button type="button" class="btn danger" id="mOk">' + esc(t("delSheetReqBtn")) + '</button></div>');
     document.getElementById("mCancel").addEventListener("click", closeModal);
     document.getElementById("mTopBack").addEventListener("click", closeModal);
     document.getElementById("mOk").addEventListener("click", function(){
-      closeModal();
-      requestDelete("warehouse_sessions", state.cloudSessionId);
+      var btn = this;
+      if(btn.disabled) return;
+      btn.disabled = true;
+      var reason = document.getElementById("delReason").value.trim();
+      apiJson("/api/delete-requests", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ table: "warehouse_sessions", row_id: state.cloudSessionId,
+          item_code: item.code || "", item_id: item.id || "", item_name: item.name || "",
+          reason: reason }) })
+        .then(function(){ closeModal(); toast(t("reqSent"), 6000); })
+        .catch(function(err){
+          btn.disabled = false;
+          var code = (err && err.message) || "";
+          if(code === "unauthorized") return;
+          if(code === "row_not_found") toast(t("reqNotFound"), 7000);
+          else if(code === "request_pending") toast(t("reqPending"), 6000);
+          else if(code === "forbidden") toast(t("reqForbidden"), 6000);
+          else toast(t("reqFail") + "：" + errText(err), 7000);
+        });
     });
     return;
   }
@@ -5167,7 +5187,7 @@ function lookupRows(){
       own: item.ownership === "customer" ? t("ownCustomer") : t("ownOwn"), date: sess.date || "",
       kind: cat ? (cat.kind || "") : "", subZh: sub ? (sub.zh || "") : "", subName: sub ? nm(sub) : "",
       colorZh: item.color || "", sizeRaw: normSizeName(item.size || ""), comp: item.composition || "",
-      sessId: sess.id, itemId: item.id, isCurrent: sess.id === state.cloudSessionId, histIdx: histIdx,
+      sessId: sess.id, itemId: item.id, isCurrent: sess.id === state.cloudSessionId, histIdx: histIdx, _ikey: ikey,
       remark: item.remark || "", _item: item, catObj: cat, subObj: sub
     };
   });
@@ -5418,6 +5438,7 @@ function renderLookup(){
       + '<div class="lk-meta">' + meta.join(" · ") + '</div>'
       + '<div class="lk-hint">' + esc(t("lkTapHint")) + '</div>'
       + (r.code ? '<button type="button" class="btn small lk-print" data-lkprint="' + ri + '">打印条码 Print Label</button>' : '')
+      + (canDeleteLookupGoods() ? '<button type="button" class="btn small danger lk-del" data-lkdel="' + ri + '">删除 Delete</button>' : '')
       + '</div>';
   }).join("");
   wrap.querySelectorAll("[data-lkprint]").forEach(function(el){
@@ -5425,6 +5446,14 @@ function renderLookup(){
       e.stopPropagation();
       var r = rows[parseInt(el.getAttribute("data-lkprint"), 10)];
       if(r && typeof pdaShowLabel === "function") pdaShowLabel({ catName: r.catName, catZh: r.catZh, catEn: r.catEn, kind: r.kind, code: r.code, name: r.nameZh || r.name, nameEn: r.nameEn || "", copies: 1 });
+    });
+    el.addEventListener("keydown", function(e){ e.stopPropagation(); });
+  });
+  wrap.querySelectorAll("[data-lkdel]").forEach(function(el){
+    el.addEventListener("click", function(e){
+      e.stopPropagation();
+      var r = rows[parseInt(el.getAttribute("data-lkdel"), 10)];
+      if(r) openLookupDelete(r);
     });
     el.addEventListener("keydown", function(e){ e.stopPropagation(); });
   });
@@ -5597,6 +5626,106 @@ function openEditRequest(r){
         else if(code === "request_pending") toast(t("editPending"), 6000);
         else if(code === "forbidden") toast(t("reqForbidden"), 6000);
         else toast(t("editFail") + "：" + errText(err), 7000);
+      });
+  });
+}
+/* ---------- delete one goods from Warehouse Goods Lookup ----------
+   Every lookup row gets a 删除 Delete button (never on the PDA-only
+   account — the scanner only scans in/out/checks). The rule the
+   owner set: goods already uploaded to the server delete only
+   through approval (delete request, decided in the Workbench by
+   approve.delete holders; approval removes the goods from every
+   session holding it); goods that only exist on this phone delete
+   directly, no approval. A lookup row aggregates every record of
+   the same goods, so "uploaded" means ANY matching record is on the
+   server: a copy in the pulled server snapshot, a history record
+   with a synced hash, or a current-sheet item in the last uploaded
+   snapshot. Matching is by identity key (same goods, even under an
+   older code), code, or item id — the same match the server uses on
+   approval, so the row really disappears instead of an older copy
+   resurfacing. */
+function canDeleteLookupGoods(){
+  if(typeof isPdaOnly === "function" && isPdaOnly()) return false;
+  return canEditWarehouse() || hasPerm("warehouse", "manage");
+}
+function lookupDeleteMatches(r){
+  var code = normCode(r.code);
+  function hit(item, cats){
+    if(!item) return false;
+    if(code && normCode(item.code) === code) return true;
+    if(r.itemId && item.id === r.itemId) return true;
+    if(r._ikey){
+      var cat = null, sub = null;
+      (cats || []).forEach(function(c){ if(c && c.id === item.catId) cat = c; });
+      if(!cat) cat = getCat(item.catId);
+      if(cat && cat.subs) cat.subs.forEach(function(x){ if(x && x.id === item.subId) sub = x; });
+      if(itemKeyFor(item, cat, sub) === r._ikey) return true;
+    }
+    return false;
+  }
+  var uploaded = false, uploadedSessId = "";
+  (lookupCache.sessions || []).forEach(function(sess){
+    if(sess && (sess.items || []).some(function(it){ return hit(it, sess.categories); })){
+      uploaded = true; if(!uploadedSessId) uploadedSessId = sess.id;
+    }
+  });
+  (state.history || []).forEach(function(sess){
+    if(sess && cloud.hashes && cloud.hashes[sess.id] &&
+       (sess.items || []).some(function(it){ return hit(it, sess.categories); })){
+      uploaded = true; if(!uploadedSessId) uploadedSessId = sess.id;
+    }
+  });
+  (state.items || []).forEach(function(it){
+    if(hit(it, state.categories) && itemWasUploaded(it)){
+      uploaded = true; if(!uploadedSessId) uploadedSessId = state.cloudSessionId;
+    }
+  });
+  return { uploaded: uploaded, uploadedSessId: uploadedSessId, hit: hit };
+}
+function openLookupDelete(r){
+  if(!r || !canDeleteLookupGoods()) return;
+  var info = lookupDeleteMatches(r);
+  var title = esc(t("delItemT")) + " · " + esc(r.name) + (r.code ? "（" + esc(r.code) + "）" : "");
+  var desc = info.uploaded ? t("delGoodsUploadedD") : t("delGoodsLocalD");
+  var reasonHtml = info.uploaded
+    ? '<div class="field"><label>' + esc(t("reasonLbl")) + '</label><input type="text" id="delReason" placeholder="' + esc(t("reasonPh")) + '" autocomplete="off" /></div>'
+    : "";
+  openModal(modalBackHtml("mTopBack", "← 返回 / Back") + '<h3>' + title + '</h3><p class="desc">' + esc(desc) + '</p>'
+    + reasonHtml
+    + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
+    + '<button type="button" class="btn danger" id="mOk">' + esc(info.uploaded ? t("reqSubmit") : t("delItemBtn")) + '</button></div>');
+  document.getElementById("mCancel").addEventListener("click", closeModal);
+  document.getElementById("mTopBack").addEventListener("click", closeModal);
+  document.getElementById("mOk").addEventListener("click", function(){
+    var btn = this;
+    if(btn.disabled) return;
+    if(!info.uploaded){
+      /* local-only: remove every record of this goods on this phone */
+      state.items = (state.items || []).filter(function(it){ return !info.hit(it, state.categories); });
+      (state.history || []).forEach(function(sess){
+        if(sess && sess.items) sess.items = sess.items.filter(function(it){ return !info.hit(it, sess.categories); });
+      });
+      save(); closeModal(); renderLookup();
+      if(typeof refreshSyncUI === "function") refreshSyncUI();
+      toast(t("itemDeleted"));
+      return;
+    }
+    btn.disabled = true;
+    var reason = document.getElementById("delReason").value.trim();
+    apiJson("/api/delete-requests", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ table: "warehouse_sessions",
+        row_id: info.uploadedSessId || r.sessId,
+        item_code: r.code || "", item_id: r.itemId || "", item_name: r.name || "",
+        reason: reason }) })
+      .then(function(){ closeModal(); toast(t("reqSent"), 6000); })
+      .catch(function(err){
+        btn.disabled = false;
+        var code = (err && err.message) || "";
+        if(code === "unauthorized") return;
+        if(code === "row_not_found") toast(t("reqNotFound"), 7000);
+        else if(code === "request_pending") toast(t("reqPending"), 6000);
+        else if(code === "forbidden") toast(t("reqForbidden"), 6000);
+        else toast(t("reqFail") + "：" + errText(err), 7000);
       });
   });
 }
