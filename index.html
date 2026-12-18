@@ -327,7 +327,6 @@
       .pda-label-qr{ flex:0 0 auto; line-height:0; }
       .pda-label-qr svg{ width:20mm; height:20mm; }
       .lk-print{ margin-top:8px; }
-      .lk-del{ margin-top:8px; margin-left:8px; }
       .pda-label-preview{ display:flex; justify-content:center; margin:12px 0; }
       .lookup-row.low{ background:var(--red-bg); border-color:var(--red-line); }
       .lookup-row.low .lk-name{ color:var(--red); }
@@ -5438,7 +5437,6 @@ function renderLookup(){
       + '<div class="lk-meta">' + meta.join(" · ") + '</div>'
       + '<div class="lk-hint">' + esc(t("lkTapHint")) + '</div>'
       + (r.code ? '<button type="button" class="btn small lk-print" data-lkprint="' + ri + '">打印条码 Print Label</button>' : '')
-      + (canDeleteLookupGoods() ? '<button type="button" class="btn small danger lk-del" data-lkdel="' + ri + '">删除 Delete</button>' : '')
       + '</div>';
   }).join("");
   wrap.querySelectorAll("[data-lkprint]").forEach(function(el){
@@ -5446,14 +5444,6 @@ function renderLookup(){
       e.stopPropagation();
       var r = rows[parseInt(el.getAttribute("data-lkprint"), 10)];
       if(r && typeof pdaShowLabel === "function") pdaShowLabel({ catName: r.catName, catZh: r.catZh, catEn: r.catEn, kind: r.kind, code: r.code, name: r.nameZh || r.name, nameEn: r.nameEn || "", copies: 1 });
-    });
-    el.addEventListener("keydown", function(e){ e.stopPropagation(); });
-  });
-  wrap.querySelectorAll("[data-lkdel]").forEach(function(el){
-    el.addEventListener("click", function(e){
-      e.stopPropagation();
-      var r = rows[parseInt(el.getAttribute("data-lkdel"), 10)];
-      if(r) openLookupDelete(r);
     });
     el.addEventListener("keydown", function(e){ e.stopPropagation(); });
   });
@@ -5512,10 +5502,12 @@ function openLookupRow(r){
   var jumpBtn = (r.isCurrent && r._item && !(typeof isPdaOnly === "function" && isPdaOnly()))
     ? '<button type="button" class="btn primary" id="mJump">' + esc(t("lkOpenSheet")) + '</button>'
     : "";
-  /* Request-edit button: existing edit permission only. Without it the
-     button is not shown at all (approval itself stays admin-only in the
-     Workbench — this page only ever submits a request). */
-  var editBtn = canEditWarehouse() ? '<button type="button" class="btn" id="mEditReq">' + esc(t("editReqBtn")) + '</button>' : "";
+  /* Request-edit button: edit permission, or delete permission (the
+     delete button lives inside the edit-data page so it cannot be
+     tapped by accident from the lookup list). Without either the
+     button is not shown at all (approval itself stays admin-only in
+     the Workbench — this page only ever submits a request). */
+  var editBtn = (canEditWarehouse() || canDeleteLookupGoods()) ? '<button type="button" class="btn" id="mEditReq">' + esc(t("editReqBtn")) + '</button>' : "";
   openModal(modalBackHtml("mTopBack", "← 返回 / Back")
     + '<h3>' + esc(t("lkDetail")) + ' · ' + esc(r.name) + '</h3>'
     + '<div class="lk-detail">' + lookupDetailRows(r) + '</div>'
@@ -5551,7 +5543,7 @@ function openLookupRow(r){
    the Workbench. Nothing is changed locally when the request is sent. */
 function openEditRequest(r){
   if(!r) return;
-  if(!canEditWarehouse()){ toast(t("reqForbidden"), 6000); return; }
+  if(!canEditWarehouse() && !canDeleteLookupGoods()){ toast(t("reqForbidden"), 6000); return; }
   var it = r._item || {};
   /* the form edits THIS item's recorded quantity, so it is prefilled
      with the item's own value — never with the Goods Lookup total.
@@ -5590,10 +5582,19 @@ function openEditRequest(r){
     + '<div class="field"><label>' + esc(t("editRemarkLbl")) + '</label><input type="text" id="edRemark" value="' + esc(it.remark || "") + '" autocomplete="off" /></div>'
     + '<div class="field"><label>' + esc(t("editReasonLbl")) + '</label><input type="text" id="edReason" placeholder="' + esc(t("editReasonPh")) + '" autocomplete="off" /></div>'
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
-    + '<button type="button" class="btn primary" id="mOk">' + esc(t("editSubmit")) + '</button></div>');
-  document.getElementById("mCancel").addEventListener("click", closeModal);
-  document.getElementById("mTopBack").addEventListener("click", closeModal);
-  document.getElementById("mOk").addEventListener("click", function(){
+    + (canEditWarehouse() ? '<button type="button" class="btn primary" id="mOk">' + esc(t("editSubmit")) + '</button>' : '')
+    + '</div>'
+    /* Delete lives here, inside the edit-data page — not on the lookup
+       list, where it was too easy to tap by accident (owner, 2026-12-19).
+       Same flow as before: uploaded goods go through approval,
+       local-only goods delete directly, always with a confirm dialog. */
+    + (canDeleteLookupGoods() ? '<div class="row-btns" style="margin-top:10px;"><button type="button" class="btn danger" id="mDelGoods">删除这件货 Delete This Goods</button></div>' : ''));
+  document.getElementById("mCancel").addEventListener("click", function(){ openLookupRow(r); });
+  document.getElementById("mTopBack").addEventListener("click", function(){ openLookupRow(r); });
+  var delGoodsEl = document.getElementById("mDelGoods");
+  if(delGoodsEl) delGoodsEl.addEventListener("click", function(){ openLookupDelete(r, function(){ openEditRequest(r); }); });
+  var okEl = document.getElementById("mOk");
+  if(okEl) okEl.addEventListener("click", function(){
     var btn = this;
     if(btn.disabled) return;
     btn.disabled = true;
@@ -5630,8 +5631,10 @@ function openEditRequest(r){
   });
 }
 /* ---------- delete one goods from Warehouse Goods Lookup ----------
-   Every lookup row gets a 删除 Delete button (never on the PDA-only
-   account — the scanner only scans in/out/checks). The rule the
+   The 删除 Delete button lives inside the edit-data page (never on
+   the lookup list, where it was too easy to tap by accident, and
+   never on the PDA-only account — the scanner only scans
+   in/out/checks). The rule the
    owner set: goods already uploaded to the server delete only
    through approval (delete request, decided in the Workbench by
    approve.delete holders; approval removes the goods from every
@@ -5682,7 +5685,7 @@ function lookupDeleteMatches(r){
   });
   return { uploaded: uploaded, uploadedSessId: uploadedSessId, hit: hit };
 }
-function openLookupDelete(r){
+function openLookupDelete(r, returnFn){
   if(!r || !canDeleteLookupGoods()) return;
   var info = lookupDeleteMatches(r);
   var title = esc(t("delItemT")) + " · " + esc(r.name) + (r.code ? "（" + esc(r.code) + "）" : "");
@@ -5694,8 +5697,8 @@ function openLookupDelete(r){
     + reasonHtml
     + '<div class="row-btns"><button type="button" class="btn" id="mCancel">' + esc(t("cancel")) + '</button>'
     + '<button type="button" class="btn danger" id="mOk">' + esc(info.uploaded ? t("reqSubmit") : t("delItemBtn")) + '</button></div>');
-  document.getElementById("mCancel").addEventListener("click", closeModal);
-  document.getElementById("mTopBack").addEventListener("click", closeModal);
+  document.getElementById("mCancel").addEventListener("click", function(){ if(returnFn) returnFn(); else closeModal(); });
+  document.getElementById("mTopBack").addEventListener("click", function(){ if(returnFn) returnFn(); else closeModal(); });
   document.getElementById("mOk").addEventListener("click", function(){
     var btn = this;
     if(btn.disabled) return;
