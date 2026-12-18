@@ -9041,6 +9041,8 @@ function closeCameraScan(){
   if(!pdaCamState) return;
   var st = pdaCamState; pdaCamState = null;
   if(st.timer) clearTimeout(st.timer);
+  if(st.previewTimer) clearTimeout(st.previewTimer);
+  if(st.decodeTimer) clearTimeout(st.decodeTimer);
   if(st.stream) st.stream.getTracks().forEach(function(tr){ try{ tr.stop(); }catch(e){} });
   if(st.overlay && st.overlay.parentNode) st.overlay.parentNode.removeChild(st.overlay);
 }
@@ -9060,7 +9062,7 @@ function openCameraScan(inputId, onResult){
     + '<button type="button" class="btn gold pda-big" id="pdaCamSwitch">切换摄像头 Switch Camera</button>'
     + '<button type="button" class="btn primary pda-big" id="pdaCamClose">关闭摄像头 Close Camera</button>';
   document.body.appendChild(overlay);
-  var st = { overlay: overlay, stream: null, timer: null, done: false, facing: "environment", attempt: 0 };
+  var st = { overlay: overlay, stream: null, timer: null, previewTimer: null, decodeTimer: null, cropCanvas: null, cropCtx: null, decodeCount: 0, done: false, facing: "environment", attempt: 0 };
   pdaCamState = st;
   var video = overlay.querySelector("#pdaCamVideo");
   var canvas = overlay.querySelector("#pdaCamCanvas");
@@ -9068,6 +9070,8 @@ function openCameraScan(inputId, onResult){
   var statusEl = overlay.querySelector("#pdaCamStatus");
   var errEl = overlay.querySelector("#pdaCamError");
   var hintEl = overlay.querySelector("#pdaCamHint");
+  var frameEl = overlay.querySelector("#pdaCamFrame");
+  var previewCtx = canvas.getContext("2d", { alpha: false });
   function fail(msg){
     if(pdaCamState !== st) return;
     errEl.textContent = msg;
@@ -9115,15 +9119,21 @@ function openCameraScan(inputId, onResult){
   }
   function constraintSets(){
     var other = st.facing === "environment" ? "user" : "environment";
-    return [
-      { video: { facingMode: { ideal: st.facing } }, audio: false },
-      { video: true, audio: false },
-      { video: { facingMode: { ideal: other } }, audio: false }
-    ];
+    /* Low resolution is plenty for QR codes and keeps WebView painting
+       + decoding cheap; unconstrained cameras often deliver 1080p+. */
+    var size = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } };
+    function withFacing(f){
+      var v = { facingMode: { ideal: f } };
+      for(var k in size) v[k] = size[k];
+      return { video: v, audio: false };
+    }
+    return [ withFacing(st.facing), { video: size, audio: false }, withFacing(other) ];
   }
   function startStream(){
     if(pdaCamState !== st || st.done) return;
     if(st.timer) clearTimeout(st.timer);
+    if(st.previewTimer) clearTimeout(st.previewTimer);
+    if(st.decodeTimer) clearTimeout(st.decodeTimer);
     stopStream();
     var sets = constraintSets();
     if(st.attempt >= sets.length){
@@ -9144,70 +9154,97 @@ function openCameraScan(inputId, onResult){
       var p = video.play();
       if(p && p.catch) p.catch(function(){});
       var startedAt = Date.now(), lastTime = -1, frames = 0;
-      function tick(){
-        if(pdaCamState !== st || st.done || st.attempt !== myAttempt) return;
+      function alive(){ return pdaCamState === st && !st.done && st.attempt === myAttempt; }
+      /* Preview and decoding run on separate throttled loops. Before,
+         one loop painted + decoded + slept 120ms, so the preview
+         itself ran at ~8fps and felt laggy. Now the preview paints a
+         downscaled canvas at ~24fps, and decoding runs every 200ms
+         on a small crop taken straight from the video. */
+      function previewTick(){
+        if(!alive()) return;
         var hasFrame = video.readyState >= 2 && video.videoWidth > 0;
         if(hasFrame && video.currentTime !== lastTime){ lastTime = video.currentTime; frames++; }
         if(frames >= 2){
           statusEl.style.display = "none";
           /* Paint frames ourselves: some Android WebViews show a black
-             <video> layer even though the stream has real frames. */
-          var scale = Math.min(1, 960 / video.videoWidth);
+             <video> layer even though the stream has real frames.
+             Cap the longest side at 720px — full-res painting every
+             frame is what made low-end phones stutter. */
+          var scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
           var w = Math.round(video.videoWidth * scale), h = Math.round(video.videoHeight * scale);
           if(canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
-          var ctx = canvas.getContext("2d", { willReadFrequently: true });
-          try{ ctx.drawImage(video, 0, 0, w, h); }catch(e){}
-          /* Decode ONLY what is inside the on-screen frame: map the
-             frame rectangle back to canvas pixels (the preview is
-             object-fit:cover, so account for the crop offset), crop
-             that region, and decode the crop — codes outside the
-             frame are never seen by the decoder. */
-          var crop = canvas, cropCtx = ctx, cw = w, ch = h;
-          try{
-            var frameEl = overlay.querySelector("#pdaCamFrame");
-            var sr = stage.getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
-            if(sr.width > 0 && sr.height > 0 && fr.width > 0){
-              var disp = Math.max(sr.width / w, sr.height / h);
-              var offX = (sr.width - w * disp) / 2, offY = (sr.height - h * disp) / 2;
-              var cx = Math.max(0, Math.round((fr.left - sr.left - offX) / disp));
-              var cy = Math.max(0, Math.round((fr.top - sr.top - offY) / disp));
-              cw = Math.min(w - cx, Math.round(fr.width / disp));
-              ch = Math.min(h - cy, Math.round(fr.height / disp));
-              if(cw > 40 && ch > 40){
-                if(!st.cropCanvas) st.cropCanvas = document.createElement("canvas");
-                crop = st.cropCanvas;
-                if(crop.width !== cw || crop.height !== ch){ crop.width = cw; crop.height = ch; }
-                cropCtx = crop.getContext("2d", { willReadFrequently: true });
-                cropCtx.drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
-              } else { cw = w; ch = h; }
-            }
-          }catch(e){ crop = canvas; cropCtx = ctx; cw = w; ch = h; }
-          if(detector){
-            detector.detect(crop).then(function(codes){
-              if(codes && codes.length && codes[0].rawValue){ succeed(codes[0].rawValue); return; }
-              st.timer = setTimeout(tick, 120);
-            }).catch(function(){ detector = null; st.timer = setTimeout(tick, 120); });
-            return;
-          }
-          if(window.jsQR){
-            try{
-              var img = cropCtx.getImageData(0, 0, cw, ch);
-              var found = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
-              if(found && found.data){ succeed(found.data); return; }
-            }catch(e){}
-          }
-          st.timer = setTimeout(tick, 120);
-          return;
-        }
-        if(Date.now() - startedAt > 3500){
+          try{ previewCtx.drawImage(video, 0, 0, w, h); }catch(e){}
+        } else if(Date.now() - startedAt > 3500){
           /* Stream opened but no frames (black preview): try next camera. */
           st.attempt++;
           startStream();
           return;
         }
-        st.timer = setTimeout(tick, 150);
+        st.previewTimer = setTimeout(previewTick, 42);
       }
-      st.timer = setTimeout(tick, 150);
+      function scheduleDecode(ms){
+        if(alive()) st.decodeTimer = setTimeout(decodeTick, ms);
+      }
+      function decodeTick(){
+        if(!alive()) return;
+        if(!(video.readyState >= 2 && video.videoWidth > 0) || frames < 2){ scheduleDecode(200); return; }
+        /* Decode ONLY what is inside the on-screen frame: map the frame
+           rectangle back to video pixels (the preview is
+           object-fit:cover, so account for the crop offset), then draw
+           just that region, shrunk to at most 480px, into the decode
+           canvas — codes outside the frame are never seen, and the
+           decoder never chews on a full-size image. */
+        var vw = video.videoWidth, vh = video.videoHeight;
+        var sx = vw * 0.2, sy = vh * 0.2, sw = vw * 0.6, sh = vh * 0.6;
+        try{
+          var sr = stage.getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
+          if(sr.width > 0 && sr.height > 0 && fr.width > 0){
+            var disp = Math.max(sr.width / vw, sr.height / vh);
+            var offX = (sr.width - vw * disp) / 2, offY = (sr.height - vh * disp) / 2;
+            sx = (fr.left - sr.left - offX) / disp;
+            sy = (fr.top - sr.top - offY) / disp;
+            sw = fr.width / disp;
+            sh = fr.height / disp;
+            if(sx < 0){ sw += sx; sx = 0; }
+            if(sy < 0){ sh += sy; sy = 0; }
+            if(sx + sw > vw) sw = vw - sx;
+            if(sy + sh > vh) sh = vh - sy;
+          }
+        }catch(e){}
+        if(sw < 40 || sh < 40){ scheduleDecode(200); return; }
+        var dScale = Math.min(1, 480 / Math.max(sw, sh));
+        var dw = Math.max(1, Math.round(sw * dScale)), dh = Math.max(1, Math.round(sh * dScale));
+        if(!st.cropCanvas){
+          st.cropCanvas = document.createElement("canvas");
+          st.cropCtx = st.cropCanvas.getContext("2d", { willReadFrequently: true });
+        }
+        if(st.cropCanvas.width !== dw || st.cropCanvas.height !== dh){
+          st.cropCanvas.width = dw; st.cropCanvas.height = dh;
+        }
+        try{ st.cropCtx.drawImage(video, sx, sy, sw, sh, 0, 0, dw, dh); }
+        catch(e){ scheduleDecode(200); return; }
+        st.decodeCount++;
+        if(detector){
+          detector.detect(st.cropCanvas).then(function(codes){
+            if(codes && codes.length && codes[0].rawValue){ succeed(codes[0].rawValue); return; }
+            scheduleDecode(200);
+          }).catch(function(){ detector = null; scheduleDecode(50); });
+          return;
+        }
+        if(window.jsQR){
+          try{
+            var img = st.cropCtx.getImageData(0, 0, dw, dh);
+            /* Labels are dark-on-light: dontInvert is much cheaper.
+               Every 6th pass still tries both for inverted codes. */
+            var mode = (st.decodeCount % 6 === 0) ? "attemptBoth" : "dontInvert";
+            var found = window.jsQR(img.data, img.width, img.height, { inversionAttempts: mode });
+            if(found && found.data){ succeed(found.data); return; }
+          }catch(e){}
+        }
+        scheduleDecode(200);
+      }
+      st.previewTimer = setTimeout(previewTick, 42);
+      st.decodeTimer = setTimeout(decodeTick, 200);
     }).catch(function(err){
       if(pdaCamState !== st || st.done || st.attempt !== myAttempt) return;
       var name = (err && err.name) || "";
