@@ -318,13 +318,14 @@
       .pda-goods-meta{ font-size:15px; color:var(--ink2); margin-top:4px; word-break:break-all; }
       .pda-goods-stock{ font-size:19px; margin-top:10px; }
       .pda-last{ font-size:16px; margin:10px 0; line-height:1.6; }
-      .pda-label{ width:50mm; height:30mm; border:1px solid #999; display:flex; align-items:center; gap:2.5mm; padding:2mm; box-sizing:border-box; background:#fff; color:#17293c; }
+      .pda-label{ width:50mm; height:30mm; border:1px solid #999; display:flex; align-items:center; gap:2mm; padding:1.5mm; box-sizing:border-box; background:#fff; color:#17293c; overflow:hidden; }
       .pda-label-text{ flex:1; min-width:0; }
-      .pda-label-cat{ font-size:11px; font-weight:700; }
-      .pda-label-code{ font-size:16px; font-weight:800; word-break:break-all; line-height:1.15; }
-      .pda-label-name{ font-size:12px; word-break:break-all; line-height:1.25; }
+      .pda-label-cat{ font-size:10px; font-weight:700; line-height:1.2; word-break:break-word; }
+      .pda-label-code{ font-size:14px; font-weight:800; word-break:break-all; line-height:1.15; margin:1px 0; }
+      .pda-label-name{ font-size:11.5px; word-break:break-all; line-height:1.2; }
+      .pda-label-name-en{ font-size:10px; line-height:1.2; word-break:break-word; }
       .pda-label-qr{ flex:0 0 auto; line-height:0; }
-      .pda-label-qr svg{ width:24mm; height:24mm; }
+      .pda-label-qr svg{ width:22mm; height:22mm; }
       .lk-print{ margin-top:8px; }
       .pda-label-preview{ display:flex; justify-content:center; margin:12px 0; }
       .lookup-row.low{ background:var(--red-bg); border-color:var(--red-line); }
@@ -5132,11 +5133,35 @@ function lookupRows(){
     var nameParts = [];
     if(sub) nameParts.push(nm(sub));
     if(item.name) nameParts.push(item.name);
+    /* label names split by language: Chinese name (colour + type +
+       custom name, no duplicates) and English name (explicit English
+       field if present, else colour + type in English, plus a Latin
+       custom name). No English source -> empty, label omits the line. */
+    var colorEn = "", colorZh = String(item.color || "").trim();
+    COLORS.forEach(function(c){ if(c[0] === colorZh || c[1] === colorZh){ colorZh = c[0]; colorEn = c[1]; } });
+    var zhParts = [];
+    if(item.name && sub && sub.zh && String(item.name).indexOf(sub.zh) >= 0) zhParts.push(item.name);
+    else {
+      if(sub && sub.zh) zhParts.push(sub.zh);
+      if(item.name && zhParts.join(" ").indexOf(item.name) < 0) zhParts.push(item.name);
+    }
+    var nameZh = zhParts.join(" · ");
+    if(colorZh && nameZh && nameZh.indexOf(colorZh) < 0) nameZh = colorZh + nameZh;
+    var nameEn = String(item.nameEn || item.enName || item.name_en || item.englishName || "").trim();
+    if(!nameEn){
+      var enParts = [];
+      if(sub && sub.en && sub.en !== sub.zh) enParts.push(sub.en);
+      if(item.name && /[A-Za-z]/.test(item.name) && !/[\u4e00-\u9fff]/.test(item.name)
+         && enParts.join(" ").toLowerCase().indexOf(String(item.name).toLowerCase()) < 0) enParts.push(item.name);
+      nameEn = enParts.join(" · ");
+      if(nameEn && colorEn && nameEn.toLowerCase().indexOf(colorEn.toLowerCase()) < 0) nameEn = colorEn + " " + nameEn;
+    }
     var histIdx = -1;
     (state.history || []).forEach(function(h, hi){ if(h && h.id === sess.id) histIdx = hi; });
     return {
       code: item.code || "", name: nameParts.join(" · ") || t("itemWord"),
-      catName: cat ? nm(cat) : "", color: colorLabel(item.color || ""), size: (cat && cat.kind === "fabric") ? (item.composition || "") : sizeLabel(item.size || ""),
+      catName: cat ? nm(cat) : "", catZh: cat ? (cat.zh || "") : "", catEn: cat ? (cat.en || "") : "",
+      nameZh: nameZh, nameEn: nameEn, color: colorLabel(item.color || ""), size: (cat && cat.kind === "fabric") ? (item.composition || "") : sizeLabel(item.size || ""),
       qty: (g.qty === null ? "—" : Math.round(g.qty * 1000) / 1000), unit: unitLabel(item),
       low_stock_threshold: normalizeLowStockThreshold(item.low_stock_threshold != null ? item.low_stock_threshold : item.lowStockThreshold),
       own: item.ownership === "customer" ? t("ownCustomer") : t("ownOwn"), date: sess.date || "",
@@ -5399,7 +5424,7 @@ function renderLookup(){
     el.addEventListener("click", function(e){
       e.stopPropagation();
       var r = rows[parseInt(el.getAttribute("data-lkprint"), 10)];
-      if(r && typeof pdaShowLabel === "function") pdaShowLabel({ catName: r.catName, code: r.code, name: r.name, copies: 1 });
+      if(r && typeof pdaShowLabel === "function") pdaShowLabel({ catName: r.catName, catZh: r.catZh, catEn: r.catEn, kind: r.kind, code: r.code, name: r.nameZh || r.name, nameEn: r.nameEn || "", copies: 1 });
     });
     el.addEventListener("keydown", function(e){ e.stopPropagation(); });
   });
@@ -8623,7 +8648,7 @@ function pdaConfirmMovement(continueNext){
   state.history.unshift(entry);
   save();
   refreshSyncUI();
-  var label = { catName: row.catName, code: row.code, name: row.name, copies: copies };
+  var label = { catName: row.catName, catZh: row.catZh, catEn: row.catEn, kind: row.kind, code: row.code, name: row.nameZh || row.name, nameEn: row.nameEn || "", copies: copies };
   pdaState.lastLabel = label;
   pdaState.pendingNext = !!continueNext;
   pdaState.row = null;
@@ -8735,13 +8760,30 @@ function renderPdaToday(){
   if(rf) rf.addEventListener("click", function(){ doPullRefresh(false); setTimeout(renderPdaToday, 1200); });
 }
 /* ---------- labels / roster / book printing ---------- */
+function pdaLabelCat(label){
+  /* standard categories bilingual on the label; custom categories keep
+     their own zh/en names */
+  var zh = String(label.catZh || ""), all = zh + " " + String(label.catName || "");
+  if(zh === "辅料" || (!zh && /辅料|Accessories/.test(all))) return "辅料 Accessories";
+  if(zh === "布料" || (!zh && /布料|Fabrics?/.test(all))) return "布料 Fabric";
+  if(zh === "成品" || zh === "成品衣服" || (!zh && /成品|Finished/.test(all))) return "成品 Finished Goods";
+  if(zh && label.catEn && label.catEn !== zh) return zh + " " + label.catEn;
+  return label.catName || zh || label.catEn || "";
+}
+function pdaLabelNameEn(label){
+  var en = String(label.nameEn || label.enName || "").trim();
+  return en && en !== String(label.name || "").trim() ? en : "";
+}
 function pdaLabelHtml(label){
-  /* 50x30mm landscape: QR (bag code) on the left,
-     category / code / name on the right. */
+  /* 50x30mm landscape: QR (bag code) on the left, category (zh+en) /
+     code / Chinese name / English name (only when there is one) right. */
+  var nameEn = pdaLabelNameEn(label);
   return '<div class="pda-label"><div class="pda-label-qr">' + pdaQrSvg(pdaBagCode(label.code || ""), 4) + '</div>'
-    + '<div class="pda-label-text"><div class="pda-label-cat">' + esc(label.catName || "") + '</div>'
+    + '<div class="pda-label-text"><div class="pda-label-cat">' + esc(pdaLabelCat(label)) + '</div>'
     + '<div class="pda-label-code">' + esc(label.code || "") + '</div>'
-    + '<div class="pda-label-name">' + esc(label.name || "") + '</div></div></div>';
+    + '<div class="pda-label-name">' + esc(label.name || "") + '</div>'
+    + (nameEn ? '<div class="pda-label-name-en">' + esc(nameEn) + '</div>' : "")
+    + '</div></div>';
 }
 function pdaPrintWindow(title, bodyHtml, extraCss){
   var w = window.open("", "_blank");
@@ -8775,10 +8817,11 @@ function pdaPrintWindow(title, bodyHtml, extraCss){
     + ".book-name{font-size:14px;font-weight:700;line-height:1.3;word-break:break-word;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}"
     + ".book-meta{font-size:11px;color:#5b6b7c;margin-top:3px;word-break:break-word;}"
     + ".book-qr{flex:0 0 auto;line-height:0;} .book-qr svg{width:23mm;height:23mm;}"
-    + ".pda-label{width:50mm;height:30mm;border:1px solid #999;display:flex;align-items:center;gap:2.5mm;padding:2mm;box-sizing:border-box;page-break-after:always;}"
-    + ".pda-label-text{flex:1;min-width:0;} .pda-label-cat{font-size:11px;font-weight:700;}"
-    + ".pda-label-code{font-size:16px;font-weight:800;word-break:break-all;line-height:1.15;} .pda-label-name{font-size:12px;word-break:break-all;line-height:1.25;}"
-    + ".pda-label-qr{flex:0 0 auto;line-height:0;} .pda-label-qr svg{width:24mm;height:24mm;}"
+    + ".pda-label{width:50mm;height:30mm;border:1px solid #999;display:flex;align-items:center;gap:2mm;padding:1.5mm;box-sizing:border-box;overflow:hidden;page-break-after:always;}"
+    + ".pda-label-text{flex:1;min-width:0;} .pda-label-cat{font-size:10px;font-weight:700;line-height:1.2;word-break:break-word;}"
+    + ".pda-label-code{font-size:14px;font-weight:800;word-break:break-all;line-height:1.15;margin:1px 0;} .pda-label-name{font-size:11.5px;word-break:break-all;line-height:1.2;}"
+    + ".pda-label-name-en{font-size:10px;line-height:1.2;word-break:break-word;}"
+    + ".pda-label-qr{flex:0 0 auto;line-height:0;} .pda-label-qr svg{width:22mm;height:22mm;}"
     + (extraCss || "")
     + "@media print{button{display:none;}}"
     + "</style></head><body><button onclick=\"window.print()\" style=\"font-size:16px;padding:10px 22px;margin-bottom:14px;\">打印 Print</button>"
@@ -8791,7 +8834,7 @@ function pdaShowLabel(label){
     + '<div class="pda-label-preview">' + pdaLabelHtml(label) + '</div>'
     + '<div class="field"><label>打印几张 Copies</label>'
     + '<input type="number" inputmode="numeric" min="1" max="200" step="1" id="pdaLabelCopies" value="' + copies + '" /></div>'
-    + '<p class="desc">类别、编号、品名、二维码。蓝牙打印精臣 B3S_P 还没在真机上验证过，打不出来就用预览打印。'
+    + '<p class="desc">类别（中英）、编号、品名、英文品名（有才显示）、二维码。蓝牙打印精臣 B3S_P 还没在真机上验证过，打不出来就用预览打印。'
     + ' Bluetooth printing to the NIIMBOT B3S_P is not yet verified on real hardware — use preview print if it fails.</p>'
     + '<div class="row-btns"><button type="button" class="btn" id="pdaLabelClose">关闭 Close</button>'
     + '<button type="button" class="btn" id="pdaLabelPrint">预览打印 Preview Print</button>'
@@ -8891,22 +8934,33 @@ function pdaLabelCanvas(label){
   for(var r = 0; r < n; r++) for(var c = 0; c < n; c++){
     if(qr.isDark(r, c)) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
   }
-  /* category / code / name on the right */
-  var tx = qrX + qrPx + 18, tw = W - tx - 14;
-  ctx.font = "bold 26px sans-serif";
-  ctx.fillText(String(label.catName || ""), tx, 44, tw);
-  ctx.font = "bold 36px sans-serif";
-  ctx.fillText(String(label.code || ""), tx, 92, tw);
-  ctx.font = "26px sans-serif";
-  var name = String(label.name || "");
-  var lines = [], cur = "";
-  for(var i = 0; i < name.length; i++){
-    if(ctx.measureText(cur + name[i]).width > tw && cur){ lines.push(cur); cur = name[i]; }
-    else cur += name[i];
-    if(lines.length >= 4) break;
+  /* category (zh+en) / code / Chinese name / English name on the right */
+  var tx = qrX + qrPx + 16, tw = W - tx - 12;
+  function wrap(text, maxLines){
+    var out = [], cur = "";
+    String(text || "").split(/\s+/).forEach(function(word){
+      var chars = /[\u4e00-\u9fff]/.test(word) ? word.split("") : [word];
+      chars.forEach(function(ch){
+        var cand = cur ? cur + (/[\u4e00-\u9fff]/.test(ch) || /[\u4e00-\u9fff]$/.test(cur) ? "" : " ") + ch : ch;
+        if(ctx.measureText(cand).width > tw && cur){ out.push(cur); cur = ch; }
+        else cur = cand;
+      });
+    });
+    if(cur) out.push(cur);
+    return out.slice(0, maxLines);
   }
-  if(cur && lines.length < 5) lines.push(cur);
-  lines.forEach(function(l, idx){ ctx.fillText(l, tx, 132 + idx * 32, tw); });
+  var y = 38;
+  ctx.font = "bold 22px sans-serif";
+  wrap(pdaLabelCat(label), 2).forEach(function(l){ ctx.fillText(l, tx, y, tw); y += 26; });
+  ctx.font = "bold 31px sans-serif";
+  wrap(String(label.code || ""), 2).forEach(function(l){ ctx.fillText(l, tx, y + 6, tw); y += 36; });
+  ctx.font = "24px sans-serif";
+  wrap(String(label.name || ""), 3).forEach(function(l){ if(y < H - 8){ ctx.fillText(l, tx, y + 4, tw); y += 29; } });
+  var nameEn = pdaLabelNameEn(label);
+  if(nameEn){
+    ctx.font = "20px sans-serif";
+    wrap(nameEn, 3).forEach(function(l){ if(y < H - 4){ ctx.fillText(l, tx, y + 2, tw); y += 24; } });
+  }
   return canvas;
 }
 function pdaBlePrintLabel(label, copies){
