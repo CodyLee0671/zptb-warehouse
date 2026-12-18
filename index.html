@@ -318,14 +318,14 @@
       .pda-goods-meta{ font-size:15px; color:var(--ink2); margin-top:4px; word-break:break-all; }
       .pda-goods-stock{ font-size:19px; margin-top:10px; }
       .pda-last{ font-size:16px; margin:10px 0; line-height:1.6; }
-      .pda-label{ width:50mm; height:30mm; border:1px solid #999; display:flex; align-items:center; gap:2mm; padding:1.5mm; box-sizing:border-box; background:#fff; color:#17293c; overflow:hidden; }
-      .pda-label-text{ flex:1; min-width:0; }
-      .pda-label-cat{ font-size:10px; font-weight:700; line-height:1.2; word-break:break-word; }
-      .pda-label-code{ font-size:14px; font-weight:800; word-break:break-all; line-height:1.15; margin:1px 0; }
-      .pda-label-name{ font-size:11.5px; word-break:break-all; line-height:1.2; }
-      .pda-label-name-en{ font-size:10px; line-height:1.2; word-break:break-word; }
+      .pda-label{ width:50mm; height:30mm; border:1px solid #999; display:flex; align-items:center; gap:1.5mm; padding:1.2mm; box-sizing:border-box; background:#fff; color:#17293c; overflow:hidden; }
+      .pda-label-text{ flex:1; min-width:0; max-height:100%; display:flex; flex-direction:column; justify-content:center; overflow:hidden; }
+      .pda-label-cat{ font-size:9.5px; font-weight:700; line-height:1.15; white-space:nowrap; }
+      .pda-label-code{ font-size:15px; font-weight:800; white-space:nowrap; line-height:1.15; margin:1px 0; }
+      .pda-label-name{ font-size:11.5px; overflow-wrap:anywhere; line-height:1.2; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+      .pda-label-name-en{ font-size:10px; line-height:1.2; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
       .pda-label-qr{ flex:0 0 auto; line-height:0; }
-      .pda-label-qr svg{ width:22mm; height:22mm; }
+      .pda-label-qr svg{ width:20mm; height:20mm; }
       .lk-print{ margin-top:8px; }
       .pda-label-preview{ display:flex; justify-content:center; margin:12px 0; }
       .lookup-row.low{ background:var(--red-bg); border-color:var(--red-line); }
@@ -8766,7 +8766,7 @@ function pdaLabelCat(label){
   var zh = String(label.catZh || ""), all = zh + " " + String(label.catName || "");
   if(zh === "辅料" || (!zh && /辅料|Accessories/.test(all))) return "辅料 Accessories";
   if(zh === "布料" || (!zh && /布料|Fabrics?/.test(all))) return "布料 Fabric";
-  if(zh === "成品" || zh === "成品衣服" || (!zh && /成品|Finished/.test(all))) return "成品 Finished Goods";
+  if(zh === "成品" || zh === "成品衣服" || (!zh && /成品|Finished/.test(all))) return "成品 Finished";
   if(zh && label.catEn && label.catEn !== zh) return zh + " " + label.catEn;
   return label.catName || zh || label.catEn || "";
 }
@@ -8774,15 +8774,41 @@ function pdaLabelNameEn(label){
   var en = String(label.nameEn || label.enName || "").trim();
   return en && en !== String(label.name || "").trim() ? en : "";
 }
+/* rough text width in em units, for shrinking label fonts to fit */
+function pdaTextUnits(text){
+  var u = 0, str = String(text || "");
+  for(var i = 0; i < str.length; i++){
+    var ch = str[i];
+    if(/[\u4e00-\u9fff\u3000-\u30ff\uff00-\uffef]/.test(ch)) u += 1;
+    else if(ch === " ") u += 0.3;
+    else if(ch === "-" || ch === "/" || ch === "." || ch === "·") u += 0.38;
+    else if(/[A-Z0-9]/.test(ch)) u += 0.64;
+    else u += 0.55;
+  }
+  return u || 1;
+}
+/* one-line font size (px) that fits availPx, capped at base */
+function pdaFitOneLine(text, base, availPx){
+  return Math.max(3, Math.min(base, availPx / pdaTextUnits(text)));
+}
+/* font size (px) so the text fits in at most 2 lines of availPx */
+function pdaFitTwoLines(text, base, availPx){
+  return Math.max(3, Math.min(base, (availPx * 2 * 0.92) / pdaTextUnits(text)));
+}
 function pdaLabelHtml(label){
   /* 50x30mm landscape: QR (bag code) on the left, category (zh+en) /
-     code / Chinese name / English name (only when there is one) right. */
-  var nameEn = pdaLabelNameEn(label);
-  return '<div class="pda-label"><div class="pda-label-qr">' + pdaQrSvg(pdaBagCode(label.code || ""), 4) + '</div>'
-    + '<div class="pda-label-text"><div class="pda-label-cat">' + esc(pdaLabelCat(label)) + '</div>'
-    + '<div class="pda-label-code">' + esc(label.code || "") + '</div>'
-    + '<div class="pda-label-name">' + esc(label.name || "") + '</div>'
-    + (nameEn ? '<div class="pda-label-name-en">' + esc(nameEn) + '</div>' : "")
+     code / Chinese name / English name (only when there is one) right.
+     Text column is ~26mm (98px): category and code stay on ONE line
+     with the font shrunk to fit (never wraps, never cut), names get
+     at most 2 lines each with the font shrunk so long names fit. */
+  var nameEn = pdaLabelNameEn(label), avail = 94;
+  var cat = pdaLabelCat(label), code = String(label.code || ""), name = String(label.name || "");
+  function fs(px){ return ' style="font-size:' + px.toFixed(1) + 'px"'; }
+  return '<div class="pda-label"><div class="pda-label-qr">' + pdaQrSvg(pdaBagCode(code), 4) + '</div>'
+    + '<div class="pda-label-text"><div class="pda-label-cat"' + fs(pdaFitOneLine(cat, 9.5, avail)) + '>' + esc(cat) + '</div>'
+    + '<div class="pda-label-code"' + fs(pdaFitOneLine(code, 15, avail)) + '>' + esc(code) + '</div>'
+    + '<div class="pda-label-name"' + fs(pdaFitTwoLines(name, 11.5, avail)) + '>' + esc(name) + '</div>'
+    + (nameEn ? '<div class="pda-label-name-en"' + fs(pdaFitTwoLines(nameEn, 10, avail)) + '>' + esc(nameEn) + '</div>' : "")
     + '</div></div>';
 }
 function pdaPrintWindow(title, bodyHtml, extraCss){
@@ -8817,11 +8843,11 @@ function pdaPrintWindow(title, bodyHtml, extraCss){
     + ".book-name{font-size:14px;font-weight:700;line-height:1.3;word-break:break-word;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}"
     + ".book-meta{font-size:11px;color:#5b6b7c;margin-top:3px;word-break:break-word;}"
     + ".book-qr{flex:0 0 auto;line-height:0;} .book-qr svg{width:23mm;height:23mm;}"
-    + ".pda-label{width:50mm;height:30mm;border:1px solid #999;display:flex;align-items:center;gap:2mm;padding:1.5mm;box-sizing:border-box;overflow:hidden;page-break-after:always;}"
-    + ".pda-label-text{flex:1;min-width:0;} .pda-label-cat{font-size:10px;font-weight:700;line-height:1.2;word-break:break-word;}"
-    + ".pda-label-code{font-size:14px;font-weight:800;word-break:break-all;line-height:1.15;margin:1px 0;} .pda-label-name{font-size:11.5px;word-break:break-all;line-height:1.2;}"
-    + ".pda-label-name-en{font-size:10px;line-height:1.2;word-break:break-word;}"
-    + ".pda-label-qr{flex:0 0 auto;line-height:0;} .pda-label-qr svg{width:22mm;height:22mm;}"
+    + ".pda-label{width:50mm;height:30mm;border:1px solid #999;display:flex;align-items:center;gap:1.5mm;padding:1.2mm;box-sizing:border-box;overflow:hidden;page-break-after:always;}"
+    + ".pda-label-text{flex:1;min-width:0;max-height:100%;display:flex;flex-direction:column;justify-content:center;overflow:hidden;} .pda-label-cat{font-size:9.5px;font-weight:700;line-height:1.15;white-space:nowrap;}"
+    + ".pda-label-code{font-size:15px;font-weight:800;white-space:nowrap;line-height:1.15;margin:1px 0;} .pda-label-name{font-size:11.5px;overflow-wrap:anywhere;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}"
+    + ".pda-label-name-en{font-size:10px;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}"
+    + ".pda-label-qr{flex:0 0 auto;line-height:0;} .pda-label-qr svg{width:20mm;height:20mm;}"
     + (extraCss || "")
     + "@media print{button{display:none;}}"
     + "</style></head><body><button onclick=\"window.print()\" style=\"font-size:16px;padding:10px 22px;margin-bottom:14px;\">打印 Print</button>"
@@ -8925,42 +8951,79 @@ function pdaLabelCanvas(label){
   var ctx = canvas.getContext("2d");
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#000";
-  /* QR (bag code) on the left */
+  /* QR (bag code) on the left, 176px = 22mm */
   var qr = qrcode(0, "M");
   qr.addData(pdaBagCode(label.code || ""));
   qr.make();
-  var n = qr.getModuleCount(), size = 192, cell = Math.floor(size / n);
-  var qrPx = cell * n, qrX = 16, qrY = Math.floor((H - qrPx) / 2);
+  var n = qr.getModuleCount(), size = 176, cell = Math.floor(size / n);
+  var qrPx = cell * n, qrX = 12, qrY = Math.floor((H - qrPx) / 2);
   for(var r = 0; r < n; r++) for(var c = 0; c < n; c++){
     if(qr.isDark(r, c)) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
   }
-  /* category (zh+en) / code / Chinese name / English name on the right */
-  var tx = qrX + qrPx + 16, tw = W - tx - 12;
-  function wrap(text, maxLines){
+  /* Right text column. Category and code: ONE line, font shrunk by
+     real measurement until it fits (never wraps, never cut). Names:
+     at most 2 lines, font shrunk until the wrap fits in 2 lines. */
+  var tx = qrX + qrPx + 14, tw = W - tx - 10;
+  function setFont(px, bold){ ctx.font = (bold ? "bold " : "") + px + "px sans-serif"; }
+  function fitOneLine(text, base, bold){
+    var px = base;
+    setFont(px, bold);
+    while(px > 8 && ctx.measureText(text).width > tw){ px -= 1; setFont(px, bold); }
+    return px;
+  }
+  function wrapLines(text){
     var out = [], cur = "";
     String(text || "").split(/\s+/).forEach(function(word){
-      var chars = /[\u4e00-\u9fff]/.test(word) ? word.split("") : [word];
-      chars.forEach(function(ch){
-        var cand = cur ? cur + (/[\u4e00-\u9fff]/.test(ch) || /[\u4e00-\u9fff]$/.test(cur) ? "" : " ") + ch : ch;
-        if(ctx.measureText(cand).width > tw && cur){ out.push(cur); cur = ch; }
+      if(!word) return;
+      var pieces = /[\u4e00-\u9fff]/.test(word) ? word.split("") : [word];
+      pieces.forEach(function(piece){
+        /* a single piece wider than the column gets split by char */
+        while(ctx.measureText(piece).width > tw && piece.length > 1){
+          var cut = piece.length - 1;
+          while(cut > 1 && ctx.measureText(piece.slice(0, cut)).width > tw) cut--;
+          if(cur){ out.push(cur); cur = ""; }
+          out.push(piece.slice(0, cut));
+          piece = piece.slice(cut);
+        }
+        var cand = cur ? cur + (/[\u4e00-\u9fff]/.test(piece) || /[\u4e00-\u9fff]$/.test(cur) ? "" : " ") + piece : piece;
+        if(ctx.measureText(cand).width > tw && cur){ out.push(cur); cur = piece; }
         else cur = cand;
       });
     });
     if(cur) out.push(cur);
-    return out.slice(0, maxLines);
+    return out;
   }
-  var y = 38;
-  ctx.font = "bold 22px sans-serif";
-  wrap(pdaLabelCat(label), 2).forEach(function(l){ ctx.fillText(l, tx, y, tw); y += 26; });
-  ctx.font = "bold 31px sans-serif";
-  wrap(String(label.code || ""), 2).forEach(function(l){ ctx.fillText(l, tx, y + 6, tw); y += 36; });
-  ctx.font = "24px sans-serif";
-  wrap(String(label.name || ""), 3).forEach(function(l){ if(y < H - 8){ ctx.fillText(l, tx, y + 4, tw); y += 29; } });
+  function fitTwoLines(text, base, bold){
+    var px = base;
+    setFont(px, bold);
+    var lines = wrapLines(text);
+    while(px > 8 && lines.length > 2){ px -= 1; setFont(px, bold); lines = wrapLines(text); }
+    return { px: px, lines: lines.slice(0, 2) };
+  }
+  var cat = pdaLabelCat(label), code = String(label.code || ""), name = String(label.name || "");
   var nameEn = pdaLabelNameEn(label);
-  if(nameEn){
-    ctx.font = "20px sans-serif";
-    wrap(nameEn, 3).forEach(function(l){ if(y < H - 4){ ctx.fillText(l, tx, y + 2, tw); y += 24; } });
-  }
+  var catPx = fitOneLine(cat, 21, true);
+  var codePx = fitOneLine(code, 30, true);
+  var nameFit = fitTwoLines(name, 24, false);
+  var enFit = nameEn ? fitTwoLines(nameEn, 20, false) : null;
+  var blocks = [
+    { px: catPx, bold: true, lines: [cat], gap: 4 },
+    { px: codePx, bold: true, lines: [code], gap: 4 },
+    { px: nameFit.px, bold: false, lines: nameFit.lines, gap: 2 }
+  ];
+  if(enFit) blocks.push({ px: enFit.px, bold: false, lines: enFit.lines, gap: 0 });
+  var totalH = 0;
+  blocks.forEach(function(b){ totalH += b.lines.length * b.px * 1.18 + b.gap; });
+  var y = Math.max(8, (H - totalH) / 2);
+  blocks.forEach(function(b){
+    setFont(b.px, b.bold);
+    b.lines.forEach(function(line){
+      y += b.px;
+      ctx.fillText(line, tx, y, tw);
+      y += b.px * 0.18;
+    });
+    y += b.gap;
+  });
   return canvas;
 }
 function pdaBlePrintLabel(label, copies){
