@@ -567,6 +567,46 @@
 </style>
   <style>/* normal browser: no safe-area top padding, only standalone PWA (below) */.topbar{padding-top:0}body{padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <style>/*header-safearea-v6*/html.pwa-standalone .topbar{padding-top:0!important}html.pwa-standalone #view-login:not(.hidden){min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 150px)}#view-login:not(.hidden){display:flex!important;flex-direction:column;justify-content:center;min-height:calc(100dvh - 150px)}</style>
+<style id="zptb-unified-v1">
+/* zptb-unified-v1: seven-site display unification, warehouse baseline.
+   Header / entry cards / buttons / sync row only — no logic change. */
+header.topbar{position:sticky;top:0;z-index:40;color:#fff;background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);box-shadow:0 1px 0 rgba(0,0,0,.15),0 6px 18px rgba(9,30,52,.22)}
+.topbar-in{max-width:1060px;margin:0 auto;min-height:56px;padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.topbar img.logo,.topbar img.brand-logo{height:34px;width:auto;max-width:72px;object-fit:contain;object-position:left center;flex:none;display:block;margin:0}
+.topbar h1{margin:0;min-width:0;line-height:1.25}
+.topbar .t-zh,.topbar .nm-zh{display:block;font-size:16px;font-weight:700;letter-spacing:.01em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .t-en,.topbar .site-name small,.topbar .sub{display:block;font-size:10px;font-weight:500;color:rgba(255,255,255,.72);opacity:1;letter-spacing:.03em;line-height:1.35;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .site-name,.topbar .brand{flex:1 1 auto;min-width:0}
+.topbar-actions,.top-actions,.top-right,.head-right{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.bell-btn{position:relative;flex:none;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.42);background:rgba(255,255,255,.07);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.bell-btn svg{width:18px;height:18px;display:block}
+.hub-btn,.hub-link{flex:none;height:36px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 10px;border:1px solid rgba(255,255,255,.42);border-radius:999px;background:rgba(255,255,255,.07);color:#fff;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none}
+.acct-pill{height:36px;min-height:36px;padding:0 12px;border-radius:999px;font-size:12.5px;line-height:1;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn{border-radius:9px;padding:10px 20px;font-size:14.5px;font-weight:600;min-height:3rem;line-height:1.45;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn.small{min-height:2.65rem;padding:7px 16px;font-size:13.5px}
+.sync-actions,.sync-btn-row{display:flex;gap:8px;flex-wrap:nowrap;width:100%}
+.sync-actions>.btn,.sync-actions>.sync-btn,.sync-btn-row>.btn,.sync-btn-row>.sync-btn{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync-bar .sync-btn,.sync-bar .pull-btn{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync-card,.sync-bar{padding:16px 18px;border-radius:14px}
+@media (max-width:640px){
+  .topbar-in{padding:10px;gap:6px}
+  .hub-btn,.hub-link{padding:0 8px;font-size:12px}
+  .acct-pill{padding:0 9px}
+}
+
+.home-grid{gap:26px}
+.home-card{border-radius:20px;padding:34px 28px;gap:10px}
+.home-card .hc-icon{width:54px;height:54px;border-radius:15px;margin-bottom:12px}
+.home-card .hc-icon svg{width:27px;height:27px}
+.home-card .hc-title{font-size:20px;font-weight:800}
+.home-card .hc-desc{font-size:14px;line-height:1.75}
+.home-card .hc-go{font-size:14.5px;padding-top:12px}
+/* PDA rows keep their own unified size (zh/en already same size) */
+.pda-scan-row .home-card,.pda-mid-row .home-card{padding:18px 10px;min-height:216px}
+.pda-scan-row .hc-icon,.pda-mid-row .hc-icon{width:48px;height:48px;margin-bottom:2px}
+.pda-scan-row .hc-title,.pda-mid-row .hc-title,.pda-scan-row .hc-desc,.pda-mid-row .hc-desc{font-size:clamp(15px,4.4vw,19px);line-height:1.35}
+@media (max-width:640px){.home-card{padding:24px 20px}.pda-scan-row .home-card,.pda-mid-row .home-card{padding:18px 10px}}
+</style>
 </head>
   <body>
     <div id="authGate" style="position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;">
@@ -8506,7 +8546,15 @@ var PDA_REPORTS_LS = "zptb_pda_reports_v1";
 var pdaClerks = [];
 try{ pdaClerks = JSON.parse(localStorage.getItem(PDA_CLERKS_LS) || "[]") || []; }catch(e){ pdaClerks = []; }
 var pdaState = { mode: "in", step: "person", person: null, row: null, error: "", notice: "", pendingNext: false, lastLabel: null };
-function isPdaPerm(){ return hasPerm("warehouse", "pda"); }
+function isPdaPerm(){
+  /* The PDA switch binds admins too: warehouse.pda off hides the scan
+     row / today / printer entries even for an admin (hasPerm lets
+     admins through everything, so read the switch directly). */
+  var u = cloud.user;
+  if(!u) return false;
+  var p = u.permissions || u.perms || null;
+  return !!(p && p.warehouse && p.warehouse.pda === true);
+}
 function isPdaOnly(){
   var u = cloud.user;
   if(!u || u.role === "admin") return false;
