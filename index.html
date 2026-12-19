@@ -4476,7 +4476,7 @@ function loadNotificationsOnce(){
   if(notifState.loaded || notifState.loading) return;
   if(!cloudToken()) return;
   notifState.loading = true;
-  apiJson("/api/notifications?limit=50").then(function(j){
+  apiJson("/api/notifications?limit=50&site=hub").then(function(j){
     notifState.items = (j && j.notifications) || [];
     notifState.unread = (j && typeof j.unread_count === "number") ? j.unread_count
       : notifState.items.filter(function(n){ return !n.read_at; }).length;
@@ -4551,7 +4551,7 @@ function markAllNotifsRead(){
   notifState.unread = 0;
   renderBellBadge();
   renderNotifList();
-  apiFetch("/api/notifications/read", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ all:true }) }).catch(function(){});
+  apiFetch("/api/notifications/read", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ all:true, site:'hub' }) }).catch(function(){});
 }
 /* ---------- permissions (tolerant of the API's permission shape) ---------- */
 /* explicitPerm returns true/false only when the permission is actually
