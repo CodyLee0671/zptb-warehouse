@@ -607,6 +607,46 @@ header.topbar{position:sticky;top:0;z-index:40;color:#fff;background:linear-grad
 .pda-scan-row .hc-title,.pda-mid-row .hc-title,.pda-scan-row .hc-desc,.pda-mid-row .hc-desc{font-size:clamp(15px,4.4vw,19px);line-height:1.35}
 @media (max-width:640px){.home-card{padding:24px 20px}.pda-scan-row .home-card,.pda-mid-row .home-card{padding:18px 10px}}
 </style>
+
+<style id="zptb-unified-v2">
+/* v2 audit: entry/panel titles zh=en same size; cards one size. */
+.op-title .en,.op-panel-title .en,.panel h2 .en,.panel h3 .en,.page-title .en,.course-name .en,.entry .t .en,.home-card .t .en,.card h2 .en,.big-new .en,.big-import .en{font-size:1em !important}
+.card p .en-line,.entry .d .en,.home-card .d .en{font-size:1em}
+.entries,.home-actions,.course-grid,.cards,.home-cards,.home-grid{gap:26px !important}
+.entry,.course-card{border-radius:20px;padding:34px 28px}
+@media (max-width:640px){.entry,.course-card{padding:24px 20px}}
+.home-card{padding:18px 14px !important;min-height:216px;align-items:center;text-align:center}
+.home-card .hc-icon{width:48px;height:48px;margin-bottom:2px}
+.home-card .hc-title{font-size:clamp(15px,4.4vw,19px);line-height:1.35}
+.home-hero h2 .hero-en{font-size:1em}
+</style>
+
+<style id="zptb-entry-unified">
+/* zptb-entry-unified: seven-site home entry cards, one spec.
+   Icon centred 54x54 r15 (glyph 27), English title 20px bold first
+   line, Chinese title 20px bold second line, short desc zh line +
+   en line at 14px, Open label 14.5px at the bottom. Same height,
+   padding 28x24, radius 20, centred. Display only. */
+.zptb-entry-card{display:flex !important;flex-direction:column;align-items:center;text-align:center !important;padding:28px 24px !important;min-height:240px;height:100%;border-radius:20px !important;gap:8px;box-sizing:border-box}
+.pda-mid-row .home-card.zptb-entry-card{padding:28px 24px !important;min-height:240px}
+.zptb-entry-card .zptb-entry-icon,.zptb-entry-card .hc-icon{width:54px;height:54px;border-radius:15px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;flex:none}
+.zptb-entry-card .zptb-entry-icon svg,.zptb-entry-card .hc-icon svg{width:27px;height:27px}
+.zptb-entry-card .zptb-entry-title{margin:0;font-size:20px !important;font-weight:800;line-height:1.35;text-align:center}
+.zptb-entry-card .zptb-entry-title-en,.zptb-entry-card .zptb-entry-title-zh{display:block;font-size:20px;font-weight:800;line-height:1.35;color:var(--ink)}
+.zptb-entry-card .zptb-entry-desc{flex:1;margin:0;font-size:14px !important;font-weight:400;line-height:1.6;color:var(--ink2);text-align:center}
+.zptb-entry-card .zptb-entry-desc-en{display:block;font-size:14px;margin-top:2px}
+.zptb-entry-card .zptb-entry-go,.zptb-entry-card .hc-go{margin-top:auto;padding-top:8px;font-size:14.5px;font-weight:700;text-align:center;justify-content:center}
+/* mobile two-col */
+@media (max-width:680px){
+.cards,.home-grid{grid-template-columns:1fr 1fr !important;gap:12px !important}
+.zptb-entry-card,.pda-mid-row .home-card.zptb-entry-card{padding:18px 10px !important;min-height:210px;gap:6px}
+.zptb-entry-card .zptb-entry-icon,.zptb-entry-card .hc-icon{width:44px;height:44px;border-radius:12px}
+.zptb-entry-card .zptb-entry-icon svg,.zptb-entry-card .hc-icon svg{width:22px;height:22px}
+.zptb-entry-card .zptb-entry-title,.zptb-entry-card .zptb-entry-title-en,.zptb-entry-card .zptb-entry-title-zh{font-size:clamp(15px,4.4vw,18px) !important}
+.zptb-entry-card .zptb-entry-desc,.zptb-entry-card .zptb-entry-desc-en{font-size:12.5px !important;line-height:1.5}
+.zptb-entry-card .zptb-entry-go,.zptb-entry-card .hc-go{font-size:13px}
+}
+</style>
 </head>
   <body>
     <div id="authGate" style="position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;">
@@ -653,7 +693,7 @@ header.topbar{position:sticky;top:0;z-index:40;color:#fff;background:linear-grad
           <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <div class="home-grid">
-          <div class="pda-scan-row" id="pdaScanRow">
+          <div class="pda-scan-row" id="pdaScanRow" style="display:none">
           <button type="button" class="home-card pda-scan-card scan-in" id="homePdaInBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg></span>
             <span class="hc-title">Scan In</span>
@@ -674,20 +714,20 @@ header.topbar{position:sticky;top:0;z-index:40;color:#fff;background:linear-grad
           </button>
           </div>
           <div class="pda-mid-row" id="pdaMidRow">
-          <button type="button" class="home-card lookup" id="homeLookupBtn">
+          <button type="button" class="home-card lookup zptb-entry-card" id="homeLookupBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><path d="M8 11h6M11 8v6"/></svg></span>
-            <span class="hc-title">Goods Lookup</span>
-            <span class="hc-desc">仓库货物查询 · 查还有什么货</span>
+            <span class="hc-title zptb-entry-title"><span class="zptb-entry-title-en">Goods Lookup</span><span class="zptb-entry-title-zh">仓库货物查询</span></span>
+            <span class="hc-desc zptb-entry-desc">查仓库里还有什么货。<span class="zptb-entry-desc-en">See what goods are in stock.</span></span>
             <span class="hc-go" data-homego></span>
           </button>
-          <button type="button" class="home-card check" id="homeCheckBtn">
+          <button type="button" class="home-card check zptb-entry-card" id="homeCheckBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><polyline points="8.2 11.2 10.4 13.4 14 9.6"/></svg></span>
-            <span class="hc-title">Stock Check</span>
-            <span class="hc-desc">查货 · 逐行核对数量</span>
+            <span class="hc-title zptb-entry-title"><span class="zptb-entry-title-en">Stock Check</span><span class="zptb-entry-title-zh">查货</span></span>
+            <span class="hc-desc zptb-entry-desc">逐行核对数量。<span class="zptb-entry-desc-en">Check quantities row by row.</span></span>
             <span class="hc-go" data-homego></span>
           </button>
           </div>
-          <div class="pda-mid-row" id="pdaLastRow">
+          <div class="pda-mid-row" id="pdaLastRow" style="display:none">
           <button type="button" class="home-card" id="homePdaTodayBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
             <span class="hc-title">Today's Records</span>
@@ -701,28 +741,28 @@ header.topbar{position:sticky;top:0;z-index:40;color:#fff;background:linear-grad
             <span class="hc-go" data-homego></span>
           </button>
           </div>
-          <button type="button" class="home-card" id="homeInvBtn">
+          <button type="button" class="home-card zptb-entry-card" id="homeInvBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></span>
-            <span class="hc-title" id="homeInvTitle"></span>
-            <span class="hc-desc" id="homeInvDesc"></span>
+            <span class="hc-title zptb-entry-title" id="homeInvTitle"></span>
+            <span class="hc-desc zptb-entry-desc" id="homeInvDesc"></span>
             <span class="hc-go" data-homego></span>
           </button>
-          <button type="button" class="home-card out" id="homeOutBtn">
+          <button type="button" class="home-card out zptb-entry-card" id="homeOutBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v5"/><path d="m9 15.5 3-3 3 3"/></svg></span>
-            <span class="hc-title" id="homeOutTitle"></span>
-            <span class="hc-desc" id="homeOutDesc"></span>
+            <span class="hc-title zptb-entry-title" id="homeOutTitle"></span>
+            <span class="hc-desc zptb-entry-desc" id="homeOutDesc"></span>
             <span class="hc-go" data-homego></span>
           </button>
-          <button type="button" class="home-card ledger" id="homeLedgerBtn">
+          <button type="button" class="home-card ledger zptb-entry-card" id="homeLedgerBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="m3.5 6 1 1 2-2"/><path d="m3.5 12 1 1 2-2"/><path d="m3.5 18 1 1 2-2"/></svg></span>
-            <span class="hc-title" id="homeLedgerTitle"></span>
-            <span class="hc-desc" id="homeLedgerDesc"></span>
+            <span class="hc-title zptb-entry-title" id="homeLedgerTitle"></span>
+            <span class="hc-desc zptb-entry-desc" id="homeLedgerDesc"></span>
             <span class="hc-go" data-homego></span>
           </button>
-          <button type="button" class="home-card settings" id="homeSettingsBtn">
+          <button type="button" class="home-card settings zptb-entry-card" id="homeSettingsBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.34-1.87l-.06-.06A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span>
-            <span class="hc-title" id="homeSettingsTitle"></span>
-            <span class="hc-desc" id="homeSettingsDesc"></span>
+            <span class="hc-title zptb-entry-title" id="homeSettingsTitle"></span>
+            <span class="hc-desc zptb-entry-desc" id="homeSettingsDesc"></span>
             <span class="hc-go" data-homego></span>
           </button>
         </div>
@@ -1090,7 +1130,7 @@ var I = {
     histViewT: "历史记录明细",
     status: "状态", photo: "照片", photosN: "张照片",
     itemWord: "货品",
-    homeInv: "入库", homeInvDesc: "新建或继续一张入库表，逐行录入货品、数量和照片，确认后放入仓库，也可导出 Excel。", homeGo: "进入 →", heroSub: "成品衣服 · 辅料 · 布料，逐行入库、出库与查货核对",
+    homeInv: "入库", homeInvDesc: "逐行录入货品、数量和照片，确认放入仓库。", homeGo: "进入 →", heroSub: "成品衣服 · 辅料 · 布料，逐行入库、出库与查货核对",
     homeCheck: "查货", homeCheckDesc: "选一张以前的入库表逐行核对：数量对打勾，不对打叉并填新数量，查完导出查货表。",
     backHome: "← 返回首页", backToSource: "← 重新选表",
     checkSrcT: "选择要查的入库表", checkSrcD: "点下面任意一份保存在本设备上的入库记录开始查货；也可以导入一张新的表格，导入后直接开始查货。",
@@ -1188,7 +1228,7 @@ var I = {
     checkDraftNote: "上次查货还没做完，进度已保存在本机，点这里接着查。",
     lkCountMsg: "共 {n} 条",
     lkLowMsg: "库存不足 {n} 条",
-    homeOut: "出库", homeOutDesc: "和货物查询一样能搜能看，点一件货填出库数量就能出库，出完仓库里自动只剩剩下的数量，每次出库都会留记录。",
+    homeOut: "出库", homeOutDesc: "搜货填出库数量，自动扣减并留记录。",
     outT: "出库", outD: "点任意一件货，填这次要出库多少、出库人是谁，确认后这件货在仓库里的数量会自动扣掉出库的数量，只剩剩下的。出库数量不能超过当前库存。出库不用审批，确认即生效；每次出库都会记入「出入库记录」，记得点「一键上传服务器」同步给其他人。",
     outPh: "输入品名、编码、颜色或码数…", outEmpty: "没有查到符合的货物。", outTapHint: "点开填写出库数量",
     outModalT: "出库", outCurQty: "当前库存", outQtyLbl: "出库数量", outQtyPh: "填这次出多少",
@@ -1204,8 +1244,8 @@ var I = {
     editSubmit: "提交修改申请", editSent: "修改申请已提交，等管理员批准后生效",
     editPending: "这件货已经有一个待批准的修改申请了，不用重复提交，等管理员批准就行",
     editFail: "提交失败，请检查网络后重试",
-    homeLedger: "出入库记录", homeLedgerDesc: "一条时间线看全仓的进出：什么时候入了什么、出了什么、数量多少、是谁入的谁出的，点开能看明细。",
-    homeSettings: "设置", homeSettingsDesc: "导入以前导出的表格，历史记录和查货记录都集中在这里查看和管理。",
+    homeLedger: "出入库记录", homeLedgerDesc: "看全仓进出时间、数量和经手人，点开明细。",
+    homeSettings: "设置", homeSettingsDesc: "导入旧表格，查看管理历史和查货记录。",
     ledgerT: "出入库记录", ledgerD: "按时间从新到旧排：每一次入库（入库表放入仓库、国内采购单查货入库）和每一次出库都记在这里，写清时间、货品、数量和经手人。点任意一条看这次的全部明细。旧的历史记录、查货记录、入库记录还在设置和国内货物页里，这里是把进出汇总到一起的总账。",
     ledgerPh: "搜索品名、编码、经手人…", ledgerEmpty: "还没有出入库记录。",
     mvAll: "全部", mvIn: "入库", mvOut: "出库", mvInBy: "入库人", mvOutBy: "出库人",
@@ -1285,7 +1325,7 @@ var I = {
     histViewT: "History Details",
     status: "Status", photo: "Photo", photosN: "photo(s)",
     itemWord: "Item",
-    homeInv: "Stock In", homeInvDesc: "Start or continue a stock-in sheet — enter goods, quantities and photos row by row, confirm and put them into the warehouse, or export to Excel.", homeGo: "Open →", heroSub: "Finished garments · accessories · fabrics — stock in, stock out and check, row by row",
+    homeInv: "Stock In", homeInvDesc: "Enter goods, quantities & photos, then stock in.", homeGo: "Open →", heroSub: "Finished garments · accessories · fabrics — stock in, stock out and check, row by row",
     homeCheck: "Stock Check", homeCheckDesc: "Pick a past stock-in sheet and check it row by row: tick if the quantity matches, cross and enter the new quantity if not, then export a check sheet.",
     backHome: "← Back to Home", backToSource: "← Choose Another Sheet",
     checkSrcT: "Choose a Stock-In Sheet to Check", checkSrcD: "Tap any stock-in record saved on this device to start checking, or import a new spreadsheet — checking starts right after import.",
@@ -1383,7 +1423,7 @@ var I = {
     checkDraftNote: "The last check is unfinished — its progress is saved on this device. Tap to carry on.",
     lkCountMsg: "{n} item(s)",
     lkLowMsg: "Low stock: {n}",
-    homeOut: "Stock Out", homeOutDesc: "Search and browse just like Goods Lookup — tap an item, enter how many go out, and the warehouse quantity drops to what is left. Every stock-out is recorded.",
+    homeOut: "Stock Out", homeOutDesc: "Enter quantity out — stock drops and is recorded.",
     outT: "Stock Out", outD: "Tap any item, enter how many are going out and who is taking them out, and confirm — the warehouse quantity for that item drops by that amount and shows what is left. The quantity cannot exceed the current stock. No approval is needed: a stock-out takes effect as soon as it is confirmed, and every stock-out is written into Stock Movements. Remember to tap “Upload to Server” so others see the new quantities.",
     outPh: "Type a name, code, colour or size…", outEmpty: "No matching goods found.", outTapHint: "Tap to enter a stock-out quantity",
     outModalT: "Stock Out", outCurQty: "Current Stock", outQtyLbl: "Stock-Out Qty", outQtyPh: "How many go out",
@@ -1399,8 +1439,8 @@ var I = {
     editSubmit: "Submit Edit Request", editSent: "Edit request submitted — it takes effect once an admin approves it",
     editPending: "An edit request for this item is already waiting for approval — no need to submit it again",
     editFail: "Could not submit — check your network and retry",
-    homeLedger: "Stock Movements", homeLedgerDesc: "One timeline of everything moving in and out: when it happened, what came in or went out, how many, and who did it — tap one to see the details.",
-    homeSettings: "Settings", homeSettingsDesc: "Import spreadsheets exported before, and view or manage history and stock-check records in one place.",
+    homeLedger: "Stock Movements", homeLedgerDesc: "See in/out time, quantity & who; tap for details.",
+    homeSettings: "Settings", homeSettingsDesc: "Import old sheets; view history & check records.",
     ledgerT: "Stock Movements", ledgerD: "Newest first: every stock-in (a stock-in sheet put into the warehouse, or a China purchase order checked and stocked in) and every stock-out is recorded here with its time, goods, quantities and the person who did it. Tap any entry for its full details. The older count history, check records and stock-in records are still in Settings and on the China Goods page — this page brings all the ins and outs together in one ledger.",
     ledgerPh: "Search name, code or person…", ledgerEmpty: "No stock movements yet.",
     mvAll: "All", mvIn: "In", mvOut: "Out", mvInBy: "Stocked in by", mvOutBy: "Taken out by",
@@ -1734,14 +1774,14 @@ function render(){
   document.getElementById("exportBtnText").textContent = t("exportExcel");
   document.getElementById("stockInBtnText").textContent = t("stockInBtn");
   /* ---------- views (home / inventory / stock check) ---------- */
-  document.getElementById("homeInvTitle").textContent = t("homeInv");
-  document.getElementById("homeInvDesc").textContent = t("homeInvDesc");
-  document.getElementById("homeOutTitle").textContent = t("homeOut");
-  document.getElementById("homeOutDesc").textContent = t("homeOutDesc");
-  document.getElementById("homeLedgerTitle").textContent = t("homeLedger");
-  document.getElementById("homeLedgerDesc").textContent = t("homeLedgerDesc");
-  document.getElementById("homeSettingsTitle").textContent = t("homeSettings");
-  document.getElementById("homeSettingsDesc").textContent = t("homeSettingsDesc");
+  document.getElementById("homeInvTitle").innerHTML = '<span class="zptb-entry-title-en">Stock In</span><span class="zptb-entry-title-zh">入库</span>';
+  document.getElementById("homeInvDesc").innerHTML = esc(I.zh.homeInvDesc) + '<span class="zptb-entry-desc-en">' + esc(I.en.homeInvDesc) + '</span>';
+  document.getElementById("homeOutTitle").innerHTML = '<span class="zptb-entry-title-en">Stock Out</span><span class="zptb-entry-title-zh">出库</span>';
+  document.getElementById("homeOutDesc").innerHTML = esc(I.zh.homeOutDesc) + '<span class="zptb-entry-desc-en">' + esc(I.en.homeOutDesc) + '</span>';
+  document.getElementById("homeLedgerTitle").innerHTML = '<span class="zptb-entry-title-en">Stock Movements</span><span class="zptb-entry-title-zh">出入库记录</span>';
+  document.getElementById("homeLedgerDesc").innerHTML = esc(I.zh.homeLedgerDesc) + '<span class="zptb-entry-desc-en">' + esc(I.en.homeLedgerDesc) + '</span>';
+  document.getElementById("homeSettingsTitle").innerHTML = '<span class="zptb-entry-title-en">Settings</span><span class="zptb-entry-title-zh">设置</span>';
+  document.getElementById("homeSettingsDesc").innerHTML = esc(I.zh.homeSettingsDesc) + '<span class="zptb-entry-desc-en">' + esc(I.en.homeSettingsDesc) + '</span>';
   document.getElementById("lookupTitleEl").textContent = t("lookupT");
   document.getElementById("lookupDesc").textContent = t("lookupD");
   document.getElementById("lookupInput").placeholder = t("lookupPh");
@@ -9921,6 +9961,24 @@ document.getElementById("lkLowOnly").addEventListener("change", function(){
   lkFilter.lowOnly = this.checked;
   renderLookup();
 });
+
+/* Re-check permissions when returning to this page: toggling a switch
+   in the hub (e.g. turning warehouse.pda off for an admin) must hide
+   the entries here without needing a full reload / cache clear. */
+var __permRefreshAt = 0;
+function refreshPerms(){
+  var now = Date.now();
+  if(now - __permRefreshAt < 5000 || !cloud.user) return;
+  __permRefreshAt = now;
+  apiJson("/api/auth/me").then(function(j){
+    var u = j.user || j.me || j;
+    if(u && (u.username || u.name)){ cloud.user = u; saveCloud(); render(); }
+  }).catch(function(){});
+}
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshPerms(); });
+window.addEventListener("pageshow", refreshPerms);
+window.addEventListener("focus", refreshPerms);
+
 /* ---------- init: first-login wipe, /me, then start ---------- */
 window.__authReady.then(function(){
   if(!cloud.wiped){
