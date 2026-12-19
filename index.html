@@ -179,6 +179,18 @@
       .home-card .hc-title{ font-size:20px; font-weight:800; }
       .home-card .hc-desc{ color:var(--ink2); font-size:14px; line-height:1.75; }
       .home-card .hc-go{ margin-top:auto; padding-top:8px; color:var(--blue); font-weight:700; font-size:14.5px; }
+      /* PDA home layout: three scan entries in one row, then
+         check/lookup, then today/printer. English big, Chinese small. */
+      .pda-scan-row{ grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+      .pda-mid-row{ grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+      .pda-scan-row .home-card, .pda-mid-row .home-card{ padding:22px 12px; align-items:center; text-align:center; gap:6px; }
+      .pda-scan-row .hc-icon, .pda-mid-row .hc-icon{ margin-bottom:2px; }
+      .pda-scan-card .hc-title{ font-size:clamp(16px,4.6vw,21px); line-height:1.25; }
+      .pda-mid-row .hc-title{ font-size:clamp(17px,4.8vw,21px); line-height:1.25; }
+      .pda-scan-row .hc-desc, .pda-mid-row .hc-desc{ font-size:13px; line-height:1.5; }
+      .pda-scan-card.scan-in .hc-icon{ background:var(--green); color:#fff; }
+      .pda-scan-card.scan-out .hc-icon{ background:var(--red); color:#fff; }
+      .pda-scan-card.scan-check .hc-icon{ background:var(--yellow); color:#22303d; }
       /* ---------- view head ---------- */
       .view-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
       .view-head h2{ font-size:19px; margin:0; flex:1; min-width:140px; }
@@ -328,6 +340,18 @@
       .pda-label-qr svg{ width:20mm; height:20mm; }
       .lk-print{ margin-top:8px; }
       .pda-label-preview{ display:flex; justify-content:center; margin:12px 0; }
+      .pda-big-toast{ position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); z-index:9999; max-width:88vw; background:#12293f; color:#fff; font-size:26px; font-weight:800; line-height:1.45; text-align:center; padding:26px 30px; border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.45); }
+      .pda-big-toast.err{ background:#b42318; }
+      .pda-big-toast.ok{ background:#067647; }
+      .prt-status{ background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin:12px 0; }
+      .prt-status .prt-big{ font-size:24px; font-weight:900; line-height:1.3; }
+      .prt-status .prt-small{ font-size:14px; color:var(--ink2); margin-top:4px; line-height:1.6; }
+      .prt-dev{ display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--radius); padding:14px; margin-bottom:10px; }
+      .prt-dev .prt-name{ flex:1; min-width:0; font-size:19px; font-weight:800; word-break:break-all; }
+      .prt-dev .prt-meta{ font-size:13px; color:var(--ink2); margin-top:2px; }
+      .prt-actions{ display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+      .prt-actions .btn{ font-size:17px; padding:14px 18px; }
+      .prt-actions .btn small{ display:block; font-size:12px; font-weight:600; opacity:.85; }
       .lookup-row.low{ background:var(--red-bg); border-color:var(--red-line); }
       .lookup-row.low .lk-name{ color:var(--red); }
       .lookup-row.low .lk-qty{ color:var(--red); }
@@ -585,42 +609,54 @@
           <button type="button" class="btn pull-btn">刷新拉取 / Refresh</button>
         </div>
         <div class="home-grid">
-          <button type="button" class="home-card" id="homePdaInBtn">
-            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg></span>
-            <span class="hc-title">扫码入库</span>
-            <span class="hc-desc">Scan Stock In · 巴枪 PDA</span>
+          <div class="pda-scan-row" id="pdaScanRow">
+          <button type="button" class="home-card pda-scan-card scan-in" id="homePdaInBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg></span>
+            <span class="hc-title">Scan In</span>
+            <span class="hc-desc">扫码入库</span>
             <span class="hc-go" data-homego></span>
           </button>
-          <button type="button" class="home-card" id="homePdaOutBtn">
-            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 21h16"/></svg></span>
-            <span class="hc-title">扫码出库</span>
-            <span class="hc-desc">Scan Stock Out · 巴枪 PDA</span>
+          <button type="button" class="home-card pda-scan-card scan-out" id="homePdaOutBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg></span>
+            <span class="hc-title">Scan Out</span>
+            <span class="hc-desc">扫码出库</span>
             <span class="hc-go" data-homego></span>
           </button>
-          <button type="button" class="home-card" id="homePdaCheckBtn">
-            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="m8.5 11 2 2 3.5-4"/></svg></span>
-            <span class="hc-title">扫码查货</span>
-            <span class="hc-desc">Scan Stock Check · 巴枪 PDA</span>
+          <button type="button" class="home-card pda-scan-card scan-check" id="homePdaCheckBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg></span>
+            <span class="hc-title">Scan Check</span>
+            <span class="hc-desc">扫码查货</span>
+            <span class="hc-go" data-homego></span>
+          </button>
+          </div>
+          <div class="pda-mid-row" id="pdaMidRow">
+          <button type="button" class="home-card check" id="homeCheckBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><polyline points="8.2 11.2 10.4 13.4 14 9.6"/></svg></span>
+            <span class="hc-title">Stock Check</span>
+            <span class="hc-desc">查货 · 逐行核对数量</span>
             <span class="hc-go" data-homego></span>
           </button>
           <button type="button" class="home-card lookup" id="homeLookupBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><path d="M8 11h6M11 8v6"/></svg></span>
-            <span class="hc-title" id="homeLookupTitle"></span>
-            <span class="hc-desc" id="homeLookupDesc"></span>
+            <span class="hc-title">Goods Lookup</span>
+            <span class="hc-desc">仓库货物查询 · 查还有什么货</span>
             <span class="hc-go" data-homego></span>
           </button>
-          <button type="button" class="home-card check" id="homeCheckBtn">
-            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><polyline points="8.2 11.2 10.4 13.4 14 9.6"/></svg></span>
-            <span class="hc-title" id="homeCheckTitle"></span>
-            <span class="hc-desc" id="homeCheckDesc"></span>
-            <span class="hc-go" data-homego></span>
-          </button>
+          </div>
+          <div class="pda-mid-row" id="pdaLastRow">
           <button type="button" class="home-card" id="homePdaTodayBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
-            <span class="hc-title">今日记录</span>
-            <span class="hc-desc">Today's Scan Records · 巴枪 PDA</span>
+            <span class="hc-title">Today's Records</span>
+            <span class="hc-desc">今日记录</span>
             <span class="hc-go" data-homego></span>
           </button>
+          <button type="button" class="home-card" id="homePdaPrinterBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+            <span class="hc-title">Printer Settings</span>
+            <span class="hc-desc">打印机设置 · NIIMBOT B3S_P</span>
+            <span class="hc-go" data-homego></span>
+          </button>
+          </div>
           <button type="button" class="home-card" id="homeInvBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></span>
             <span class="hc-title" id="homeInvTitle"></span>
@@ -798,6 +834,14 @@
           <h2>今日记录 Today's Scan Records</h2>
         </div>
         <div id="pdaTodayList"></div>
+      </div>
+
+      <div id="pdaPrinterView" class="hidden">
+        <div class="view-head">
+          <button type="button" class="btn small back-btn" id="pdaPrinterBackBtn">← Back 返回主页</button>
+          <h2>Printer Settings 打印机设置</h2>
+        </div>
+        <div id="pdaPrinterBody"></div>
       </div>
 
       <div id="ledgerView" class="hidden">
@@ -1648,10 +1692,6 @@ function render(){
   /* ---------- views (home / inventory / stock check) ---------- */
   document.getElementById("homeInvTitle").textContent = t("homeInv");
   document.getElementById("homeInvDesc").textContent = t("homeInvDesc");
-  document.getElementById("homeCheckTitle").textContent = t("homeCheck");
-  document.getElementById("homeCheckDesc").textContent = t("homeCheckDesc");
-  document.getElementById("homeLookupTitle").textContent = t("homeLookup");
-  document.getElementById("homeLookupDesc").textContent = t("homeLookupDesc");
   document.getElementById("homeOutTitle").textContent = t("homeOut");
   document.getElementById("homeOutDesc").textContent = t("homeOutDesc");
   document.getElementById("homeLedgerTitle").textContent = t("homeLedger");
@@ -1710,8 +1750,10 @@ function render(){
   document.getElementById("ledgerView").classList.toggle("hidden", ui.view !== "ledger");
   document.getElementById("pdaView").classList.toggle("hidden", ui.view !== "pda");
   document.getElementById("pdaTodayView").classList.toggle("hidden", ui.view !== "pdaToday");
+  document.getElementById("pdaPrinterView").classList.toggle("hidden", ui.view !== "pdaPrinter");
   if(ui.view === "pda" && typeof renderPda === "function") renderPda();
   if(ui.view === "pdaToday" && typeof renderPdaToday === "function") renderPdaToday();
+  if(ui.view === "pdaPrinter" && typeof renderPdaPrinter === "function") renderPdaPrinter();
   document.getElementById("invFab").classList.toggle("hidden", ui.view !== "inventory");
   document.getElementById("checkFab").classList.toggle("hidden", ui.view !== "check");
   if(ui.view === "domestic" && typeof renderDomRecords === "function") renderDomRecords();
@@ -4380,6 +4422,9 @@ function applyPerms(){
   gate("homePdaOutBtn", isPdaPerm());
   gate("homePdaCheckBtn", isPdaPerm());
   gate("homePdaTodayBtn", isPdaPerm());
+  gate("homePdaPrinterBtn", isPdaPerm());
+  gate("pdaScanRow", isPdaPerm());
+  gate("pdaLastRow", isPdaPerm());
   gate("lookupScanBtn", isPdaOnly());
   gate("pdaPrintRow", hasPerm("warehouse", "manage"));
   /* Outbound page + button: warehouse.outbound only (with the edit
@@ -8986,14 +9031,146 @@ function pdaPrintWindow(title, bodyHtml, extraCss){
     + bodyHtml + "</body></html>");
   w.document.close();
 }
+
+/* ---------- NIIMBOT printer via PDA app (window.ZptbPrinter) ----------
+   Inside the ZPTB PDA app the native bridge prints 50x30 labels with
+   the vendor SDK; in a plain browser this is absent and the label
+   modal keeps Web Bluetooth / preview print. Events arrive through
+   window.__zptbPrinterEvent(jsonString). */
+function pdaNativePrinter(){
+  return (window.ZptbPrinter && typeof window.ZptbPrinter.printLabel === "function")
+    ? window.ZptbPrinter : null;
+}
+var pdaPrinterState = { status: null, devices: [], scanning: false, printWaiter: null };
+function pdaBigToast(msg, kind, ms){
+  var old = document.getElementById("pdaBigToast");
+  if(old) old.remove();
+  var el = document.createElement("div");
+  el.id = "pdaBigToast";
+  el.className = "pda-big-toast" + (kind ? " " + kind : "");
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.remove(); }, ms || 4500);
+}
+window.__zptbPrinterEvent = function(json){
+  var ev;
+  try{ ev = JSON.parse(json); }catch(e){ return; }
+  if(ev.type === "status"){
+    pdaPrinterState.status = ev;
+    if(ui.view === "pdaPrinter") renderPdaPrinter();
+  } else if(ev.type === "scan"){
+    pdaPrinterState.devices = ev.devices || [];
+    pdaPrinterState.scanning = !!ev.scanning;
+    if(ui.view === "pdaPrinter") renderPdaPrinter();
+  } else if(ev.type === "print"){
+    if(ev.state === "done"){
+      pdaBigToast("✓ " + ev.message, "ok", 4000);
+      if(pdaPrinterState.printWaiter){ pdaPrinterState.printWaiter.resolve(); pdaPrinterState.printWaiter = null; }
+    } else if(ev.state === "error"){
+      pdaBigToast("✕ " + ev.message, "err", 8000);
+      if(pdaPrinterState.printWaiter){ pdaPrinterState.printWaiter.reject(new Error(ev.message)); pdaPrinterState.printWaiter = null; }
+    } else {
+      pdaBigToast(ev.message, "", 60000);
+    }
+    if(ui.view === "pdaPrinter" && (ev.state === "done" || ev.state === "error")) renderPdaPrinter();
+  }
+};
+function pdaNativePrintLabel(label, copies){
+  var bridge = pdaNativePrinter();
+  if(!bridge) return Promise.reject(new Error("不在巴枪App里 Not in PDA app"));
+  return new Promise(function(resolve, reject){
+    pdaPrinterState.printWaiter = { resolve: resolve, reject: reject };
+    bridge.printLabel(JSON.stringify({
+      cat: pdaLabelCat(label), code: String(label.code || ""),
+      name: String(label.name || ""), nameEn: pdaLabelNameEn(label),
+      qr: pdaBagCode(label.code || ""), copies: copies
+    }));
+  });
+}
+/* ---------- Printer Settings page (English big, Chinese small) ---------- */
+function renderPdaPrinter(){
+  var wrap = document.getElementById("pdaPrinterBody");
+  if(!wrap) return;
+  var bridge = pdaNativePrinter();
+  if(!bridge){
+    wrap.innerHTML = '<div class="prt-status"><div class="prt-big">Please use the ZPTB PDA App</div>'
+      + '<div class="prt-small">打印机设置只在巴枪 App 里可用，请在巴枪上打开仓储系统设置打印机。'
+      + ' Printer settings only work inside the PDA app.</div></div>';
+    return;
+  }
+  if(!pdaPrinterState.status){
+    try{ pdaPrinterState.status = JSON.parse(bridge.getStatus()); }catch(e){}
+  }
+  var st = pdaPrinterState.status || {};
+  var statusBig, statusSmall;
+  if(st.connected){
+    statusBig = "Connected: " + (st.name || "B3S_P");
+    statusSmall = "已连接 " + (st.address || "");
+    if(st.battery > 0) statusSmall += " · Battery 电量 " + st.battery + "/4";
+    if(st.paper === 1) statusSmall += " · ⚠ Out of paper 缺纸";
+    else if(st.paper === 0) statusSmall += " · Paper OK 有纸";
+    if(st.cover === 0) statusSmall += " · ⚠ Cover open 上盖打开";
+  } else if(st.connecting){
+    statusBig = "Connecting…";
+    statusSmall = "正在连接打印机…";
+  } else if(st.bluetoothOn === false){
+    statusBig = "Bluetooth is OFF";
+    statusSmall = "蓝牙没打开，请先打开巴枪蓝牙。";
+  } else {
+    statusBig = "Not connected";
+    statusSmall = "未连接" + (st.savedName ? " · 上次打印机 Last: " + st.savedName + "（会自动连接 auto-connects）" : " · 点 Search 搜索打印机");
+  }
+  var html = '<div class="prt-status"><div class="prt-big">' + esc(statusBig) + '</div>'
+    + '<div class="prt-small">' + esc(statusSmall) + '</div></div>'
+    + '<div class="prt-actions">'
+    + '<button type="button" class="btn primary" id="prtScanBtn">'
+    + (pdaPrinterState.scanning ? "Searching… 搜索中" : "Search Printers") + "<small>搜索打印机</small></button>"
+    + '<button type="button" class="btn gold" id="prtTestBtn">Test Print<small>测试打印 50×30</small></button>'
+    + (st.connected ? '<button type="button" class="btn" id="prtDiscBtn">Disconnect<small>断开连接</small></button>' : "")
+    + "</div>";
+  if(pdaPrinterState.devices.length){
+    html += pdaPrinterState.devices.map(function(d, i){
+      var meta = [];
+      if(d.saved) meta.push("Last used 上次用的");
+      if(d.bonded) meta.push("Paired 已配对");
+      meta.push(d.address || "");
+      var isConn = st.connected && st.address === d.address;
+      return '<div class="prt-dev"><div style="flex:1;min-width:0"><div class="prt-name">' + esc(d.name || "Printer") + '</div>'
+        + '<div class="prt-meta">' + esc(meta.join(" · ")) + '</div></div>'
+        + (isConn ? '<span class="btn small" style="pointer-events:none">Connected 已连接</span>'
+                  : '<button type="button" class="btn primary" data-prt-connect="' + i + '">Connect 连接</button>')
+        + "</div>";
+    }).join("");
+  } else if(!pdaPrinterState.scanning){
+    html += '<div class="empty"><p>No printers yet. Tap Search Printers.<br>还没有打印机，点上面搜索。</p></div>';
+  }
+  wrap.innerHTML = html;
+  var scanBtn = document.getElementById("prtScanBtn");
+  if(scanBtn) scanBtn.addEventListener("click", function(){
+    pdaPrinterState.scanning = true; renderPdaPrinter();
+    bridge.scanPrinters();
+  });
+  var testBtn = document.getElementById("prtTestBtn");
+  if(testBtn) testBtn.addEventListener("click", function(){ bridge.testPrint(); });
+  var discBtn = document.getElementById("prtDiscBtn");
+  if(discBtn) discBtn.addEventListener("click", function(){ bridge.disconnectPrinter(); });
+  wrap.querySelectorAll("[data-prt-connect]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var d = pdaPrinterState.devices[parseInt(btn.getAttribute("data-prt-connect"), 10)];
+      if(d) bridge.connectPrinter(d.address, d.name);
+    });
+  });
+}
 function pdaShowLabel(label){
   var copies = Math.max(1, label.copies || 1);
   var html = '<h3>打印条码 Print Label · 50×30mm</h3>'
     + '<div class="pda-label-preview">' + pdaLabelHtml(label) + '</div>'
     + '<div class="field"><label>打印几张 Copies</label>'
     + '<input type="number" inputmode="numeric" min="1" max="200" step="1" id="pdaLabelCopies" value="' + copies + '" /></div>'
-    + '<p class="desc">类别（中英）、编号、品名、英文品名（有才显示）、二维码。蓝牙打印精臣 B3S_P 还没在真机上验证过，打不出来就用预览打印。'
-    + ' Bluetooth printing to the NIIMBOT B3S_P is not yet verified on real hardware — use preview print if it fails.</p>'
+    + '<p class="desc">类别（中英）、编号、品名、英文品名（有才显示）、二维码。'
+    + (pdaNativePrinter()
+        ? '点蓝牙打印，巴枪会自动连接上次的打印机。Tap Bluetooth Print — the PDA auto-connects to the last printer.</p>'
+        : '蓝牙打印精臣 B3S_P 还没在真机上验证过，打不出来就用预览打印。 Bluetooth printing to the NIIMBOT B3S_P is not yet verified on real hardware — use preview print if it fails.</p>')
     + '<div class="row-btns"><button type="button" class="btn" id="pdaLabelClose">关闭 Close</button>'
     + '<button type="button" class="btn" id="pdaLabelPrint">预览打印 Preview Print</button>'
     + '<button type="button" class="btn primary" id="pdaLabelBle">蓝牙打印 Bluetooth Print</button></div>';
@@ -9013,12 +9190,13 @@ function pdaShowLabel(label){
   });
   document.getElementById("pdaLabelBle").addEventListener("click", function(){
     var btn = this; btn.disabled = true; btn.textContent = "连接打印机… Connecting…";
-    pdaBlePrintLabel(label, labelCopies()).then(function(){
-      toast("已发送到打印机 Sent to printer", 5000);
+    var printFn = pdaNativePrinter() ? pdaNativePrintLabel : pdaBlePrintLabel;
+    printFn(label, labelCopies()).then(function(){
+      if(!pdaNativePrinter()) toast("已发送到打印机 Sent to printer", 5000);
       closeModal(); setTimeout(pdaFocusScan, 60);
     }).catch(function(err){
       btn.disabled = false; btn.textContent = "蓝牙打印 Bluetooth Print";
-      toast("蓝牙打印失败：" + errText(err) + "。请用预览打印。Bluetooth print failed — use preview print.", 9000);
+      if(!pdaNativePrinter()) toast("蓝牙打印失败：" + errText(err) + "。请用预览打印。Bluetooth print failed — use preview print.", 9000);
     });
   });
 }
@@ -9535,6 +9713,8 @@ function pdaLookupScan(raw){
   on("homePdaTodayBtn", function(){ ui.view = "pdaToday"; render(); window.scrollTo(0, 0); });
   on("pdaBackBtn", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
   on("pdaTodayBackBtn", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
+  on("homePdaPrinterBtn", function(){ ui.view = "pdaPrinter"; render(); window.scrollTo(0, 0); });
+  on("pdaPrinterBackBtn", function(){ ui.view = "home"; render(); window.scrollTo(0, 0); });
   on("pdaPrintRosterBtn", pdaPrintRoster);
   on("pdaPrintBookBtn", pdaPrintBook);
   on("lookupScanBtn", function(){
@@ -9565,7 +9745,7 @@ render = function(){
      user without the permission never stays on the gated page. */
   if(ui.view === "stockout" && cloud.user && !canOutbound()) ui.view = "home";
   if(ui.view === "ledger" && cloud.user && !canViewWarehouse()) ui.view = "home";
-  if((ui.view === "pda" || ui.view === "pdaToday") && cloud.user && !isPdaPerm()) ui.view = "home";
+  if((ui.view === "pda" || ui.view === "pdaToday" || ui.view === "pdaPrinter") && cloud.user && !isPdaPerm()) ui.view = "home";
   if(ui.view === "lookup" && cloud.user && isPdaOnly()){ /* PDA-only lookup is read-only scan lookup */ }
   if(ui.view === "inventory" && cloud.user && isPdaOnly()) ui.view = "home";
   if(ui.view === "domestic" && cloud.user && isPdaOnly()) ui.view = "home";
