@@ -179,15 +179,19 @@
       .home-card .hc-title{ font-size:20px; font-weight:800; }
       .home-card .hc-desc{ color:var(--ink2); font-size:14px; line-height:1.75; }
       .home-card .hc-go{ margin-top:auto; padding-top:8px; color:var(--blue); font-weight:700; font-size:14.5px; }
-      /* PDA home layout: three scan entries in one row, then
-         check/lookup, then today/printer. English big, Chinese small. */
+      /* PDA home layout, all entries one unified size/style:
+         scan in/out/check in one row, then goods lookup + stock
+         check, then today's records + printer settings. English and
+         Chinese at the SAME font size. */
       .pda-scan-row{ grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
       .pda-mid-row{ grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-      .pda-scan-row .home-card, .pda-mid-row .home-card{ padding:22px 12px; align-items:center; text-align:center; gap:6px; }
-      .pda-scan-row .hc-icon, .pda-mid-row .hc-icon{ margin-bottom:2px; }
-      .pda-scan-card .hc-title{ font-size:clamp(16px,4.6vw,21px); line-height:1.25; }
-      .pda-mid-row .hc-title{ font-size:clamp(17px,4.8vw,21px); line-height:1.25; }
-      .pda-scan-row .hc-desc, .pda-mid-row .hc-desc{ font-size:13px; line-height:1.5; }
+      .pda-scan-row .home-card, .pda-mid-row .home-card{ padding:18px 10px; min-height:216px; height:100%;
+        align-items:center; text-align:center; gap:6px; }
+      .pda-scan-row .hc-icon, .pda-mid-row .hc-icon{ width:48px; height:48px; margin-bottom:2px; }
+      .pda-scan-row .hc-title, .pda-mid-row .hc-title,
+      .pda-scan-row .hc-desc, .pda-mid-row .hc-desc{
+        font-size:clamp(15px,4.4vw,19px); line-height:1.35; }
+      .pda-scan-row .hc-desc, .pda-mid-row .hc-desc{ font-weight:700; }
       .pda-scan-card.scan-in .hc-icon{ background:var(--green); color:#fff; }
       .pda-scan-card.scan-out .hc-icon{ background:var(--red); color:#fff; }
       .pda-scan-card.scan-check .hc-icon{ background:var(--yellow); color:#22303d; }
@@ -630,16 +634,16 @@
           </button>
           </div>
           <div class="pda-mid-row" id="pdaMidRow">
-          <button type="button" class="home-card check" id="homeCheckBtn">
-            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><polyline points="8.2 11.2 10.4 13.4 14 9.6"/></svg></span>
-            <span class="hc-title">Stock Check</span>
-            <span class="hc-desc">查货 · 逐行核对数量</span>
-            <span class="hc-go" data-homego></span>
-          </button>
           <button type="button" class="home-card lookup" id="homeLookupBtn">
             <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><path d="M8 11h6M11 8v6"/></svg></span>
             <span class="hc-title">Goods Lookup</span>
             <span class="hc-desc">仓库货物查询 · 查还有什么货</span>
+            <span class="hc-go" data-homego></span>
+          </button>
+          <button type="button" class="home-card check" id="homeCheckBtn">
+            <span class="hc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><polyline points="8.2 11.2 10.4 13.4 14 9.6"/></svg></span>
+            <span class="hc-title">Stock Check</span>
+            <span class="hc-desc">查货 · 逐行核对数量</span>
             <span class="hc-go" data-homego></span>
           </button>
           </div>
