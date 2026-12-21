@@ -4716,7 +4716,10 @@ function applyPerms(){
   if(hb) hb.style.display = (window.ZptbPrinter || (cloud.user && typeof isPdaOnly === "function" && isPdaOnly())) ? "none" : "";
   if(cloud.user) loadNotificationsOnce();
   if(!cloud.user) return;
-  function gate(id, ok){ var el = document.getElementById(id); if(el) el.style.display = ok ? "" : "none"; }
+  /* Entry cards carry display:flex !important (unified card style),
+     which beats a plain inline display:none — a gated-off entry stayed
+     visible and then bounced silently on tap. Hide with !important. */
+  function gate(id, ok){ var el = document.getElementById(id); if(!el) return; if(ok) el.style.removeProperty("display"); else el.style.setProperty("display", "none", "important"); }
   gate("homeSettingsBtn", hasPerm("warehouse", "manage"));
   gate("homeInvBtn", hasPerm("warehouse", "view"));
   gate("homeLookupBtn", hasPerm("warehouse", "view") || isPdaOnly());
@@ -10220,7 +10223,10 @@ document.addEventListener("click", function(ev){
 });
 document.querySelectorAll(".pull-btn").forEach(function(b){ b.addEventListener("click", function(){ doPullRefresh(false); }); });
 document.getElementById("homeLookupBtn").addEventListener("click", function(){
-  if(!hasPerm("warehouse", "view")) return;
+  /* PDA-only accounts get read-only goods lookup (the entry gate and
+     the in-page scan button already allow them); requiring warehouse
+     view here made the visible card do nothing on tap. */
+  if(!hasPerm("warehouse", "view") && !isPdaOnly()) return;
   ui.view = "lookup"; render(); window.scrollTo(0, 0);
   refreshLookupFromServer();
   fetchLowStockThreshold();
