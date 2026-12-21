@@ -314,6 +314,8 @@
       /* PDA 巴枪扫码 */
       .pda-big{ display:block; width:100%; padding:18px 14px; font-size:19px; font-weight:800; border-radius:14px; margin:12px 0; }
       .pda-step{ font-size:19px; font-weight:800; margin:10px 0 12px; line-height:1.5; }
+.pda-scanner-status{ font-size:14px; font-weight:700; color:#10304f; background:#eef3f8; border-radius:10px; padding:8px 12px; margin:0 0 12px; line-height:1.5; }
+.pda-scanner-status:empty{ display:none; }
       .pda-scan{ width:100%; font-size:22px; padding:16px 14px; border:3px solid var(--blue); border-radius:14px; box-sizing:border-box; }
       .pda-cam-overlay{ position:fixed; inset:0; z-index:9999; background:#0b1622; color:#fff; display:flex; flex-direction:column; padding:16px; box-sizing:border-box; }
       .pda-cam-title{ font-size:22px; font-weight:800; margin:4px 0 10px; }
@@ -347,6 +349,68 @@
       .pda-big-toast{ position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); z-index:9999; max-width:88vw; background:#12293f; color:#fff; font-size:26px; font-weight:800; line-height:1.45; text-align:center; padding:26px 30px; border-radius:18px; box-shadow:0 18px 50px rgba(0,0,0,.45); }
       .pda-big-toast.err{ background:#b42318; }
       .pda-big-toast.ok{ background:#067647; }
+/* ---- PDA scan page redesign: navy/gold, big type, tidy buttons ---- */
+#pdaView .view-head{ max-width:620px; margin:0 auto 14px; }
+#pdaView .view-head{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+#pdaView .view-head h2{ font-size:26px; font-weight:900; color:var(--navy); margin:0; line-height:1.3; }
+#pdaView .back-btn{ flex:none; }
+#pdaBody{ max-width:620px; margin:0 auto; }
+#pdaBody *{ min-width:0; }
+.pda-scanner-status{ display:flex; align-items:center; gap:9px; background:linear-gradient(135deg,var(--navy),var(--navy2)); color:#fff; font-size:15.5px; font-weight:800; border-radius:14px; padding:13px 16px; margin:0 0 14px; line-height:1.45; box-shadow:var(--shadow); }
+.pda-scanner-status::before{ content:""; flex:none; width:11px; height:11px; border-radius:50%; background:#9db1c6; }
+.pda-scanner-status.connected::before{ background:var(--yellow); box-shadow:0 0 0 4px rgba(245,185,33,.25); }
+.pda-progress{ display:flex; gap:8px; margin:0 0 14px; }
+.pda-progress .pp{ flex:1; text-align:center; padding:10px 4px; border-radius:12px; background:var(--surface); border:1.5px solid var(--line); color:var(--ink2); font-size:14.5px; font-weight:800; line-height:1.35; }
+.pda-progress .pp small{ display:block; font-size:11.5px; font-weight:700; opacity:.8; }
+.pda-progress .pp.now{ background:var(--yellow); border-color:var(--yellow); color:#22303d; }
+.pda-progress .pp.done{ background:var(--navy); border-color:var(--navy); color:#fff; }
+.pda-step{ background:var(--surface); border:1.5px solid var(--line); border-top:5px solid var(--yellow); border-radius:16px; padding:18px 16px; font-size:23px; font-weight:900; color:var(--navy); text-align:center; margin:0 0 14px; line-height:1.45; box-shadow:var(--shadow); }
+@media (prefers-color-scheme: dark){ .pda-step{ color:var(--ink); } #pdaView .view-head h2{ color:var(--ink); } }
+.pda-scan{ height:64px; font-size:20px; font-weight:700; text-align:center; padding:14px; border:2.5px solid var(--navy); border-radius:16px; background:var(--surface2); color:var(--ink); margin:0 0 14px; }
+.pda-scan:focus{ outline:none; border-color:var(--yellow); box-shadow:0 0 0 4px rgba(245,185,33,.28); }
+#pdaBody .pda-big{ min-height:62px; padding:16px 14px; font-size:20px; font-weight:900; border-radius:16px; margin:0 0 12px; line-height:1.35; white-space:normal; }
+#pdaBody .btn.primary{ background:var(--navy); border-color:var(--navy); }
+#pdaBody .btn.primary:hover{ background:var(--navy2); border-color:var(--navy2); }
+#pdaBody .view-desc{ text-align:center; font-size:14.5px; line-height:1.6; margin:2px 4px 0; }
+.pda-person{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; background:var(--chip); border-radius:14px; padding:13px 16px; font-size:18px; font-weight:700; margin:0 0 14px; }
+.pda-person .btn{ margin-left:auto; }
+.pda-goods{ border:1.5px solid var(--line); border-top:5px solid var(--yellow); border-radius:16px; padding:18px 16px; margin:0 0 14px; box-shadow:var(--shadow); text-align:center; }
+.pda-goods-name{ font-size:27px; font-weight:900; color:var(--navy); line-height:1.35; }
+@media (prefers-color-scheme: dark){ .pda-goods-name{ color:var(--ink); } }
+.pda-goods-meta{ font-size:15px; margin-top:6px; }
+.pda-goods-stock{ display:inline-block; margin-top:12px; background:var(--navy); color:#fff; font-size:19px; font-weight:800; border-radius:999px; padding:8px 20px; }
+.pda-goods-stock b{ color:var(--yellow); font-size:22px; }
+#pdaBody .field{ margin:0 0 14px; }
+#pdaBody .field label{ display:block; font-size:16.5px; font-weight:900; color:var(--navy); margin:0 0 8px; }
+@media (prefers-color-scheme: dark){ #pdaBody .field label{ color:var(--ink); } }
+#pdaBody .pda-qty{ width:100%; height:70px; font-size:34px !important; font-weight:900; text-align:center; padding:12px !important; border:2.5px solid var(--navy); border-radius:16px; background:var(--surface2); color:var(--ink); box-sizing:border-box; }
+#pdaBody select, #pdaBody input[type="text"]{ width:100%; min-height:58px; font-size:18px; font-weight:700; padding:12px 14px; border:2px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); box-sizing:border-box; }
+#pdaBody input[type="number"]:not(.pda-qty){ width:100%; height:58px; font-size:22px; font-weight:800; text-align:center; border:2px solid var(--line); border-radius:14px; background:var(--surface2); color:var(--ink); box-sizing:border-box; }
+.pda-error{ font-size:21px; border-radius:16px; padding:18px 16px; margin:0 0 14px; text-align:center; }
+.pda-notice{ font-size:18px; border-radius:16px; padding:16px; margin:0 0 14px; text-align:center; }
+.pda-pending{ border-radius:14px; padding:13px 16px; margin:0 0 14px; text-align:center; }
+.pda-last{ background:var(--surface); border:1.5px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 14px; text-align:center; font-size:16.5px; }
+
+/* ---- PDA scan page simplified: step, box, buttons, whitespace ---- */
+.pda-scanner-status{ padding:10px 16px; font-size:14.5px; margin-bottom:26px; }
+.pda-step{ background:none; border:none; box-shadow:none; padding:6px 8px 2px; font-size:26px; margin-bottom:22px; }
+.pda-scan{ margin-bottom:16px; background:var(--surface); }
+.pda-btn-row{ display:flex; gap:12px; margin:0 0 12px; }
+.pda-btn-row .pda-big{ flex:1; margin:0; }
+.pda-rescan{ display:block; margin:4px auto 0; font-size:16px; font-weight:800; }
+.pda-person{ background:none; justify-content:center; padding:0 4px; margin-bottom:18px; font-size:16.5px; color:var(--ink2); }
+.pda-person .btn{ margin-left:4px; }
+.pda-goods{ background:none; border:none; box-shadow:none; padding:4px 8px 8px; margin-bottom:20px; }
+.pda-error{ margin-bottom:20px; }
+#pdaBody .field label{ text-align:center; }
+@media (max-width:380px){
+  .pda-step{ font-size:20px; padding:15px 12px; }
+  #pdaBody .pda-big{ font-size:18px; min-height:58px; }
+  .pda-progress .pp{ font-size:13px; }
+  .pda-goods-name{ font-size:23px; }
+  .pda-scanner-status{ font-size:14px; }
+}
+
       .prt-status{ background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin:12px 0; }
       .prt-status .prt-big{ font-size:24px; font-weight:900; line-height:1.3; }
       .prt-status .prt-small{ font-size:14px; color:var(--ink2); margin-top:4px; line-height:1.6; }
@@ -8753,18 +8817,19 @@ function isPdaOnly(){
   for(var i = 0; i < others.length; i++) if(hasPerm("warehouse", others[i])) return false;
   return true;
 }
+function pdaSafeDecode(v){ try{ return decodeURIComponent(v); }catch(e){ return v; } }
 function pdaParseCode(raw){
   var s = String(raw == null ? "" : raw).trim();
+  /* The scan head may add a configured prefix/suffix around the code;
+     pull the ZPTB code out of whatever surrounds it. */
+  var embedded = /ZPTB-(PERSON|ITEM|BAG):[^\s]+/i.exec(s);
+  if(embedded) s = embedded[0];
   var m = /^ZPTB-PERSON:([^:]+):(.+)$/i.exec(s);
-  if(m){
-    var name = m[2];
-    try{ name = decodeURIComponent(m[2]); }catch(e){}
-    return { kind: "person", id: m[1], name: name, raw: s };
-  }
+  if(m) return { kind: "person", id: m[1], name: pdaSafeDecode(m[2]), raw: s };
   m = /^ZPTB-ITEM:(.+)$/i.exec(s);
-  if(m) return { kind: "item", code: normCode(decodeURIComponent(m[1])), raw: s };
+  if(m) return { kind: "item", code: normCode(pdaSafeDecode(m[1])), raw: s };
   m = /^ZPTB-BAG:(.+)$/i.exec(s);
-  if(m) return { kind: "bag", code: normCode(decodeURIComponent(m[1])), raw: s };
+  if(m) return { kind: "bag", code: normCode(pdaSafeDecode(m[1])), raw: s };
   return { kind: "unknown", raw: s };
 }
 function pdaPersonCode(clerk){
@@ -8835,7 +8900,7 @@ function pdaPendingCount(){
 }
 function pdaOpen(mode){
   if(!isPdaPerm()){ toast(t("reqForbidden"), 6000); return; }
-  pdaState = { mode: mode, step: mode === "check" ? "item" : "person", person: null, row: null, error: "", notice: "", pendingNext: false, lastLabel: null };
+  pdaState = { mode: mode, step: mode === "check" ? "item" : "person", person: null, row: null, error: "", notice: "", pendingNext: false, lastLabel: null, draft: null };
   ui.view = "pda"; render(); window.scrollTo(0, 0);
   pdaFetchClerks();
   refreshLookupFromServer();
@@ -8845,10 +8910,23 @@ function pdaFocusScan(){
   var el = document.getElementById("pdaScanInput");
   if(el){ el.focus(); el.select(); }
 }
+function pdaCaptureDraft(){
+  var d = {};
+  [["pdaQty","qty"],["pdaUnit","unit"],["pdaCopies","copies"],
+   ["pdaActualQty","actual"],["pdaReportReason","reason"]].forEach(function(pair){
+    var el = document.getElementById(pair[0]);
+    if(el) d[pair[1]] = el.value;
+  });
+  if(Object.keys(d).length) pdaState.draft = d;
+}
 function pdaFail(msg){
+  pdaCaptureDraft();
   pdaState.error = msg;
   renderPda();
-  setTimeout(pdaFocusScan, 60);
+  setTimeout(function(){
+    if(pdaState.step === "qty"){ var q = document.getElementById("pdaQty"); if(q){ q.focus(); q.select(); return; } }
+    pdaFocusScan();
+  }, 60);
 }
 function pdaHandleScan(raw){
   var parsed = pdaParseCode(raw);
@@ -8873,6 +8951,7 @@ function pdaHandleScan(raw){
       parsed.duty = known.duty;
     }
     pdaState.person = { id: parsed.id, name: parsed.name, duty: parsed.duty || "" };
+    pdaState.draft = null;
     pdaState.step = "item";
     renderPda(); setTimeout(pdaFocusScan, 60);
     return;
@@ -8900,6 +8979,7 @@ function pdaHandleScan(raw){
     return;
   }
   pdaState.row = row;
+  pdaState.draft = null;
   pdaState.step = pdaState.mode === "check" ? "result" : "qty";
   renderPda();
   if(pdaState.step === "qty") setTimeout(function(){ var q = document.getElementById("pdaQty"); if(q) q.focus(); }, 60);
@@ -8915,7 +8995,8 @@ function renderPda(){
   if(!wrap) return;
   var titles = { "in": "扫码入库 Scan Stock In", out: "扫码出库 Scan Stock Out", check: "扫码查货 Scan Stock Check" };
   document.getElementById("pdaTitleEl").textContent = titles[pdaState.mode] || titles["in"];
-  var html = "";
+  var hwSt = window.__zptbScannerState;
+  var html = '<div class="pda-scanner-status' + (hwSt && hwSt.connected ? ' connected' : '') + '" id="pdaScannerStatus">' + esc(pdaScannerStatusText()) + '</div>';
   if(pdaState.error) html += '<div class="pda-error">' + esc(pdaState.error).replace(/\n/g, "<br />") + '</div>';
   if(pdaState.notice) html += '<div class="pda-notice">' + esc(pdaState.notice) + '</div>';
   var pend = pdaPendingCount();
@@ -8933,29 +9014,29 @@ function renderPda(){
         : "扫袋子上的标签 Scan the bag label");
     html += '<div class="pda-step">' + esc(hint) + '</div>'
       + '<input id="pdaScanInput" class="pda-scan" type="text" autocomplete="off" autocapitalize="characters" placeholder="扫码 / Scan here" />'
-      + '<button type="button" class="btn gold pda-big" id="pdaCamBtn">摄像头扫码 Camera</button>'
-      + '<button type="button" class="btn primary pda-big" id="pdaScanBtn">确认扫码 Confirm Scan</button>'
-      + '<p class="view-desc">巴枪扫码会自动填进来；没扫码头点「摄像头扫码」用手机摄像头扫，也可以手动输入码再点确认。The scanner fills this box automatically; without a scan head, tap Camera, or type the code.</p>';
+      + '<div class="pda-btn-row"><button type="button" class="btn gold pda-big" id="pdaCamBtn">摄像头扫码 Camera</button>'
+      + '<button type="button" class="btn primary pda-big" id="pdaScanBtn">确认扫码 Confirm</button></div>';
   } else if(pdaState.step === "qty" && pdaState.row){
     var row = pdaState.row;
     var units = UNITS_QTY.concat(UNITS_WT);
+    var draft = pdaState.draft || {};
     var unitOpts = units.map(function(u){
-      var sel = (row._item && row._item.unit === u[0]) ? " selected" : "";
+      var sel = ((draft.unit || (row._item && row._item.unit)) === u[0]) ? " selected" : "";
       return '<option value="' + esc(u[0]) + '"' + sel + '>' + esc(u[0] + (u[1] && u[1] !== u[0] ? " " + u[1] : "")) + '</option>';
     }).join("");
     html += pdaRowHtml(row)
       + '<div class="field"><label>' + (pdaState.mode === "in" ? "入库数量 Stock-In Qty" : "出库数量 Stock-Out Qty") + '</label>'
-      + '<input id="pdaQty" class="pda-qty" type="number" inputmode="decimal" step="any" min="0" /></div>'
+      + '<input id="pdaQty" class="pda-qty" type="number" inputmode="decimal" step="any" min="0" value="' + esc(draft.qty || "") + '" /></div>'
       + '<div class="field"><label>单位 Unit</label><select id="pdaUnit">' + unitOpts + '</select></div>';
     if(pdaState.mode === "in"){
       html += '<div class="field"><label>打印标签张数 Labels to Print</label>'
-        + '<input id="pdaCopies" type="number" inputmode="numeric" step="1" min="0" max="50" value="1" /></div>';
+        + '<input id="pdaCopies" type="number" inputmode="numeric" step="1" min="0" max="50" value="' + esc(draft.copies != null ? draft.copies : "1") + '" /></div>';
     }
-    html += '<button type="button" class="btn primary pda-big" id="pdaContinueBtn">'
-      + (pdaState.mode === "in" ? "继续入库 Continue Stock In" : "继续出库 Continue Stock Out") + '</button>'
-      + '<button type="button" class="btn gold pda-big" id="pdaConfirmBtn">'
-      + (pdaState.mode === "in" ? "确认入库 Confirm Stock In" : "确认出库 Confirm Stock Out") + '</button>'
-      + '<button type="button" class="btn pda-big" id="pdaRescanBtn">重新扫货 Rescan Goods</button>';
+    html += '<div class="pda-btn-row"><button type="button" class="btn gold pda-big" id="pdaContinueBtn">'
+      + (pdaState.mode === "in" ? "继续入库 Continue" : "继续出库 Continue") + '</button>'
+      + '<button type="button" class="btn primary pda-big" id="pdaConfirmBtn">'
+      + (pdaState.mode === "in" ? "确认入库 Confirm" : "确认出库 Confirm") + '</button></div>'
+      + '<button type="button" class="btn ghost pda-rescan" id="pdaRescanBtn">重新扫货 Rescan Goods</button>';
   } else if(pdaState.step === "result" && pdaState.row){
     var r2 = pdaState.row;
     var last = pdaLastMovement(r2.code);
@@ -8967,9 +9048,10 @@ function renderPda(){
     } else {
       html += '<div class="pda-last">还没有出入库记录 No movements yet</div>';
     }
+    var draft2 = pdaState.draft || {};
     html += '<div class="field"><label>实物数量（对不上才填）Actual Qty (only if different)</label>'
-      + '<input id="pdaActualQty" class="pda-qty" type="number" inputmode="decimal" step="any" min="0" /></div>'
-      + '<div class="field"><label>原因 Reason</label><input id="pdaReportReason" type="text" autocomplete="off" /></div>'
+      + '<input id="pdaActualQty" class="pda-qty" type="number" inputmode="decimal" step="any" min="0" value="' + esc(draft2.actual || "") + '" /></div>'
+      + '<div class="field"><label>原因 Reason</label><input id="pdaReportReason" type="text" autocomplete="off" value="' + esc(draft2.reason || "") + '" /></div>'
       + '<button type="button" class="btn danger pda-big" id="pdaReportBtn">数量不对，上报审批 Report Wrong Qty</button>'
       + '<button type="button" class="btn primary pda-big" id="pdaNextCheckBtn">继续查下一袋 Next Bag</button>';
   }
@@ -9068,6 +9150,7 @@ function pdaConfirmMovement(continueNext){
   save();
   refreshSyncUI();
   var label = { catName: row.catName, catZh: row.catZh, catEn: row.catEn, kind: row.kind, code: row.code, name: row.nameZh || row.name, nameEn: row.nameEn || "", copies: copies };
+  pdaState.draft = null;
   pdaState.lastLabel = label;
   pdaState.pendingNext = !!continueNext;
   pdaState.row = null;
@@ -9947,6 +10030,88 @@ function pdaLookupScan(raw){
   if(row) openLookupRow(row);
   else toast("找不到货号 " + parsed.code + "。Goods code " + parsed.code + " not found.", 8000);
 }
+/* ---------- hardware scan head (XiangCheng SDK in the PDA app) ----------
+   The app shell delivers each scan here; routing follows whatever
+   step is on screen, so nobody has to tap the scan box first.
+   Keyboard-wedge, camera and manual entry are unchanged fallbacks. */
+window.__zptbScannerState = null;
+function pdaScannerStatusText(){
+  var st = window.__zptbScannerState;
+  if(st && st.connected) return "扫码头已连接，直接按扫码键 Scan head connected"
+    + (st.license === 0 ? " · 授权激活中 Activating licence…" : "");
+  if(!st && window.ZptbPrinter) return "正在检测扫码头… Detecting scan head…";
+  return "键盘模式：扫码填入输入框 Keyboard mode";
+}
+function pdaScanHintText(){
+  var hw = window.__zptbScannerState;
+  return (hw && hw.connected)
+    ? "不用点输入框；摄像头扫码、手动输入也能用。No need to tap the box; camera and manual entry still work."
+    : "巴枪扫码会自动填进来；没扫码头点「摄像头扫码」用手机摄像头扫，也可以手动输入码再点确认。The scanner fills this box automatically; without a scan head, tap Camera, or type the code.";
+}
+function pdaProgressHtml(){
+  var steps, cur;
+  if(pdaState.mode === "check"){
+    steps = [["扫袋子","Scan Bag"],["看结果","Result"]];
+    cur = pdaState.step === "result" ? 1 : 0;
+  } else {
+    steps = [["取货人","Person"],["货品","Goods"],["数量","Qty"]];
+    cur = pdaState.step === "person" ? 0 : pdaState.step === "item" ? 1 : 2;
+  }
+  return '<div class="pda-progress">' + steps.map(function(st, i){
+    var cls = i < cur ? "done" : i === cur ? "now" : "";
+    var mark = i < cur ? "✓ " : (i + 1) + " ";
+    return '<div class="pp ' + cls + '">' + mark + esc(st[0]) + '<small>' + esc(st[1]) + '</small></div>';
+  }).join("") + '</div>';
+}
+window.__zptbScannerStatus = function(st){
+  window.__zptbScannerState = st || null;
+  var el = document.getElementById("pdaScannerStatus");
+  if(el){ el.textContent = pdaScannerStatusText(); el.classList.toggle("connected", !!(st && st.connected)); }
+  var hint = document.getElementById("pdaScanHint");
+  if(hint) hint.textContent = pdaScanHintText();
+};
+var pdaLastHwScan = { code: "", at: 0 };
+window.__zptbHardwareScan = function(raw){
+  var code = String(raw == null ? "" : raw).trim();
+  if(!code) return;
+  /* Guard against double delivery (SDK binding quirks / a keyboard
+     wedge firing alongside): same code inside 400ms counts once. */
+  var now = Date.now();
+  if(code === pdaLastHwScan.code && now - pdaLastHwScan.at < 400) return;
+  pdaLastHwScan = { code: code, at: now };
+  try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
+  if(pdaCamState) closeCameraScan();
+  var parsed = pdaParseCode(code);
+  if(ui.view === "pda"){
+    if(pdaState.step === "person" || pdaState.step === "item"){
+      var inp = document.getElementById("pdaScanInput");
+      if(inp) inp.value = code;
+      pdaHandleScan(code);
+      return;
+    }
+    if(pdaState.step === "result" && pdaState.mode === "check" && parsed.kind === "bag"){
+      /* Continuous checking: scanning the next bag moves straight on,
+         no need to tap "Next Bag" between bags. */
+      pdaState.row = null; pdaState.step = "item"; pdaState.draft = null;
+      pdaState.error = ""; pdaState.notice = "";
+      pdaHandleScan(code);
+      return;
+    }
+    /* Quantity / report step: never throw away what was typed. */
+    pdaFail("先填好数量点确认，再扫下一件。\nFinish this quantity and confirm before scanning the next one.");
+    return;
+  }
+  if(ui.view === "lookup"){ pdaLookupScan(code); return; }
+  if(parsed.kind === "item" || parsed.kind === "bag"){
+    /* Goods scanned from home: jump straight to its stock lookup. */
+    if(isPdaPerm() || hasPerm("warehouse", "view")){
+      ui.view = "lookup"; render(); window.scrollTo(0, 0);
+      pdaLookupScan(code);
+      return;
+    }
+  }
+  toast("先点扫码入库 / 扫码出库 / 扫码查货，再扫码。Tap Scan In / Scan Out / Scan Check first, then scan.", 6000);
+};
 (function pdaInit(){
   function on(id, fn){ var el = document.getElementById(id); if(el) el.addEventListener("click", fn); }
   on("homePdaInBtn", function(){ pdaOpen("in"); });
