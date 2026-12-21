@@ -853,6 +853,10 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
 .topbar .hub-chev,.topbar .chev{font-size:15px;line-height:1;opacity:.85}
 /* sync card now sits above the hero */
 .home-hero{padding-top:18px}
+/* PDA home: no big logo/title/description hero — entries come
+   straight up under the sync card. Normal warehouse keeps it. */
+#homeView.pda-home .home-hero{display:none}
+#homeView.pda-home .home-grid{margin-top:14px}
 </style>
 </head>
   <body>
@@ -4712,8 +4716,11 @@ function applyPerms(){
   if(bb) bb.style.display = cloud.user ? "" : "none";
   /* On the PDA (app shell, or a PDA-only account) there is no
      back-to-hub button; the normal warehouse site keeps it. */
+  var pdaMode = !!(window.ZptbPrinter || (cloud.user && typeof isPdaOnly === "function" && isPdaOnly()));
   var hb = document.getElementById("hubBtn");
-  if(hb) hb.style.display = (window.ZptbPrinter || (cloud.user && typeof isPdaOnly === "function" && isPdaOnly())) ? "none" : "";
+  if(hb) hb.style.display = pdaMode ? "none" : "";
+  var hv = document.getElementById("homeView");
+  if(hv) hv.classList.toggle("pda-home", pdaMode);
   if(cloud.user) loadNotificationsOnce();
   if(!cloud.user) return;
   /* Entry cards carry display:flex !important (unified card style),
