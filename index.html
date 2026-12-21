@@ -393,7 +393,7 @@
 
 /* ---- PDA scan page simplified: step, box, buttons, whitespace ---- */
 .pda-scanner-status{ padding:10px 16px; font-size:14.5px; margin-bottom:26px; }
-.pda-step{ background:none; border:none; box-shadow:none; padding:6px 8px 2px; font-size:26px; margin-bottom:22px; }
+.pda-step{ background:none; border:none; box-shadow:none; padding:4px 8px 2px; font-size:19px; font-weight:800; margin-bottom:16px; line-height:1.4; }
 .pda-scan{ margin-bottom:16px; background:var(--surface); }
 .pda-btn-row{ display:flex; gap:12px; margin:0 0 12px; }
 .pda-btn-row .pda-big{ flex:1; margin:0; }
@@ -404,7 +404,7 @@
 .pda-error{ margin-bottom:20px; }
 #pdaBody .field label{ text-align:center; }
 @media (max-width:380px){
-  .pda-step{ font-size:20px; padding:15px 12px; }
+  .pda-step{ font-size:18px; padding:4px 8px 2px; }
   #pdaBody .pda-big{ font-size:18px; min-height:58px; }
   .pda-progress .pp{ font-size:13px; }
   .pda-goods-name{ font-size:23px; }
@@ -9008,10 +9008,9 @@ function renderPda(){
   }
   if(pdaState.step === "person" || pdaState.step === "item"){
     var hint = pdaState.step === "person"
-      ? "第1步：扫取货人花名册上的码 Step 1: scan the person's code"
-      : (pdaState.mode === "in" ? "第2步：扫册子上的货品码 Step 2: scan the book code"
-        : pdaState.mode === "out" ? "第2步：扫袋子上的标签 Step 2: scan the bag label"
-        : "扫袋子上的标签 Scan the bag label");
+      ? "扫取货人码 Scan Person Code"
+      : (pdaState.mode === "in" ? "扫册子码 Scan Book Code"
+        : "扫袋子码 Scan Bag Code");
     html += '<div class="pda-step">' + esc(hint) + '</div>'
       + '<input id="pdaScanInput" class="pda-scan" type="text" autocomplete="off" autocapitalize="characters" placeholder="扫码 / Scan here" />'
       + '<div class="pda-btn-row"><button type="button" class="btn gold pda-big" id="pdaCamBtn">摄像头扫码 Camera</button>'
@@ -10037,10 +10036,10 @@ function pdaLookupScan(raw){
 window.__zptbScannerState = null;
 function pdaScannerStatusText(){
   var st = window.__zptbScannerState;
-  if(st && st.connected) return "扫码头已连接，直接按扫码键 Scan head connected"
+  if(st && st.connected) return "扫码头已连接 Scan Head Connected"
     + (st.license === 0 ? " · 授权激活中 Activating licence…" : "");
   if(!st && window.ZptbPrinter) return "正在检测扫码头… Detecting scan head…";
-  return "键盘模式：扫码填入输入框 Keyboard mode";
+  return "键盘模式 Keyboard Mode";
 }
 function pdaScanHintText(){
   var hw = window.__zptbScannerState;
