@@ -398,6 +398,14 @@
 .pda-btn-row{ display:flex; gap:12px; margin:0 0 12px; }
 .pda-btn-row .pda-big{ flex:1; margin:0; }
 .pda-rescan{ display:block; margin:4px auto 0; font-size:16px; font-weight:800; }
+.pda-scan-zone{ display:flex; flex-direction:column; align-items:center; gap:8px; border:2px dashed var(--line); border-radius:18px; padding:26px 16px 22px; margin:0 0 16px; color:var(--navy); text-align:center; }
+.pda-scan-zone svg{ width:52px; height:52px; }
+.pda-scan-zone .psz-t{ font-size:17px; font-weight:900; line-height:1.35; }
+.pda-scan-zone .psz-t small{ display:block; font-size:13px; font-weight:700; color:var(--ink2); margin-top:2px; }
+@media (prefers-color-scheme: dark){ .pda-scan-zone{ color:var(--ink); } }
+.pda-manual[hidden]{ display:none; }
+.pda-manual .pda-scan{ margin-bottom:12px; }
+.pda-manual .pda-big{ width:100%; }
 .pda-person{ background:none; justify-content:center; padding:0 4px; margin-bottom:18px; font-size:16.5px; color:var(--ink2); }
 .pda-person .btn{ margin-left:4px; }
 .pda-goods{ background:none; border:none; box-shadow:none; padding:4px 8px 8px; margin-bottom:20px; }
@@ -858,6 +866,14 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
    straight up under the sync card. Normal warehouse keeps it. */
 #homeView.pda-home .home-hero{display:none}
 #homeView.pda-home .home-grid{margin-top:14px}
+.pda-version-wrap{display:none}
+#homeView.pda-home .pda-version-wrap{display:flex;justify-content:center;margin:20px 0 8px}
+.pda-version-btn{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 22px;color:var(--navy);cursor:pointer;font-family:inherit}
+.pda-version-btn .pv-t{font-size:15px;font-weight:900;line-height:1.35}
+.pda-version-btn .pv-v{font-size:12.5px;font-weight:700;color:var(--ink2);line-height:1.35}
+.pda-version-btn.has-new{border-color:#f5b921;outline:2px solid #f5b921;outline-offset:-2px}
+.pda-version-btn.has-new .pv-t,.pda-version-btn.has-new .pv-v{color:#b97e06}
+@media (prefers-color-scheme:dark){.pda-version-btn{color:var(--ink)}.pda-version-btn.has-new .pv-t,.pda-version-btn.has-new .pv-v{color:#f5b921}}
 </style>
 </head>
   <body>
@@ -981,6 +997,12 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div id="pdaPrintRow" style="display:none;margin-top:14px;" class="row-btns">
           <button type="button" class="btn" id="pdaPrintRosterBtn">打印取货人花名册 Print Person Roster</button>
           <button type="button" class="btn" id="pdaPrintBookBtn">打印册子码 Print Goods Book</button>
+        </div>
+        <div class="pda-version-wrap">
+          <button type="button" class="pda-version-btn" id="zptbVerBtn">
+            <span class="pv-t">版本检查 Version Check</span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.21.3</span></span>
+          </button>
         </div>
       </div>
 
@@ -8915,15 +8937,24 @@ function pdaPendingCount(){
 }
 function pdaOpen(mode){
   if(!isPdaPerm()){ toast(t("reqForbidden"), 6000); return; }
-  pdaState = { mode: mode, step: mode === "check" ? "item" : "person", person: null, row: null, error: "", notice: "", pendingNext: false, lastLabel: null, draft: null };
+  pdaState = { mode: mode, step: mode === "check" ? "item" : "person", person: null, row: null, error: "", notice: "", pendingNext: false, lastLabel: null, draft: null, manual: false };
   ui.view = "pda"; render(); window.scrollTo(0, 0);
   pdaFetchClerks();
   refreshLookupFromServer();
   setTimeout(pdaFocusScan, 80);
 }
 function pdaFocusScan(){
+  /* Manual entry only: the scan box stays hidden and unfocused so the
+     keyboard never pops up on its own. Scan-head callback and camera
+     do not need focus. */
+  if(!pdaState.manual) return;
   var el = document.getElementById("pdaScanInput");
   if(el){ el.focus(); el.select(); }
+}
+function pdaSetManual(open){
+  pdaState.manual = !!open;
+  renderPda();
+  if(pdaState.manual) setTimeout(pdaFocusScan, 60);
 }
 function pdaCaptureDraft(){
   var d = {};
@@ -8967,7 +8998,7 @@ function pdaHandleScan(raw){
     }
     pdaState.person = { id: parsed.id, name: parsed.name, duty: parsed.duty || "" };
     pdaState.draft = null;
-    pdaState.step = "item";
+    pdaState.step = "item"; pdaState.manual = false;
     renderPda(); setTimeout(pdaFocusScan, 60);
     return;
   }
@@ -8995,7 +9026,7 @@ function pdaHandleScan(raw){
   }
   pdaState.row = row;
   pdaState.draft = null;
-  pdaState.step = pdaState.mode === "check" ? "result" : "qty";
+  pdaState.step = pdaState.mode === "check" ? "result" : "qty"; pdaState.manual = false;
   renderPda();
   if(pdaState.step === "qty") setTimeout(function(){ var q = document.getElementById("pdaQty"); if(q) q.focus(); }, 60);
 }
@@ -9026,10 +9057,16 @@ function renderPda(){
       ? "扫取货人码 Scan Person Code"
       : (pdaState.mode === "in" ? "扫册子码 Scan Book Code"
         : "扫袋子码 Scan Bag Code");
+    var scanIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M4 12h16"/></svg>';
     html += '<div class="pda-step">' + esc(hint) + '</div>'
-      + '<input id="pdaScanInput" class="pda-scan" type="text" autocomplete="off" autocapitalize="characters" placeholder="扫码 / Scan here" />'
+      + '<div class="pda-scan-zone">' + scanIcon
+      + '<div class="psz-t">直接扫码<small>Direct Scan</small></div></div>'
+      + '<div class="pda-manual" id="pdaManualWrap"' + (pdaState.manual ? '' : ' hidden') + '>'
+      + '<input id="pdaScanInput" class="pda-scan" type="text" autocomplete="off" autocapitalize="characters" placeholder="手动输入码 / Type code" />'
+      + '<button type="button" class="btn primary pda-big" id="pdaScanBtn">确认扫码 Confirm</button></div>'
       + '<div class="pda-btn-row"><button type="button" class="btn gold pda-big" id="pdaCamBtn">摄像头扫码 Camera</button>'
-      + '<button type="button" class="btn primary pda-big" id="pdaScanBtn">确认扫码 Confirm</button></div>';
+      + '<button type="button" class="btn ghost pda-big" id="pdaManualBtn">'
+      + (pdaState.manual ? '收起手动输入 Hide Manual' : '手动输入 Manual') + '</button></div>';
   } else if(pdaState.step === "qty" && pdaState.row){
     var row = pdaState.row;
     var units = UNITS_QTY.concat(UNITS_WT);
@@ -9076,6 +9113,8 @@ function renderPda(){
     if(el && el.value.trim()) pdaHandleScan(el.value);
     else pdaFocusScan();
   });
+  var manualBtn = document.getElementById("pdaManualBtn");
+  if(manualBtn) manualBtn.addEventListener("click", function(){ pdaSetManual(!pdaState.manual); });
   var scanInput = document.getElementById("pdaScanInput");
   if(scanInput) scanInput.addEventListener("keydown", function(e){
     if(e.key === "Enter"){ e.preventDefault(); if(scanInput.value.trim()) pdaHandleScan(scanInput.value); }
@@ -9088,7 +9127,7 @@ function renderPda(){
   if(up) up.addEventListener("click", function(){ doSync(); setTimeout(renderPda, 1500); });
   var ch = document.getElementById("pdaChangePerson");
   if(ch) ch.addEventListener("click", function(){
-    pdaState.person = null; pdaState.row = null; pdaState.step = "person"; pdaState.error = "";
+    pdaState.person = null; pdaState.row = null; pdaState.step = "person"; pdaState.error = ""; pdaState.manual = false;
     renderPda(); setTimeout(pdaFocusScan, 60);
   });
   var cont = document.getElementById("pdaContinueBtn");
@@ -9097,14 +9136,14 @@ function renderPda(){
   if(conf) conf.addEventListener("click", function(){ pdaConfirmMovement(false); });
   var rescan = document.getElementById("pdaRescanBtn");
   if(rescan) rescan.addEventListener("click", function(){
-    pdaState.row = null; pdaState.step = "item"; pdaState.error = "";
+    pdaState.row = null; pdaState.step = "item"; pdaState.error = ""; pdaState.manual = false;
     renderPda(); setTimeout(pdaFocusScan, 60);
   });
   var rep = document.getElementById("pdaReportBtn");
   if(rep) rep.addEventListener("click", pdaReportWrongQty);
   var next = document.getElementById("pdaNextCheckBtn");
   if(next) next.addEventListener("click", function(){
-    pdaState.row = null; pdaState.step = "item"; pdaState.error = ""; pdaState.notice = "";
+    pdaState.row = null; pdaState.step = "item"; pdaState.error = ""; pdaState.notice = ""; pdaState.manual = false;
     renderPda(); setTimeout(pdaFocusScan, 60);
   });
 }
@@ -9164,7 +9203,7 @@ function pdaConfirmMovement(continueNext){
   save();
   refreshSyncUI();
   var label = { catName: row.catName, catZh: row.catZh, catEn: row.catEn, kind: row.kind, code: row.code, name: row.nameZh || row.name, nameEn: row.nameEn || "", copies: copies };
-  pdaState.draft = null;
+  pdaState.draft = null; pdaState.manual = false;
   pdaState.lastLabel = label;
   pdaState.pendingNext = !!continueNext;
   pdaState.row = null;
@@ -9848,7 +9887,7 @@ function openCameraScan(inputId, onResult){
   overlay.querySelector("#pdaCamClose").addEventListener("click", function(){
     closeCameraScan();
     var inp = document.getElementById(inputId);
-    if(inp) inp.focus();
+    if(inp && inp.offsetParent !== null) inp.focus();
   });
   overlay.querySelector("#pdaCamSwitch").addEventListener("click", function(){
     st.facing = st.facing === "environment" ? "user" : "environment";
@@ -10084,6 +10123,26 @@ window.__zptbScannerStatus = function(st){
   var hint = document.getElementById("pdaScanHint");
   if(hint) hint.textContent = pdaScanHintText();
 };
+/* Keyboard-wedge fallback: with the scan box hidden/unfocused, a wedge
+   scanner's fast keystrokes + Enter are captured globally on the scan
+   steps. Slow human typing and qty/report fields are untouched. */
+var pdaWedge = { buf: "", last: 0 };
+document.addEventListener("keydown", function(e){
+  if(typeof ui === "undefined" || ui.view !== "pda") return;
+  if(pdaState.step !== "person" && pdaState.step !== "item") return;
+  if(pdaState.manual) return;
+  var t = e.target;
+  if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+  var now = Date.now();
+  if(now - pdaWedge.last > 120) pdaWedge.buf = "";
+  pdaWedge.last = now;
+  if(e.key === "Enter"){
+    var code = pdaWedge.buf.trim(); pdaWedge.buf = "";
+    if(code.length >= 4){ e.preventDefault(); pdaHandleScan(code); }
+    return;
+  }
+  if(e.key && e.key.length === 1) pdaWedge.buf += e.key;
+});
 var pdaLastHwScan = { code: "", at: 0 };
 window.__zptbHardwareScan = function(raw){
   var code = String(raw == null ? "" : raw).trim();
@@ -10143,7 +10202,7 @@ window.__zptbHardwareScan = function(raw){
     if(rowEl){
       rowEl.style.display = rowEl.style.display === "none" ? "" : "none";
       var inp = document.getElementById("lookupScanInput");
-      if(inp && rowEl.style.display !== "none"){ inp.value = ""; inp.focus(); }
+      if(inp && rowEl.style.display !== "none"){ inp.value = ""; }
     }
   });
   var ls = document.getElementById("lookupScanInput");
@@ -10590,8 +10649,8 @@ window.__authReady.then(function(){
 })();
 </script>
 <!-- ZPTB version check: bump ZPTB_PAGE_VERSION on every release (all 7 sites, same value).
-     Entry lives at the END of Settings (hub) / account menu (learn); business sites have no
-     settings page, so no entry on the main page there (marker only). -->
+     Entry lives at the END of Settings (hub) / account menu (learn); warehouse PDA home
+     has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
   var ZPTB_PAGE_VERSION = '2026.12.21.3';
@@ -10610,6 +10669,8 @@ window.__authReady.then(function(){
   document.head.appendChild(css);
   var btn = document.getElementById('zptbVerBtn');
   var desc = document.getElementById('zptbVerDesc');
+  var pvNum = document.getElementById('pdaVersionNum');
+  if (pvNum) pvNum.textContent = ZPTB_PAGE_VERSION;
   if (desc && desc.className.indexOf('entry-desc') >= 0) desc.textContent = '当前版本 Current: ' + ZPTB_PAGE_VERSION + ' · 点这里检查有没有新版 Tap to check for a new version';
   var modal = document.createElement('div');
   modal.id = 'zptbVerModal';
@@ -10623,7 +10684,7 @@ window.__authReady.then(function(){
   function msg(t){ var m=document.getElementById('zptbVerMsg'); if(m) m.textContent=t; }
   function showUpdate(){ var u=document.getElementById('zptbVerUpdate'); if(u) u.style.display='block';
     if (btn) btn.classList.add('has-new');
-    if (desc) desc.textContent = desc.className.indexOf('entry-desc') >= 0 ? ('有新版 New version: ' + latest + ' · 点这里更新 Tap to update') : ('New version: ' + latest); }
+    if (desc) desc.textContent = desc.className.indexOf('entry-desc') >= 0 ? ('有新版 New version: ' + latest + ' · 点这里更新 Tap to update') : ('有新版 New version: ' + latest + ' · 点这里更新 Tap to update'); }
   function check(manual){
     if (checking) return; checking = true;
     if (manual) msg('正在检查… Checking…\n当前版本 Current: ' + ZPTB_PAGE_VERSION);
