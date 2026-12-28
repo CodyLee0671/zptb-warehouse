@@ -11031,7 +11031,7 @@ function actorFields(){
     if(followEl) S.session.followClerk = followEl.value;
     return { actorPersonId: p ? p.id : "", actorName: p ? personName(p) : "",
       cardCode: S.session.cardCode || "",
-      followClerk: (S.session.followClerk || "").trim() };
+      followClerk: (S.session.followClerk || "").trim(), followPersonId: S.session.followPersonId || "", followCardCode: S.session.followCardCode || "" };
   }
   var linked = null;
   D().people.forEach(function(p){ if(p.user_id && cloud.user && String(p.user_id) === String(cloud.user.id)) linked = p; });
@@ -11574,8 +11574,8 @@ function summaryHtml(parts, showNav){
 function personSummaryParts(){
   var p = sessionPerson(), parts = [];
   if(p) parts.push("👤 " + personName(p));
-  if((U.task === "issue" || U.task === "return") && S.session.followClerk)
-    parts.push("跟随 Follow: " + S.session.followClerk);
+  if(U.task === "issue" && S.session.followClerk)
+    parts.push("跟随文员 Follow Clerk: " + S.session.followClerk);
   if(p && isPda()) parts.push("退出后需重新扫人员码 Exit = rescan card");
   return parts;
 }
@@ -11593,7 +11593,7 @@ function finalConfirmHtml(zh, en, rows, act, note){
 function personConfirmRows(){
   var p = sessionPerson(), rows = [];
   if(p) rows.push(["人员 Person", personName(p)]);
-  if((U.task === "issue" || U.task === "return") && S.session.followClerk)
+  if(U.task === "issue" && S.session.followClerk)
     rows.push(["跟随文员 Follow Clerk", S.session.followClerk]);
   return rows;
 }
@@ -11703,7 +11703,7 @@ function returnLimitText(orderNo, item, stats, qty){
 }
 function clearPersonSession(){
   if(!isNativePda() && !hasPdaAccountPerm()) return;
-  S.session.personId = ""; S.session.cardCode = ""; S.session.followClerk = "";
+  S.session.personId = ""; S.session.cardCode = ""; S.session.followClerk = ""; S.session.followPersonId = ""; S.session.followCardCode = "";
   U.editFollow = false; U.personScannedTask = "";
   saveS();
 }
@@ -11772,13 +11772,11 @@ function personStepHtml(task, zh, en){
     + scanBoxHtml("扫个人卡", "Scan personal card");
 }
 function followStepHtml(){
-  if(!isPda() || (U.task !== "issue" && U.task !== "return")) return "";
-  if(S.session.followClerk && !U.editFollow) return "";
-  return '<div class="wh2-step wh2-follow"><h3>Following Clerk<small>跟随核对文员</small></h3>'
-    + '<p class="hint">填跟随核对的文员姓名，再下一步。Enter the following clerk, then continue.</p>'
-    + '<input type="text" id="wh2Follow" placeholder="文员姓名 Clerk name" value="'
-    + E(S.session.followClerk || "") + '" autocomplete="off" />'
-    + '<button type="button" class="btn primary wh2-bigbtn" data-act="followNext">下一步 Next</button></div>';
+  if(!isPda() || U.task !== "issue") return "";
+  if(S.session.followPersonId && !U.editFollow) return "";
+  return '<div class="wh2-step wh2-follow"><h3>Step 2 · Scan Following Clerk<small>第二步 · 扫跟随文员个人卡</small></h3>'
+    + '<p class="hint">领料要两个人一起：负责人已扫，现在扫跟随核对文员的个人卡。不能手填，不能同一个人。Issue needs two people — now scan the following clerk card. No typing, not the same person.</p></div>'
+    + scanBoxHtml("扫跟随文员个人卡", "Scan following clerk card");
 }
 function choiceHtml(cls, buttons){
   return '<div class="wh2-choice ' + cls + '">' + buttons.map(function(b){
@@ -12356,12 +12354,8 @@ function actorError(action, orderNo){
       return "请重新扫一次个人卡再操作。Please scan your personal card again before continuing.";
     if(!cardCan(p, action, orderNo))
       return personName(p) + " 没有这个权限，不能做这一步。\n" + personName(p) + " does not have permission for this step.";
-    if(["issue","returnFabric","returnAccessory"].indexOf(action) >= 0){
-      var followEl = document.getElementById("wh2Follow");
-      var follow = ((followEl ? followEl.value : S.session.followClerk) || "").trim();
-      if(!follow) return "领料/退料要填跟随核对的文员姓名。\nFill in the following clerk name for issue/return.";
-      S.session.followClerk = follow; saveS();
-    }
+    if(action === "issue" && !S.session.followPersonId)
+      return "领料要扫跟随文员个人卡，两个人一起才能领。\nScan the following clerk card — issue needs two people.";
     return null;
   }
   var pm = perms();
@@ -13279,6 +13273,28 @@ function goView(view){
 }
 
 /* ---------------- scan handling ---------------- */
+function setFollowFromCard(parsed){
+  var person = findPerson(parsed.id);
+  if(!person) return fail("跟随文员卡不在名单里。Following clerk card not on the list.");
+  if(String(person.id) === String(S.session.personId))
+    return fail("跟随文员不能和负责人是同一个人，换文员扫卡。\nFollowing clerk cannot be the same person.");
+  if(person.active === false || person.disabled)
+    return fail(personName(person) + " 的卡已停用。This card is disabled.");
+  if(person.cardVersion != null && String(person.cardVersion) !== String(parsed.version))
+    return fail("这是旧卡，请用新卡。This is an old card.");
+  var pp = personPerms(person);
+  if(!(pp.pickup || pp.count || pp.domesticCheck))
+    return fail(personName(person) + " 没有文员权限，不能做跟随文员。\n" + personName(person) + " has no clerk permission.");
+  verifyCard(person, parsed).then(function(okCard){
+    if(!okCard) return fail("跟随文员个人卡不对。Invalid following clerk card.");
+    S.session.followPersonId = person.id;
+    S.session.followCardCode = parsed.raw;
+    S.session.followClerk = personName(person);
+    U.editFollow = false; saveS();
+    U.notice = "👥 负责人 + 跟随文员 " + personName(person) + "，两个人齐了，扫订单领料。Two people ready — scan the order.";
+    U.error = ""; render();
+  });
+}
 function setPersonFromCard(parsed){
   var person = findPerson(parsed.id);
   if(!person){
@@ -13417,6 +13433,9 @@ function handleScan(raw){
   if(U.confirmDraft)
     return fail("先点确认，或返回修改，再扫下一件。\nConfirm or go back to edit before scanning the next item.");
   if(parsed.kind === "person2"){
+    if(U.view === "task" && U.task === "issue" && personReady("issue") && !S.session.followPersonId){
+      setFollowFromCard(parsed); return;
+    }
     var bctx = (S.session.batch && S.session.batch.context) || {};
     if(S.session.batch && S.session.batch.items && S.session.batch.items.length &&
        bctx.personId && String(parsed.id) !== String(bctx.personId))
@@ -13453,9 +13472,8 @@ function handleScan(raw){
   if(isPda() && ["inbound","issue","return","pickup","check","query"].indexOf(U.task) >= 0
      && !personReady(U.task))
     return fail("先扫个人卡，扫对了再扫下一步。\nScan your personal card first.");
-  if(isPda() && (U.task === "issue" || U.task === "return")
-     && !(S.session.followClerk || "").trim())
-    return fail("先填跟随核对文员，再扫下一步。\nEnter the following clerk first.");
+  if(isPda() && U.task === "issue" && !S.session.followPersonId)
+    return fail("先扫跟随文员个人卡，两个人扫了再扫订单。\nScan the following clerk card before the order.");
   if(U.task === "inbound"){
     if(U.printDraft) return fail("先把标签贴好点完成，或重打，再扫下一件。\nFinish or reprint this label before scanning the next item.");
     if(parsed.kind === "order"){
@@ -13724,9 +13742,9 @@ function batchActorError(task){
     return "本单是 " + (ctx.personName || "原来的人") + " 扫的。请 " + (ctx.personName || "原来的人") +
       " 重新扫个人卡再总确认，或把清单删完。\nThis batch was scanned by " + (ctx.personName || "another person") +
       ". That person must scan again, or remove all items.";
-  if((task === "issue" || task === "return") && ctx.followClerk &&
+  if(task === "issue" && ctx.followClerk &&
      (S.session.followClerk || "").trim() !== ctx.followClerk)
-    return "跟随文员要填回原来的「" + ctx.followClerk + "」再总确认。\nEnter the original following clerk: " + ctx.followClerk + ".";
+    return "跟随文员要扫回原来的「" + ctx.followClerk + "」再总确认。\nScan the original following clerk card: " + ctx.followClerk + ".";
   if(task === "inbound") return actorError("inbound");
   if(task === "issue") return actorError("issue", ctx.orderNo || "");
   var err = null;
