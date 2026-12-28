@@ -1022,7 +1022,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div class="pda-version-wrap">
           <button type="button" class="pda-version-btn" id="zptbVerBtn">
             <span class="pv-t">版本检查 Version Check</span>
-            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.5</span></span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.6</span></span>
           </button>
         </div>
       </div>
@@ -10482,7 +10482,7 @@ window.__authReady.then(function(){
   doPullRefresh(true);
 });
 </script>
-<!-- ZPTB warehouse v2 (2026.12.28.5): one-PDA task flow, offline queue,
+<!-- ZPTB warehouse v2 (2026.12.28.6): one-PDA task flow, offline queue,
      bootstrap merge. Reuses legacy login / bell / AI / camera scan /
      printer bridge / QR. Legacy quantity views are hidden and their
      upload buttons unreachable, so old warehouse writes cannot happen
@@ -10497,12 +10497,17 @@ window.__authReady.then(function(){
   .wh2-sync { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--surface);
     border:1px solid var(--line-soft); border-radius:14px; box-shadow:var(--shadow);
     padding:10px 12px; margin:0 0 14px; }
-  .wh2-sync .info { flex:1 1 100%; min-width:0; font-size:13.5px; color:var(--ink2); overflow-wrap:anywhere; }
+  .wh2-sync .info { flex:1 1 100%; min-width:0; font-size:13.5px; line-height:1.55; color:var(--ink2); overflow-wrap:anywhere; }
   .wh2-sync .info b { color:var(--ink); }
-  .wh2-sync .btn { flex:1 1 0; min-width:0; min-height:3rem; font-size:15px; padding:6px 4px; flex-direction:column; gap:1px; line-height:1.3; }
+  .wh2-sync .btn { flex:1 1 0; min-width:0; min-height:58px; font-size:15px; padding:8px 4px; flex-direction:column; gap:1px; line-height:1.3; overflow-wrap:anywhere; }
+  .wh2-sync .btn:disabled { opacity:.72; }
   .wh2-sync .btn small { display:block; font-size:11.5px; font-weight:600; opacity:.85; }
-  #wh2Root { padding-bottom:104px; }
+  #wh2Root { padding-bottom:168px; }
   .wh2-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .wh2-grid-small { margin-top:14px; }
+  .wh2-card-small { min-height:0 !important; padding:14px 10px 12px !important; }
+  .wh2-card-small .ic { width:40px !important; height:40px !important; margin-bottom:6px !important; }
+  .wh2-card-small .en, .wh2-card-small .zh { font-size:16px !important; }
   .wh2-card { text-align:center; align-items:center; background:var(--surface); border:1px solid var(--line-soft);
     border-radius:20px; box-shadow:var(--shadow); padding:28px 24px; cursor:pointer; color:var(--ink);
     display:flex; flex-direction:column; gap:8px; min-height:240px; height:100%; min-width:0; overflow-wrap:anywhere; box-sizing:border-box; }
@@ -10557,7 +10562,8 @@ window.__authReady.then(function(){
   .wh2-ver { text-align:center; margin:16px 0 4px; }
   .wh2-ver button { border:1px solid var(--line); background:var(--surface); color:var(--ink2);
     border-radius:999px; padding:6px 16px; font-size:12.5px; font-weight:700; cursor:pointer; min-height:2.25rem; }
-  .wh2-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 16px; line-height:1.4; }
+  .wh2-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 16px; line-height:1.4; scroll-margin-top:84px; }
+  .wh2-head .btn, .wh2-head a.btn { flex:none; min-height:44px; text-decoration:none; }
   .wh2-head h2 { font-size:20px; margin:0; flex:1; min-width:120px; overflow-wrap:anywhere; }
   .wh2-head h2 small { display:block; font-size:12.5px; color:var(--ink2); font-weight:600; }
   .wh2-person { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--chip);
@@ -10573,7 +10579,7 @@ window.__authReady.then(function(){
     color:var(--ink); border-radius:12px; padding:9px 6px; font-size:14.5px; font-weight:800; cursor:pointer; min-height:3rem; overflow-wrap:anywhere; }
   .wh2-tabs button small { display:block; font-size:11px; font-weight:700; opacity:.8; }
   .wh2-tabs button.on { background:var(--yellow); border-color:var(--yellow); color:#22303d; }
-  .wh2-scanstate { border:2px dashed var(--line); border-radius:16px; padding:18px 14px; text-align:center;
+  .wh2-scanstate { border:2px dashed var(--line); border-radius:16px; padding:18px 14px; text-align:center; scroll-margin-top:84px;
     margin:0 0 16px; background:var(--surface); overflow-wrap:anywhere; }
   .wh2-scanstate .big { font-size:20px; font-weight:900; line-height:1.4; }
   .wh2-scanstate .sub { font-size:13px; color:var(--ink2); margin-top:4px; line-height:1.5; }
@@ -10628,6 +10634,11 @@ window.__authReady.then(function(){
   .wh2-labelprev { display:flex; justify-content:center; margin:12px 0; overflow-x:auto; }
   .wh2-sec { margin:28px 0 12px; font-size:17px; font-weight:900; line-height:1.45; overflow-wrap:anywhere; }
   .wh2-sec small { display:block; font-size:12px; color:var(--ink2); font-weight:600; }
+  @media (max-width:640px){
+    .wh2-scanstate { padding:18px 82px 18px 14px; }
+    .wh2-scanstate .big { font-size:19px; }
+    .wh2-head h2 { min-width:0; }
+  }
   @media (max-width:360px){
     .wh2-card { min-height:132px; padding:14px 10px; }
     .wh2-card .en { font-size:16px; } .wh2-card .zh { font-size:15px; }
@@ -10640,7 +10651,7 @@ window.__authReady.then(function(){
 (function(){
 "use strict";
 var LS = "zptb_wh2_state_v1";
-var VERSION = "2026.12.28.5";
+var VERSION = "2026.12.28.6";
 function $(id){ return document.getElementById(id); }
 function E(s){ return (typeof esc === "function") ? esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function isArr(v){ return Object.prototype.toString.call(v) === "[object Array]"; }
@@ -11263,9 +11274,10 @@ function labelHtml(label){
   var units = (typeof pdaTextUnits === "function") ? pdaTextUnits(primary) : primary.length;
   var total = lines.join(" ").length;
   var pfs = units <= 10 ? 14 : units <= 16 ? 12 : units <= 24 ? 10.5 : 9;
-  if(total > 70) pfs = Math.min(pfs, 10);
+  if(total > 70) pfs = Math.min(pfs, 9);
+  if(total > 110) pfs = Math.min(pfs, 7.5);
   if(label.kind === "item"){ pfs = Math.min(pfs, 8.5); }
-  var lfs = total <= 34 ? 10 : total <= 55 ? 9 : total <= 80 ? 8 : 7.5;
+  var lfs = total <= 34 ? 10 : total <= 55 ? 9 : total <= 80 ? 8 : total <= 110 ? 7.5 : 6.5;
   if(label.kind === "item") lfs = Math.min(lfs, 7.5);
   var qr = (typeof pdaQrSvg === "function") ? pdaQrSvg(label.code, 4) : "";
   var photo = label.kind === "item"
@@ -11400,8 +11412,11 @@ function msgHtml(){
   if(U.notice) h += '<div class="wh2-ok">' + E(U.notice) + '</div>';
   return h;
 }
-function headHtml(zh, en){
-  return '<div class="wh2-head"><button type="button" class="btn small" data-act="home">← 返回主页 Back</button>'
+function headHtml(zh, en, backToHub){
+  var back = backToHub
+    ? '<a class="btn small" href="https://zptb-hub.1316668677.workers.dev/">← 返回工作台 Back to Workbench</a>'
+    : '<button type="button" class="btn small" data-act="home">← 返回主页 Back</button>';
+  return '<div class="wh2-head">' + back
     + '<h2>' + E(en) + '<small>' + E(zh) + '</small></h2></div>';
 }
 function taskChipsHtml(){
@@ -11439,9 +11454,9 @@ function scanBoxHtml(hintZh, hintEn){
   }
   return h + '<input type="text" id="wh2CamInput" class="hidden" autocomplete="off" /></div>';
 }
-function itemOptionsHtml(kind, selectedId){
+function itemOptionsHtml(kind, selectedId, excludeId){
   var h = '<option value="">— 选择货品 Select goods —</option>';
-  D().items.filter(function(i){ return i.active !== false && (!kind || i.kind === kind); })
+  D().items.filter(function(i){ return i.active !== false && (!kind || i.kind === kind) && String(i.id) !== String(excludeId || ""); })
     .forEach(function(i){
       h += '<option value="' + E(i.id) + '"' + (String(i.id) === String(selectedId) ? " selected" : "") + '>'
         + E(i.code + " · " + itemName(i)) + '</option>';
@@ -11465,7 +11480,7 @@ var WH2_ICONS = {
   lookup:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   pickup:'<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z"/><path d="M4 8.5 12 13l8-4.5"/><path d="M12 13v7"/>',
   records:'<path d="M6 4h13v16H6z"/><path d="M9.5 8.5h6"/><path d="M9.5 12h6"/><path d="M9.5 15.5h4"/>',
-  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/>',
+  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.66.8 1.2 1.46 1.46.6.22 1.28.1 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06c-.44.59-.56 1.27-.34 1.87.22.6.8 1.2 1.46 1.46H21a2 2 0 1 1 0 4h-.09c-.66.24-1.2.8-1.46 1.46Z"/>',
   inbound:'<path d="M12 4v10"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4.5 19.5h15"/>',
   issue:'<path d="M12 14V4"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M4.5 19.5h15"/>',
   check:'<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="m9 13.5 2 2 4-4.5"/>',
@@ -11512,8 +11527,10 @@ function homeHtml(){
       + entryCard("task:issue", "issue", "Issue", "领料", "领布料辅料 · 退余布退辅料。Issue and return materials.")
       + entryCard("task:pickup", "pickup", "Pickup", "提货", "扫提货单 · 逐袋扫码 · 签字。Scan & sign.")
       + entryCard("task:check", "check", "Count / Check", "盘点查货", "国内查货 · 盘点。Domestic check & stock count.")
-      + entryCard("task:query", "lookup", "Goods Lookup", "仓库货物查询", "查仓库里有什么货。See what is in the warehouse.")
-      + entryCard("task:today", "today", "Today's Records", "今日记录", "今天扫了什么。What was scanned today.")
+      + '</div>'
+      + '<div class="wh2-grid wh2-grid-small">'
+      + '<button type="button" class="wh2-card wh2-card-small" data-act="task:query"><span class="ic">' + wh2Icon("lookup") + '</span><span class="en">Goods Lookup</span><span class="zh">仓库货物查询</span><span class="go">进入 / Open →</span></button>'
+      + '<button type="button" class="wh2-card wh2-card-small" data-act="task:today"><span class="ic">' + wh2Icon("today") + '</span><span class="en">Today\'s Records</span><span class="zh">今日记录</span><span class="go">进入 / Open →</span></button>'
       + '</div>'
       + '<button type="button" class="wh2-flat" data-act="printer"><span class="ic">' + wh2Icon("printer") + '</span><span><span class="en">Printer Settings</span>'
       + ' <span class="zh">打印机设置 · 标签补打 · NIIMBOT B3S_P</span></span><span class="go">进入 / Open →</span></button>'
@@ -11542,7 +11559,7 @@ function homeHtml(){
 /* ---------------- catalog ---------------- */
 function catalogHtml(){
   var p = perms();
-  var h = headHtml("货品资料", "Goods Catalog") + syncCardHtml() + msgHtml();
+  var h = syncCardHtml() + headHtml("货品资料", "Goods Catalog") + msgHtml();
   h += '<div class="wh2-search"><input type="search" id="wh2Q" placeholder="搜货号 / 品名 / 颜色 Search code, name, colour" value="' + E(U.q) + '" />'
     + '<select id="wh2Kind"><option value="all"' + (U.kind === "all" ? " selected" : "") + '>全部 All</option>'
     + '<option value="fabric"' + (U.kind === "fabric" ? " selected" : "") + '>布料 Fabric</option>'
@@ -11577,10 +11594,20 @@ function catalogHtml(){
       + (p.catalogManage ? '<button type="button" class="btn danger wide" data-act="itemDisable" data-id="' + E(i.id) + '">停用<br/>Disable</button>' : "")
       + '</div></div></div>';
   });
+  var disabled = D().items.filter(function(i){ return i.active === false; });
+  if(disabled.length){
+    h += '<div class="wh2-sec">已停用 Disabled<small>停用的货号，点恢复可重新使用。Disabled codes — tap Re-enable to use again.</small></div>';
+    disabled.forEach(function(i){
+      h += '<div class="wh2-row"><div class="main"><div class="t">' + E(i.code) + " · " + E(itemName(i)) + '</div>'
+        + '<div class="m">' + (i.kind === "fabric" ? "布料 Fabric" : "辅料 Accessory") + '</div></div>'
+        + (p.catalogManage ? '<button type="button" class="btn small" data-act="itemEnable" data-id="' + E(i.id) + '">恢复 Re-enable</button>' : "")
+        + '</div>';
+    });
+  }
   return h;
 }
 
-/* ---- goods name auto-translate (2026.12.28.5) ----
+/* ---- goods name auto-translate (2026.12.28.6) ----
    Chinese Name <-> English Name in the add/edit goods form only.
    Human-typed text always wins: a field is only auto-filled when it
    is empty or still holds the previous auto-translation untouched.
@@ -11749,7 +11776,7 @@ function itemFormHtml(item){
     + '</div>'
     + (!isNew && perms().catalogManage
       ? '<div class="wh2-form" style="margin-top:12px;"><div class="f full"><label>合并到另一个货品 Merge into</label>'
-        + '<select id="f_merge">' + itemOptionsHtml("", "") + '</select></div></div>'
+        + '<select id="f_merge">' + itemOptionsHtml(item.kind, "", item.id) + '</select></div></div>'
         + '<button type="button" class="btn danger wh2-bigbtn" data-act="itemMerge">合并（这个货号停用）Merge</button>'
       : "")
     + '<div class="wh2-btnrow"><button type="button" class="btn" data-act="modalClose">取消 Cancel</button>'
@@ -11777,7 +11804,7 @@ function readPhotoFile(file, cb){
 
 /* ---------------- query ---------------- */
 function queryHtml(){
-  var h = headHtml("仓库货物查询", "Goods Lookup") + syncCardHtml() + msgHtml() + taskChipsHtml();
+  var h = syncCardHtml() + headHtml("仓库货物查询", "Goods Lookup") + msgHtml() + taskChipsHtml();
   if(isNativePda())
     h += scanBoxHtml("扫册子码 / 布卷码 / 袋子码查货", "Scan book / roll / bag code");
   h += '<div class="wh2-search"><input type="search" id="wh2Q" placeholder="搜货号 / 品名 / 颜色 / 订单 / 客户 Search" value="' + E(U.q) + '" />'
@@ -11810,7 +11837,7 @@ function queryHtml(){
         + '</span></button>';
     });
   }
-  if(U.kind === "all" || U.kind === "finished"){
+  if(!U.lowOnly && (U.kind === "all" || U.kind === "finished")){
     var bags = D().bags.filter(function(b){
       if(b.status !== "in_stock" && b.status !== "reserved") return false;
       if(q && (b.code + " " + b.orderNo + " " + (b.customer || "") + " " + (b.styleNo || "")).toLowerCase().indexOf(q) < 0) return false;
@@ -11893,8 +11920,7 @@ function movementRowHtml(m){
 }
 function recordsHtml(todayOnly){
   var p = perms();
-  var h = headHtml(todayOnly ? "今日记录" : "出入库记录", todayOnly ? "Today's Records" : "Stock Movements")
-    + syncCardHtml() + msgHtml() + taskChipsHtml();
+  var h = syncCardHtml() + headHtml(todayOnly ? "今日记录" : "出入库记录", todayOnly ? "Today's Records" : "Stock Movements") + msgHtml() + taskChipsHtml();
   h += '<div class="wh2-search"><input type="search" id="wh2Q" placeholder="搜货号 / 订单 / 人 Search" value="' + E(U.q) + '" /></div>';
   if(p.export && !todayOnly)
     h += '<button type="button" class="btn wh2-bigbtn" data-act="exportRecords">导出记录 Export CSV</button>';
@@ -11905,13 +11931,14 @@ function recordsHtml(todayOnly){
       var it = m.itemId ? findItem(m.itemId) : null;
       var hay = (m.type + " " + (it ? it.code + " " + itemName(it) : "") + " " +
         (m.orderNo || "") + " " + (m.actorName || "") + " " +
-        (m.meta && m.meta.code ? m.meta.code : "") + " " + (m.rollId || "") + " " + (m.bagId || "")).toLowerCase();
+        (m.meta && m.meta.code ? m.meta.code : "") + " " + (m.rollCode || "") + " " + (m.bagCode || "") + " " + (m.code || "") + " " + (m.rollId || "") + " " + (m.bagId || "")).toLowerCase();
       if(hay.indexOf(q) < 0) return false;
     }
     return true;
   });
   if(!list.length) h += '<div class="wh2-empty">' + (todayOnly ? "今天还没有记录。<br/>No records today yet." : "还没有记录。<br/>No records yet.") + '</div>';
   h += list.slice(0, 300).map(movementRowHtml).join("");
+  if(list.length > 300) h += '<p class="wh2-note">只显示最新 300 条（共 ' + list.length + ' 条），用搜索缩小范围。Showing latest 300 of ' + list.length + ' — search to narrow down.</p>';
   return h;
 }
 
@@ -11946,13 +11973,20 @@ function lockedError(itemId){
     return "这个货正在盘点，先不能动。This goods is being counted — do not move it now.";
   return null;
 }
-function fail(msg){ U.error = msg; U.notice = ""; render(); }
+function fail(msg){ U.error = msg; U.notice = ""; render();
+  var ov = document.querySelector(".overlay");
+  if(ov){ var box = ov.querySelector(".wh2-modal-err");
+    if(!box){ box = document.createElement("div"); box.className = "wh2-err wh2-modal-err";
+      box.style.margin = "0 0 12px"; var card = ov.querySelector(".modal-card, .wh2-modal, div");
+      if(card) card.insertBefore(box, card.firstChild); }
+    if(box) box.textContent = msg;
+    if(typeof toast === "function") toast(msg, 6000); } }
 function ok(msg){ U.notice = msg; U.error = ""; render(); }
 
 /* ---------------- inbound ---------------- */
 function inboundHtml(){
   var tab = U.tab || "roll";
-  var h = headHtml("入库", "Stock In") + syncCardHtml() + msgHtml() + taskChipsHtml() + personBarHtml();
+  var h = syncCardHtml() + headHtml("入库", "Stock In") + msgHtml() + taskChipsHtml() + personBarHtml();
   h += '<div class="wh2-tabs">'
     + '<button type="button" data-act="tab" data-tab="roll" class="' + (tab === "roll" ? "on" : "") + '">Fabric Roll<small>布卷入库</small></button>'
     + '<button type="button" data-act="tab" data-tab="acc" class="' + (tab === "acc" ? "on" : "") + '">Accessory<small>辅料入库</small></button>'
@@ -11967,7 +12001,7 @@ function inboundHtml(){
       + '<div class="f full"><label>布料 Fabric</label><select id="in_item" data-draft="inItemId">' + itemOptionsHtml("fabric", draftVal("inItemId")) + '</select></div>'
       + '<div class="f"><label>缸号 Lot No.</label><input type="text" id="in_lot" data-draft="inLot" value="' + E(draftVal("inLot")) + '" autocomplete="off" /></div>'
       + '<div class="f"><label>这一卷多少米 Metres</label><input type="number" inputmode="decimal" step="any" id="in_metres" data-draft="inMetres" value="' + E(draftVal("inMetres")) + '" /></div>'
-      + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="in_copies" data-draft="inCopies" value="' + E(draftVal("inCopies", "1")) + '" /></div>'
+      + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="in_copies" min="1" max="20" data-draft="inCopies" value="' + E(draftVal("inCopies", "1")) + '" /></div>'
       + '<div class="f"><label>&nbsp;</label><label class="wh2-check"><input type="checkbox" id="in_nolot" data-draft="inNoLot"' + (U.draft.inNoLot ? " checked" : "") + ' />无缸号 No lot</label></div>'
       + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="rollPrepare">生成标签并打印 Print Label</button></div>';
   } else if(tab === "acc"){
@@ -11975,7 +12009,7 @@ function inboundHtml(){
     h += '<div class="wh2-panel"><h3>辅料入库 Accessory</h3><div class="wh2-form">'
       + '<div class="f full"><label>辅料 Accessory</label><select id="acc_item" data-draft="accItemId">' + itemOptionsHtml("accessory", draftVal("accItemId")) + '</select></div>'
       + '<div class="f"><label>数量 Qty</label><input type="number" inputmode="decimal" step="any" id="acc_qty" data-draft="accQty" value="' + E(draftVal("accQty")) + '" /></div>'
-      + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="acc_copies" data-draft="accCopies" value="' + E(draftVal("accCopies", "1")) + '" /></div>'
+      + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="acc_copies" min="1" max="20" data-draft="accCopies" value="' + E(draftVal("accCopies", "1")) + '" /></div>'
       + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="accPrepare">打印袋子标签 Print Bag Label</button></div>';
   } else {
     h += scanBoxHtml("扫订单码，或在下面选订单", "Scan the order code, or pick below");
@@ -11989,7 +12023,7 @@ function inboundHtml(){
       + '<div class="f"><label>袋号 Bag No.</label><input type="number" inputmode="numeric" id="bag_no" data-draft="bagNo" value="' + E(draftVal("bagNo", String(nextBagNo))) + '" /></div>'
       + '<div class="f full"><label>码数 Sizes（如 M:10, L:20）</label><input type="text" id="bag_sizes" data-draft="bagSizes" value="' + E(draftVal("bagSizes")) + '" placeholder="M:10, L:20" autocomplete="off" /></div>'
       + '<div class="f"><label>总件数 Total pcs（留空按码数算）</label><input type="number" inputmode="numeric" id="bag_total" data-draft="bagTotal" value="' + E(draftVal("bagTotal")) + '" /></div>'
-      + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="bag_copies" data-draft="bagCopies" value="' + E(draftVal("bagCopies", "1")) + '" /></div>'
+      + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="bag_copies" min="1" max="20" data-draft="bagCopies" value="' + E(draftVal("bagCopies", "1")) + '" /></div>'
       + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="bagPrepare">生成标签并打印 Print Label</button></div>';
   }
   var pending = D().rolls.filter(function(r){ return r.status === "pending_label"; })
@@ -12061,7 +12095,7 @@ function orderFabricCodes(o){
 }
 function issueHtml(){
   var tab = U.tab || "fabric";
-  var h = headHtml("领料", "Issue / Return") + syncCardHtml() + msgHtml() + taskChipsHtml() + personBarHtml();
+  var h = syncCardHtml() + headHtml("领料", "Issue / Return") + msgHtml() + taskChipsHtml() + personBarHtml();
   h += '<div class="wh2-tabs">'
     + '<button type="button" data-act="tab" data-tab="fabric" class="' + (tab === "fabric" ? "on" : "") + '">Issue Fabric<small>领布料</small></button>'
     + '<button type="button" data-act="tab" data-tab="acc" class="' + (tab === "acc" ? "on" : "") + '">Issue Accessory<small>领辅料</small></button>'
@@ -12135,10 +12169,7 @@ function issueHtml(){
 
 /* ---------------- pickup ---------------- */
 function pickupHtml(){
-  var h = headHtml("提货", "Pickup") + syncCardHtml() + msgHtml() + taskChipsHtml() + personBarHtml();
-  if(!isNativePda())
-    h += '<div class="wh2-card"><a class="btn ghost" href="https://zptb-hub.1316668677.workers.dev/">← 返回工作台 Back to Workbench</a>'
-      + '<div class="wh2-sub" style="margin-top:8px">提货在工作台进入。Pickup starts from the Workbench.</div></div>';
+  var h = syncCardHtml() + headHtml("提货", "Pickup", !isNativePda()) + msgHtml() + taskChipsHtml() + personBarHtml();
   h += scanBoxHtml("扫提货单码，然后逐袋扫成品袋", "Scan pickup code, then scan each bag");
   var pk = D().pickups.filter(function(x){ return String(x.id) === String(U.pickupId); })[0];
   if(pk){
@@ -12147,7 +12178,9 @@ function pickupHtml(){
       + '<div class="wh2-kv"><div class="cell"><div class="k">订单 Order</div><div class="v">' + E(pk.orderNo) + '</div></div>'
       + '<div class="cell"><div class="k">客户 Customer</div><div class="v">' + E(pk.customer || "") + '</div></div>'
       + '<div class="cell"><div class="k">已扫 Scanned</div><div class="v">' + scanned.length + " / " + (pk.bagIds || []).length + ' 袋</div></div>'
-      + '<div class="cell"><div class="k">状态 Status</div><div class="v">' + E(pk.status) + '</div></div></div>';
+      + '<div class="cell"><div class="k">状态 Status</div><div class="v">'
+      + E({open:"待扫袋 Open",scanned:"已扫齐 Scanned",signed:"已签字提货 Signed",void:"已作废 Void"}[pk.status] || pk.status)
+      + '</div></div></div>';
     (pk.bagIds || []).forEach(function(bid){
       var b = D().bags.filter(function(x){ return String(x.id) === String(bid); })[0];
       if(!b) return;
@@ -12207,7 +12240,7 @@ function poLines(po){ return po.rows || po.lines || po.items || []; }
 function lineKeyOf(po, ln, idx){ return String(ln.lineKey || ln.id || ln.key || (poLabel(po) + "-" + idx)); }
 function checkHtml(){
   var tab = U.tab || "domestic";
-  var h = headHtml("盘点查货", "Count / Check") + syncCardHtml() + msgHtml() + taskChipsHtml() + personBarHtml();
+  var h = syncCardHtml() + headHtml("盘点查货", "Count / Check") + msgHtml() + taskChipsHtml() + personBarHtml();
   h += '<div class="wh2-tabs">'
     + '<button type="button" data-act="tab" data-tab="domestic" class="' + (tab === "domestic" ? "on" : "") + '">Domestic Check<small>国内查货</small></button>'
     + '<button type="button" data-act="tab" data-tab="count" class="' + (tab === "count" ? "on" : "") + '">Stock Count<small>盘点</small></button></div>';
@@ -12329,7 +12362,7 @@ function countHtml(){
 
 /* ---------------- printer page ---------------- */
 function printerHtml(){
-  var h = headHtml("打印机设置", "Printer Settings") + syncCardHtml() + msgHtml() + taskChipsHtml();
+  var h = syncCardHtml() + headHtml("打印机设置", "Printer Settings") + msgHtml();
   var bridge = window.ZptbPrinter || null;
   if(!bridge){
     return h + '<div class="wh2-panel"><h3>Please use the ZPTB PDA App</h3>'
@@ -12355,8 +12388,6 @@ function printerHtml(){
     + '<button type="button" class="btn gold" data-act="prtTest">Test Print 测试打印 50×30</button>'
     + (st.connected ? '<button type="button" class="btn" data-act="prtDisc">Disconnect 断开</button>' : "")
     + '</div></div>';
-  h += '<div class="wh2-sec">标签补打 Label Reprint<small>扫布卷 / 辅料袋 / 成品袋原码，补打同一张，不新增库存。Scan the original roll / accessory bag / finished bag code to reprint the same label.</small></div>'
-    + scanBoxHtml("扫要补打的标签码", "Scan the label to reprint");
   var devices = (typeof pdaPrinterState !== "undefined" && pdaPrinterState.devices) || [];
   devices.forEach(function(d, i){
     var isConn = st.connected && st.address === d.address;
@@ -12366,6 +12397,8 @@ function printerHtml(){
         : '<button type="button" class="btn primary" data-act="prtConnect" data-idx="' + i + '">Connect 连接</button>')
       + '</div>';
   });
+  h += '<div class="wh2-sec">标签补打 Label Reprint<small>扫原码补打同一张，不新增库存。Scan the original code to reprint the same label.</small></div>'
+    + scanBoxHtml("扫要补打的标签码", "Scan the label to reprint");
   return h;
 }
 
@@ -12379,14 +12412,14 @@ function settingsMenuRow(page, icon, en, zh, desc){
 }
 function settingsSubHead(zh, en){
   return '<div class="wh2-head"><button type="button" class="btn small" data-act="settingsBack">‹ 返回设置 Back to Settings</button>'
-    + '<h2>' + E(zh) + '<small>' + E(en) + '</small></h2></div>';
+    + '<h2>' + E(en) + '<small>' + E(zh) + '</small></h2></div>';
 }
 function settingsHtml(){
   var p = perms();
   var page = U.settingsPage || "";
   var items = D().items.filter(function(i){ return i.active !== false; });
   if(!page){
-    var h = headHtml("设置", "Settings") + syncCardHtml() + msgHtml();
+    var h = syncCardHtml() + headHtml("设置", "Settings") + msgHtml();
     h += '<div class="wh2-menu">'
       + (p.cardManage ? settingsMenuRow("cards", "person", "Personal Cards", "个人码打印", "建卡、换新卡、停用个人卡。Create and manage personal cards.") : "")
       + (p.tempGrant ? settingsMenuRow("grants", "grant", "Temporary Issue Grants", "临时领料授权", "负责人不在时临时指定代领人。Temporary permission to issue materials.") : "")
@@ -12398,7 +12431,7 @@ function settingsHtml(){
   }
   var h = syncCardHtml() + msgHtml();
   if(page === "cards"){
-    h = settingsSubHead("个人码打印", "Personal Cards") + h;
+    h += settingsSubHead("个人码打印", "Personal Cards");
     if(!p.cardManage) return h + '<div class="wh2-empty">这个账号没有个人码管理权限。<br/>No permission for personal cards.</div>';
     h += '<p class="wh2-warnbox">裁床 / 工厂负责人等在这里建卡；新卡码只显示一次。Create cards here; a new card code is shown once only.</p>';
     D().people.forEach(function(person){
@@ -12407,8 +12440,10 @@ function settingsHtml(){
       h += '<div class="wh2-row"><div class="main"><div class="t">' + E(personName(person))
         + (person.active === false || person.disabled ? '<span class="wh2-badge low">已停用 Disabled</span>' : "") + '</div>'
         + '<div class="m">' + E(roles || "无权限 No permissions") + '</div></div>'
-        + '<button type="button" class="btn small" data-act="cardRotate" data-id="' + E(person.id) + '">换新卡 Rotate</button>'
-        + '<button type="button" class="btn small danger" data-act="cardDisable" data-id="' + E(person.id) + '">停用 Disable</button></div>';
+        + ((person.active === false || person.disabled) ? ""
+          : '<button type="button" class="btn small" data-act="cardRotate" data-id="' + E(person.id) + '">换新卡 Rotate</button>'
+          + '<button type="button" class="btn small danger" data-act="cardDisable" data-id="' + E(person.id) + '">停用 Disable</button>')
+        + '</div>';
     });
     h += '<div class="wh2-panel"><h3>新建个人卡 New Card</h3><div class="wh2-form">'
       + '<div class="f"><label>姓名 Name</label><input type="text" id="card_name" data-draft="cardName" value="' + E(draftVal("cardName")) + '" /></div>'
@@ -12423,18 +12458,19 @@ function settingsHtml(){
     return h;
   }
   if(page === "grants"){
-    h = settingsSubHead("临时领料授权", "Temporary Issue Grants") + h;
+    h += settingsSubHead("临时领料授权", "Temporary Issue Grants");
     if(!p.tempGrant) return h + '<div class="wh2-empty">这个账号没有临时授权权限。<br/>No permission for temporary grants.</div>';
-    D().grants.filter(function(g){ return !g.revoked; }).forEach(function(g){
+    D().grants.filter(function(g){ return !g.revoked; }).forEach(function(g){ var expired = num(g.expiresAt) && num(g.expiresAt) < nowMs();
       var person = findPerson(g.personId);
       h += '<div class="wh2-row"><div class="main"><div class="t">' + E(person ? personName(person) : g.personId) + '</div>'
+        + (expired ? '<span class="wh2-badge low">已过期 Expired</span>' : "")
         + '<div class="m">' + (g.orderNo ? "订单 " + E(g.orderNo) + " · " : "全部订单 All orders · ")
         + "到 " + E(fmtTime(g.expiresAt)) + " · " + E(g.grantedBy || "") + '</div></div>'
         + '<button type="button" class="btn small danger" data-act="grantRevoke" data-id="' + E(g.id) + '">撤销 Revoke</button></div>';
     });
     h += '<div class="wh2-panel"><h3>新建临时授权 New Grant</h3><div class="wh2-form">'
       + '<div class="f"><label>人 Person</label><select id="grant_person" data-draft="grantPersonId"><option value="">— 选择 Select —</option>'
-      + D().people.map(function(person){
+      + D().people.filter(function(person){ return person.active !== false && !person.disabled; }).map(function(person){
           return '<option value="' + E(person.id) + '"' + (String(person.id) === draftVal("grantPersonId") ? " selected" : "") + '>' + E(personName(person)) + '</option>';
         }).join("") + '</select></div>'
       + '<div class="f"><label>订单 Order（可不填）</label><input type="text" id="grant_order" data-draft="grantOrderNo" value="' + E(draftVal("grantOrderNo")) + '" autocomplete="off" /></div>'
@@ -12443,7 +12479,7 @@ function settingsHtml(){
     return h;
   }
   if(page === "low"){
-    h = settingsSubHead("低库存提醒", "Low Stock") + h;
+    h += settingsSubHead("低库存提醒", "Low Stock");
     var lows = items.filter(isLow);
     if(!lows.length) h += '<div class="wh2-empty">没有低库存的货。<br/>Nothing is low.</div>';
     lows.forEach(function(i){
@@ -12462,10 +12498,10 @@ function settingsHtml(){
     return h;
   }
   if(page === "approvals"){
-    return settingsSubHead("异常 / 审批", "Exceptions & Approvals") + h + approvalsHtml(true);
+    return h + settingsSubHead("异常 / 审批", "Exceptions & Approvals") + approvalsHtml(true);
   }
   if(page === "history"){
-    h = settingsSubHead("历史记录", "History") + h;
+    h += settingsSubHead("历史记录", "History");
     h += '<div class="wh2-btnrow"><button type="button" class="btn" data-act="records">出入库记录<br/>Stock Movements</button>'
       + (p.export ? '<button type="button" class="btn" data-act="exportCatalog">导出货品资料<br/>Export Catalog CSV</button>' : "")
       + '</div>';
@@ -12542,7 +12578,9 @@ function render(){
     else {
       var blockedTask = U.task;
       U.view = "home"; U.task = "";
-      if(blockedTask === "pickup" && userKnown && !perms().pickup)
+      if(blockedTask === "pickup" && hasPdaAccountPerm() && !hasNormalWarehousePerm())
+        U.error = pdaAppOnlyMessage();
+      else if(blockedTask === "pickup" && userKnown && !perms().pickup)
         U.error = pickupNoPermMessage();
       else if(hasPdaAccountPerm() && !nativePdaCheckPending()) U.error = pdaAppOnlyMessage();
     }
@@ -12907,6 +12945,7 @@ function countScan(parsed){
     if(!bag) return fail("找不到成品袋 " + parsed.code + "。Bag not found.");
     var fline = (count.lines || []).filter(function(l){ return l.kind === "finished"; })[0];
     if(!fline){
+      if(!window.confirm("这次盘点还没包括成品袋。扫了这一袋，就会把仓库全部成品袋都算进盘点，少的要报差异。继续？\nFinished bags are not in this count yet. Scanning this bag adds ALL finished bags to the count. Continue?")) return;
       fline = { kind:"finished", itemId:"", expectedBagCodes:
         D().bags.filter(function(b){ return b.status === "in_stock"; }).map(function(b){ return b.code; }),
         scannedBagCodes: [] };
@@ -12921,6 +12960,8 @@ function countScan(parsed){
   }
   if(parsed.kind === "accbag" || parsed.kind === "item"){
     var item = findItemByCode(parsed.code);
+    if(item && !(count.lines || []).some(function(l){ return String(l.itemId) === String(item.id); }))
+      return fail("这个辅料不在本次盘点范围里。This accessory is not in this count.");
     if(item) ok("辅料 " + item.code + " · " + itemName(item) + "：在下面填实盘数量。Enter the counted qty below.");
     return;
   }
@@ -13023,7 +13064,7 @@ var ACTIONS = {
       var item = { id: base.id || uid2(), code: code, kind: kind, nameZh: nameZh, nameEn: nameEn,
         color: $("f_color").value.trim(), spec: $("f_spec").value.trim(),
         unit: $("f_unit").value.trim() || (kind === "fabric" ? "m" : "pcs"),
-        lowThreshold: $("f_low").value === "" ? null : num($("f_low").value),
+        lowThreshold: $("f_low").value === "" || num($("f_low").value) < 0 ? null : num($("f_low").value),
         lowUnit: kind === "fabric" ? "metre" : ($("f_unit").value.trim() || "pcs"),
         photo: photo || base.photo || "", active: true,
         createdAt: base.createdAt || nowMs(), updatedAt: nowMs() };
@@ -13036,6 +13077,10 @@ var ACTIONS = {
     var base = U.sel.editItem;
     var targetId = $("f_merge") ? $("f_merge").value : "";
     if(!base || !targetId) return fail("先选要合并到的货品。Pick the target goods first.");
+    if(String(targetId) === String(base.id)) return fail("不能合并到自己。Cannot merge into itself.");
+    var tgt = findItem(targetId);
+    if(!tgt || tgt.kind !== base.kind) return fail("只能合并到同一种货（布料对布料、辅料对辅料）。Merge only within the same kind.");
+    if(!window.confirm("把 " + base.code + " 合并到 " + tgt.code + "？这个货号会停用。\nMerge " + base.code + " into " + tgt.code + "? This code will be disabled.")) return;
     enqueue("item_merge", { fromItemId: base.id, toItemId: targetId, itemId: base.id });
     closeModal();
     ok("✓ 已合并。Merged.");
@@ -13043,8 +13088,16 @@ var ACTIONS = {
   itemDisable: function(el){
     var item = findItem(el.getAttribute("data-id"));
     if(!item) return;
+    if(!window.confirm("停用 " + item.code + "？之后可在货品资料最下面恢复。\nDisable " + item.code + "? You can re-enable it at the bottom of Goods Catalog.")) return;
     enqueue("item_disable", { itemId: item.id });
     ok("✓ 已停用 " + item.code + "。Disabled.");
+  },
+  itemEnable: function(el){
+    var item = findItem(el.getAttribute("data-id"));
+    if(!item) return;
+    var copy = clone(item); copy.active = true; copy.updatedAt = nowMs();
+    enqueue("item_upsert", { item: copy, itemId: copy.id });
+    ok("✓ 已恢复 " + item.code + "。Re-enabled.");
   },
   itemLabel: function(el){
     var item = findItem(el.getAttribute("data-id"));
@@ -13133,6 +13186,10 @@ var ACTIONS = {
     var parsed = parseSizes(draftVal("bagSizes"));
     var total = num(draftVal("bagTotal")) || parsed.total;
     if(!(total > 0)) return fail("码数或总件数要填。Enter sizes or total pcs.");
+    if(parsed.total > 0 && num(draftVal("bagTotal")) > 0 && num(draftVal("bagTotal")) !== parsed.total)
+      return fail("总件数和码数合计对不上（码数合计 " + parsed.total + "）。Total does not match the size breakdown (" + parsed.total + ").");
+    if(draftVal("bagNo") && !(parseInt(draftVal("bagNo"), 10) > 0))
+      return fail("袋号要填正数。Bag no. must be positive.");
     var order = findOrder(orderNo);
     var bagNoVal = parseInt(draftVal("bagNo"), 10) || 1;
     if(D().bags.some(function(b){ return b.orderNo === orderNo && num(b.bagNo) === bagNoVal && b.status !== "void"; }))
@@ -13199,11 +13256,13 @@ var ACTIONS = {
     ok("✓ " + code + " 已确认入库。Confirmed in stock.");
   },
   pendingCancel: function(el){
+    var err = actorError("inbound"); if(err) return fail(err);
     var kind = el.getAttribute("data-kind"), code = el.getAttribute("data-code");
     enqueue(kind === "roll" ? "roll_inbound_cancel" : "bag_inbound_cancel", { code: code });
     ok("已取消 " + code + "。Cancelled.");
   },
   pendingReprint: function(el){
+    var err = actorError("inbound"); if(err) return fail(err);
     var kind = el.getAttribute("data-kind"), code = el.getAttribute("data-code");
     var label = kind === "roll" ? labelForRoll(findRoll(code)) : labelForBag(findBag(code));
     enqueue("label_reprint", { code: code, kind: kind });
@@ -13337,6 +13396,7 @@ var ACTIONS = {
     render();
   },
   pickupReprint: function(){
+    var err = actorError("pickup"); if(err) return fail(err);
     var pk = D().pickups.filter(function(x){ return String(x.id) === String(U.pickupId); })[0];
     if(!pk) return;
     enqueue("label_reprint", { code: pk.code, kind: "pickup", orderNo: pk.orderNo });
@@ -13345,6 +13405,8 @@ var ACTIONS = {
     render();
   },
   pickupVoid: function(){
+    var err = actorError("pickup"); if(err) return fail(err);
+    if(!window.confirm("作废这张提货单？袋子回到仓库。\nVoid this pickup? Bags return to stock.")) return;
     var pk = D().pickups.filter(function(x){ return String(x.id) === String(U.pickupId); })[0];
     if(!pk) return;
     enqueue("pickup_void", { pickupId: pk.id, code: pk.code, orderNo: pk.orderNo });
@@ -13367,7 +13429,7 @@ var ACTIONS = {
       enqueue("pickup_sign", { pickupId: pk.id, code: pk.code, orderNo: pk.orderNo,
         signerName: signer, paperSigned: paper, signaturePhoto: photo || "",
         signaturePending: !!file && !photo });
-      U.draft.pkSigner = ""; U.draft.pkPaper = false;
+      U.draft.pkSigner = ""; U.draft.pkPaper = false; U.pickupId = "";
       ok("✓ 提货完成，订单 " + pk.orderNo + " 已交货。\nPickup signed — order delivered.");
     });
   },
@@ -13387,6 +13449,7 @@ var ACTIONS = {
     var received = num(draftVal(dk + "_recv"));
     var damaged = num(draftVal(dk + "_dmg"));
     var ordered = num(ln.orderedQty != null ? ln.orderedQty : ln.qty);
+    if(received < 0 || damaged < 0) return fail("数量不能是负数。Quantities cannot be negative.");
     if(damaged > received) return fail("损坏数不能比实收多。Damaged cannot exceed received.");
     var existingCheck = null;
     D().purchaseChecks.forEach(function(c){
@@ -13409,15 +13472,16 @@ var ACTIONS = {
     var pc = null;
     D().purchaseChecks.forEach(function(c){
       if(String(c.poId) === String(po.id) && String(c.lineKey) === key) pc = c; });
-    if(!pc || !(num(pc.receivedQty) > num(pc.stockedQty)))
-      return fail("先保存查货，实收比已入库多才能入库。\nSave the check first; received must exceed stocked.");
+    var goodQty = num(pc && pc.receivedQty) - num(pc && pc.damaged);
+    if(!pc || !(goodQty > num(pc.stockedQty)))
+      return fail("先保存查货，好货（实收减损坏）比已入库多才能入库。\nSave the check first; good qty (received minus damaged) must exceed stocked.");
     var item = ln.itemId ? findItem(ln.itemId) : (ln.code ? findItemByCode(ln.code) : null);
     if(!item) return fail("这一行还没对应货品资料，先在货品资料里建。\nNo catalog goods for this line yet — create it first.");
     U.draft.poLink = { poId: po.id, lineKey: key, unit: ln.unit || "",
       poLabel: "PO " + poLabel(po) };
     if(item.kind === "fabric"){ U.tab = "roll"; U.draft.inItemId = item.id; }
     else { U.tab = "acc"; U.draft.accItemId = item.id;
-      U.draft.accQty = String(r3(num(pc.receivedQty) - num(pc.stockedQty))); }
+      U.draft.accQty = String(r3(goodQty - num(pc.stockedQty))); }
     goTask("inbound");
     U.notice = "入库国内货：" + item.code + " · " + itemName(item) +
       "，还差 " + fmtN(num(pc.receivedQty) - num(pc.stockedQty)) + " " + (ln.unit || "");
@@ -13446,6 +13510,7 @@ var ACTIONS = {
     ok("盘点开始。这些货盘点期间不能动。Count started — goods locked.");
   },
   countReview: function(){
+    var err = actorError("count"); if(err) return fail(err);
     var count = D().counts.filter(function(c){ return c.status === "open" || c.status === "review"; })[0];
     if(!count) return;
     enqueue("count_review", { countId: count.id, lines: clone(count.lines), status: "review" });
@@ -13465,6 +13530,8 @@ var ACTIONS = {
     }
   },
   countCancel: function(){
+    var err = actorError("count"); if(err) return fail(err);
+    if(!window.confirm("取消这次盘点？\nCancel this count?")) return;
     var count = D().counts.filter(function(c){ return c.status === "open" || c.status === "review"; })[0];
     if(!count) return;
     enqueue("count_review", { countId: count.id, lines: clone(count.lines), status: "cancelled" });
@@ -13510,9 +13577,11 @@ var ACTIONS = {
   grantCreate: function(){
     var personId = draftVal("grantPersonId");
     if(!personId) return fail("先选人。Pick a person first.");
+    var hours = num(draftVal("grantHours", "24"));
+    if(!(hours > 0) || hours > 720) return fail("有效小时要填 1–720。Hours must be 1–720.");
     var grant = { id: uid2(), personId: personId, action: "issue",
       orderNo: draftVal("grantOrderNo").trim(),
-      expiresAt: nowMs() + (num(draftVal("grantHours", "24")) || 24) * 3600000,
+      expiresAt: nowMs() + hours * 3600000,
       grantedBy: accountName(), revoked: false };
     enqueue("temp_grant_create", { grant: grant });
     ok("✓ 已临时授权领料。Temporary issue grant created.");
@@ -13524,6 +13593,8 @@ var ACTIONS = {
   lowSave: function(){
     var item = findItem(draftVal("lowItemId"));
     if(!item) return fail("先选货品。Pick the goods first.");
+    if(draftVal("lowVal") !== "" && num(draftVal("lowVal")) < 0)
+      return fail("提醒线不能是负数。Threshold cannot be negative.");
     var copy = clone(item);
     copy.lowThreshold = draftVal("lowVal") === "" ? null : num(draftVal("lowVal"));
     copy.updatedAt = nowMs();
@@ -13702,18 +13773,23 @@ else {
     if(isNativePda()){
       clearInterval(nativeTimer);
       window.__wh2NativePdaReady();
-    } else if(nativeTries >= 30){
-      clearInterval(nativeTimer);
+    } else if(nativeTries === 30){
+      /* 3s: stop showing the "checking" panel in a plain browser,
+         but keep polling to 30s so a late-injected PDA bridge
+         still switches the page into PDA mode. */
       nativePdaCheckDone = true;
       render();
+    } else if(nativeTries >= 300){
+      clearInterval(nativeTimer);
     }
   }, 100);
 }
+try{ if("scrollRestoration" in history) history.scrollRestoration = "manual"; }catch(e){}
 if(location.hash === "#pickup"){ U.view = "task"; U.task = "pickup"; }
 window.addEventListener("hashchange", function(){
   if(location.hash === "#pickup") goTask("pickup");
 });
-render();
+render(); window.scrollTo(0, 0);
 function userSig(){
   var u = (typeof cloud !== "undefined" && cloud) ? cloud.user : null;
   return u ? JSON.stringify([u.username || u.name, u.role, u.duty, u.permissions || u.perms]) : "";
@@ -13762,6 +13838,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
     html.pwa-standalone #zptbAiPanel{ height:calc(100dvh - 24px - max(env(safe-area-inset-top, 0px), 50px) - env(safe-area-inset-bottom, 0px)); }
     html.pwa-standalone #zptbAiHead{ padding-top:calc(14px + max(env(safe-area-inset-top, 0px), 50px)); }
   }
+  @media (prefers-color-scheme: dark){#zptbAiPanel{background:#16283c;color:#eef4fa;border-color:#2a415c}#zptbAiMsgs{background:#101f30}#zptbAiQuick{background:#101f30}#zptbAiQuickToggle{color:#f5b921}.zptb-ai-bot{background:#1d334d;color:#eef4fa}}
   #zptbAiHead{ background:#10304f; color:#fff; padding:14px 16px; display:flex;
     align-items:center; gap:10px; flex:0 0 auto; }
   #zptbAiHead .t{ font-size:16px; font-weight:700; }
@@ -13799,7 +13876,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
 <div id="zptbAiPanel" role="dialog" aria-label="AI助手 AI Assistant">
   <div id="zptbAiHead">
     <div><div class="t">AI助手 AI Assistant</div>
-    <div class="s">问用法、查订单库存 · Ask how-to &amp; data <span style="opacity:.65">· v21</span></div></div>
+    <div class="s">问用法、查订单库存 · Ask how-to &amp; data</div></div>
     <button id="zptbAiClose" type="button" aria-label="关闭 Close">✕</button>
   </div>
   <div id="zptbAiMsgs"></div>
@@ -13959,7 +14036,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
      has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
-  var ZPTB_PAGE_VERSION = '2026.12.28.5';
+  var ZPTB_PAGE_VERSION = '2026.12.28.6';
   window.ZPTB_PAGE_VERSION = ZPTB_PAGE_VERSION;
   var latest = null, checking = false;
   var css = document.createElement('style');
