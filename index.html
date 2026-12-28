@@ -1020,7 +1020,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div class="pda-version-wrap">
           <button type="button" class="pda-version-btn" id="zptbVerBtn">
             <span class="pv-t">版本检查 Version Check</span>
-            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.3</span></span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.4</span></span>
           </button>
         </div>
       </div>
@@ -4758,7 +4758,7 @@ function applyPerms(){
   if(bb) bb.style.display = cloud.user ? "" : "none";
   /* On the PDA (app shell, or a PDA-only account) there is no
      back-to-hub button; the normal warehouse site keeps it. */
-  var pdaMode = !!(window.ZptbPrinter || (cloud.user && typeof isPdaOnly === "function" && isPdaOnly()));
+  var pdaMode = !!(typeof isNativePdaApp === "function" && isNativePdaApp());
   var hb = document.getElementById("hubBtn");
   if(hb) hb.style.display = pdaMode ? "none" : "";
   var hv = document.getElementById("homeView");
@@ -4779,7 +4779,7 @@ function applyPerms(){
   gate("homePdaPrinterBtn", isPdaPerm());
   gate("pdaScanRow", isPdaPerm());
   gate("pdaLastRow", isPdaPerm());
-  gate("lookupScanBtn", isPdaOnly());
+  gate("lookupScanBtn", typeof isNativePdaApp === "function" && isNativePdaApp() && isPdaOnly());
   gate("pdaPrintRow", hasPerm("warehouse", "manage"));
   /* Outbound page + button: warehouse.outbound only (with the edit
      fallback inside hasPerm when there is no outbound record). */
@@ -8856,12 +8856,24 @@ var PDA_REPORTS_LS = "zptb_pda_reports_v1";
 var pdaClerks = [];
 try{ pdaClerks = JSON.parse(localStorage.getItem(PDA_CLERKS_LS) || "[]") || []; }catch(e){ pdaClerks = []; }
 var pdaState = { mode: "in", step: "person", person: null, row: null, error: "", notice: "", pendingNext: false, lastLabel: null };
+var __zptbNativePdaSeen = false;
+function isNativePdaApp(){
+  /* The existing APK injects window.ZptbPrinter before loadUrl; the
+     scanner status callback is a second native-only signal. Account
+     permission alone never proves this is the PDA app. */
+  try{
+    if(window.__zptbPdaApp === true || window.ZptbPrinter ||
+       window.__zptbScannerState != null ||
+       /ZPTB-PDA/i.test(navigator.userAgent || "")) __zptbNativePdaSeen = true;
+  }catch(e){}
+  return __zptbNativePdaSeen;
+}
 function isPdaPerm(){
-  /* The PDA switch binds admins too: warehouse.pda off hides the scan
-     row / today / printer entries even for an admin (hasPerm lets
-     admins through everything, so read the switch directly). */
+  /* Legacy PDA pages need BOTH the native PDA app and the explicit
+     warehouse.pda switch. In a phone/computer browser even baqiang
+     and Zhoucaisen cannot reach scan-in/out/check/today/printer. */
   var u = cloud.user;
-  if(!u) return false;
+  if(!u || !isNativePdaApp()) return false;
   var p = u.permissions || u.perms || null;
   return !!(p && p.warehouse && p.warehouse.pda === true);
 }
@@ -8955,7 +8967,7 @@ function pdaPendingCount(){
   return n;
 }
 function pdaOpen(mode){
-  if(!isPdaPerm()){ toast(t("reqForbidden"), 6000); return; }
+  if(!isPdaPerm()){ toast("请在巴枪 App 打开 / Please open in the ZPTB PDA App", 6000); return; }
   pdaState = { mode: mode, step: mode === "check" ? "item" : "person", person: null, row: null, error: "", notice: "", pendingNext: false, lastLabel: null, draft: null, manual: false };
   ui.view = "pda"; render(); window.scrollTo(0, 0);
   pdaFetchClerks();
@@ -10136,7 +10148,9 @@ function pdaProgressHtml(){
   }).join("") + '</div>';
 }
 window.__zptbScannerStatus = function(st){
-  window.__zptbScannerState = st || null;
+  __zptbNativePdaSeen = true;
+  window.__zptbScannerState = st || {};
+  if(typeof window.__wh2NativePdaReady === "function") window.__wh2NativePdaReady();
   var el = document.getElementById("pdaScannerStatus");
   if(el){ el.textContent = pdaScannerStatusText(); el.classList.toggle("connected", !!(st && st.connected)); }
   var hint = document.getElementById("pdaScanHint");
@@ -10164,6 +10178,7 @@ document.addEventListener("keydown", function(e){
 });
 var pdaLastHwScan = { code: "", at: 0 };
 window.__zptbHardwareScan = function(raw){
+  __zptbNativePdaSeen = true;
   var code = String(raw == null ? "" : raw).trim();
   if(!code) return;
   /* Guard against double delivery (SDK binding quirks / a keyboard
@@ -10217,6 +10232,7 @@ window.__zptbHardwareScan = function(raw){
   on("pdaPrintRosterBtn", pdaPrintRoster);
   on("pdaPrintBookBtn", pdaPrintBook);
   on("lookupScanBtn", function(){
+    if(!isNativePdaApp()) return;
     var rowEl = document.getElementById("lookupScanRow");
     if(rowEl){
       rowEl.style.display = rowEl.style.display === "none" ? "" : "none";
@@ -10233,6 +10249,7 @@ window.__zptbHardwareScan = function(raw){
     if(inp && inp.value.trim()) pdaLookupScan(inp.value);
   });
   on("lookupCamBtn", function(){
+    if(!isNativePdaApp()) return;
     openCameraScan("lookupScanInput", function(v){ pdaLookupScan(v); });
   });
 })();
@@ -10451,7 +10468,7 @@ window.__authReady.then(function(){
   doPullRefresh(true);
 });
 </script>
-<!-- ZPTB warehouse v2 (2026.12.28.3): one-PDA task flow, offline queue,
+<!-- ZPTB warehouse v2 (2026.12.28.4): one-PDA task flow, offline queue,
      bootstrap merge. Reuses legacy login / bell / AI / camera scan /
      printer bridge / QR. Legacy quantity views are hidden and their
      upload buttons unreachable, so old warehouse writes cannot happen
@@ -10576,7 +10593,7 @@ window.__authReady.then(function(){
 (function(){
 "use strict";
 var LS = "zptb_wh2_state_v1";
-var VERSION = "2026.12.28.3";
+var VERSION = "2026.12.28.4";
 function $(id){ return document.getElementById(id); }
 function E(s){ return (typeof esc === "function") ? esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function isArr(v){ return Object.prototype.toString.call(v) === "[object Array]"; }
@@ -10653,7 +10670,38 @@ function derivePerms(u){
   return o;
 }
 function perms(){ return derivePerms((typeof cloud !== "undefined" && cloud) ? cloud.user : null); }
-function isPda(){ return perms().pdaDevice === true; }
+var nativePdaCheckDone = false;
+function isNativePda(){
+  if(typeof isNativePdaApp === "function" && isNativePdaApp()){
+    nativePdaCheckDone = true;
+    return true;
+  }
+  return false;
+}
+function hasPdaAccountPerm(){ return perms().pdaDevice === true; }
+function isPda(){ return isNativePda() && hasPdaAccountPerm(); }
+function nativePdaCheckPending(){
+  return !isNativePda() && !nativePdaCheckDone && hasPdaAccountPerm();
+}
+function hasNormalWarehousePerm(p){
+  p = p || perms();
+  return !!(p.query || p.records || p.catalogEdit || p.catalogManage);
+}
+function pdaAppOnlyMessage(){
+  return "请在巴枪 App 打开 / Please open in the ZPTB PDA App";
+}
+function canUsePickup(){
+  if(isPda()) return true;
+  var p = perms();
+  if(!p.pickup) return false;
+  /* The baqiang device account never becomes a normal browser
+     account just because Pickup is allowed on phones. */
+  if(hasPdaAccountPerm() && !isNativePda() && !hasNormalWarehousePerm(p)) return false;
+  return true;
+}
+function canScanHere(){
+  return isNativePda() || (U.view === "task" && U.task === "pickup" && canUsePickup());
+}
 function accountName(){ var u = (typeof cloud !== "undefined" && cloud) ? cloud.user : null;
   return u ? String(u.username || u.name || "") : ""; }
 
@@ -11281,10 +11329,12 @@ function personBarHtml(){
   return h + '</div>';
 }
 function scanBoxHtml(hintZh, hintEn){
-  var st = (typeof pdaScannerStatusText === "function") ? pdaScannerStatusText() : "";
+  var native = isNativePda();
+  var st = native && (typeof pdaScannerStatusText === "function") ? pdaScannerStatusText() : "";
   var h = '<div class="wh2-scanstate"><div class="big">📷 ' + E(hintEn) + '</div>'
     + '<div class="sub">' + E(hintZh) + (st ? "<br/>" + E(st) : "")
-    + '<br/>不用点输入框，直接扫。No need to tap — just scan.</div>'
+    + (native ? '<br/>不用点输入框，直接扫。No need to tap — just scan.</div>'
+      : '<br/>点摄像头扫码；没有摄像头就手动输入码。Tap Camera to scan, or type the code manually.</div>')
     + '<div class="wh2-btnrow"><button type="button" class="btn gold" data-act="camera">摄像头扫码 Camera</button>'
     + '<button type="button" class="btn" data-act="manualToggle">' + (U.manual ? "收起手动输入 Hide Manual" : "手动输入 Manual Entry") + '</button></div>';
   if(U.manual){
@@ -11323,6 +11373,10 @@ function entryCard(act, cls, icon, en, zh, desc){
 function homeHtml(){
   var p = perms();
   var h = syncCardHtml() + msgHtml();
+  if(nativePdaCheckPending()){
+    return h + '<div class="wh2-panel"><h3>正在确认巴枪 App…<small>Checking PDA app…</small></h3>'
+      + '<p>请稍等一下。Please wait a moment.</p></div>';
+  }
   if(isPda()){
     var person = sessionPerson();
     if(person && S.session.task && TASK_LABEL[S.session.task]){
@@ -11338,7 +11392,7 @@ function homeHtml(){
     h += '<div class="wh2-grid">'
       + entryCard("task:inbound", "green", "↓", "Stock In", "入库", "布卷 / 辅料 / 成品袋")
       + entryCard("task:issue", "red", "↑", "Issue", "领料", "领布料辅料 · 退余布退辅料")
-      + entryCard("task:pickup", "blue", "✓", "Pickup", "提货", "扫提货单 · 逐袋扫码 · 签字")
+      + entryCard("task:pickup", "blue", "✓", "Pickup", "提货", "扫提货单 · 逐袋扫码 · 签字 / Scan & sign")
       + entryCard("task:check", "gold", "☑", "Count / Check", "盘点查货", "国内查货 · 盘点")
       + entryCard("task:query", "green", "⌕", "Goods Lookup", "仓库货物查询", "查仓库里有什么货")
       + entryCard("task:today", "blue", "☰", "Today's Records", "今日记录", "今天扫了什么")
@@ -11348,16 +11402,23 @@ function homeHtml(){
       + '<div class="wh2-ver"><button type="button" data-act="version">版本检查 Version Check · ' + VERSION + '</button></div>';
     return h;
   }
+  if(hasPdaAccountPerm() && !isNativePda() && !hasNormalWarehousePerm(p) && !p.pickup){
+    return h + '<div class="wh2-panel"><h3>请在巴枪 App 打开<small>Please open in the ZPTB PDA App</small></h3>'
+      + '<p>入库、领料、盘点查货只在巴枪 App 里用。普通手机/电脑账号有提货权限时，可以在手机上扫码提货。</p>'
+      + '<p>Stock-in, issue and count/check are only in the PDA app. Normal phone/computer accounts with Pickup permission can scan for pickup on the phone.</p></div>';
+  }
   var cards = "";
   if(p.catalogEdit || p.catalogManage || p.query)
     cards += entryCard("catalog", "", "▤", "Goods Catalog", "货品资料", "建货品资料 · 打印册子码");
   if(p.query)
     cards += entryCard("query", "green", "⌕", "Goods Lookup", "仓库货物查询", "同一种布只显示一条，点进去看每一卷");
+  if(canUsePickup())
+    cards += entryCard("task:pickup", "blue", "✓", "Pickup", "提货", "扫提货单 · 逐袋扫码 · 签字 / Scan & sign");
   if(p.records)
     cards += entryCard("records", "blue", "☰", "Stock Movements", "出入库记录", "入库 / 领料 / 提货记录");
   cards += entryCard("settings", "grey", "⚙", "Settings", "设置", "册子码 · 个人码 · 低库存 · 审批");
   h += '<div class="wh2-grid">' + cards + '</div>';
-  if(!p.query && !p.records && !p.catalogEdit)
+  if(!hasNormalWarehousePerm(p) && !canUsePickup())
     h += '<div class="wh2-warnbox">这个账号没有仓储权限，请联系管理员。This account has no warehouse permission — ask the admin.</div>';
   return h;
 }
@@ -11452,7 +11513,8 @@ function readPhotoFile(file, cb){
 /* ---------------- query ---------------- */
 function queryHtml(){
   var h = headHtml("仓库货物查询", "Goods Lookup") + syncCardHtml() + msgHtml() + taskChipsHtml();
-  h += scanBoxHtml("扫册子码 / 布卷码 / 袋子码查货", "Scan book / roll / bag code");
+  if(isNativePda())
+    h += scanBoxHtml("扫册子码 / 布卷码 / 袋子码查货", "Scan book / roll / bag code");
   h += '<div class="wh2-search"><input type="search" id="wh2Q" placeholder="搜货号 / 品名 / 颜色 / 订单 / 客户 Search" value="' + E(U.q) + '" />'
     + '<select id="wh2Kind"><option value="all"' + (U.kind === "all" ? " selected" : "") + '>全部 All</option>'
     + '<option value="fabric"' + (U.kind === "fabric" ? " selected" : "") + '>布料 Fabric</option>'
@@ -12048,10 +12110,10 @@ function settingsHtml(){
   var h = headHtml("设置", "Settings") + syncCardHtml() + msgHtml();
   /* operations for normal accounts (home stays 4 entries) */
   var ops = "";
-  if(p.pickup) ops += '<button type="button" class="btn" data-act="task" data-task="pickup">提货 Pickup</button>';
-  if(p.domesticCheck || p.count) ops += '<button type="button" class="btn" data-act="task" data-task="check">盘点查货 Count / Check</button>';
-  if(p.inbound) ops += '<button type="button" class="btn" data-act="task" data-task="inbound">入库 Stock In</button>';
-  if(p.issue || p.returnFabric) ops += '<button type="button" class="btn" data-act="task" data-task="issue">领料 Issue / Return</button>';
+  if(canUsePickup()) ops += '<button type="button" class="btn" data-act="task" data-task="pickup">提货 Pickup</button>';
+  if(isPda() && (p.domesticCheck || p.count)) ops += '<button type="button" class="btn" data-act="task" data-task="check">盘点查货 Count / Check</button>';
+  if(isPda() && p.inbound) ops += '<button type="button" class="btn" data-act="task" data-task="inbound">入库 Stock In</button>';
+  if(isPda() && (p.issue || p.returnFabric)) ops += '<button type="button" class="btn" data-act="task" data-task="issue">领料 Issue / Return</button>';
   if(ops) h += '<div class="wh2-sec">业务办理 Operations</div><div class="wh2-btnrow">' + ops + '</div>';
 
   /* book codes */
@@ -12127,7 +12189,8 @@ function settingsHtml(){
   }
   /* reprint */
   h += '<div class="wh2-sec">标签补打 Label Reprint<small>扫布卷 / 袋子 / 提货单码补打同一张标签</small></div>'
-    + scanBoxHtml("扫要补打的标签码", "Scan the label to reprint");
+    + (isNativePda() ? scanBoxHtml("扫要补打的标签码", "Scan the label to reprint")
+      : '<div class="wh2-warnbox">标签补打扫码请在巴枪 App 里做。Please reprint labels by scanning in the ZPTB PDA App.</div>');
   /* approvals + exceptions */
   h += approvalsHtml();
   /* history */
@@ -12198,6 +12261,25 @@ function downloadCsv(name, rows){
 function render(){
   var root = $("wh2Root");
   if(!root) return;
+  /* Old state / hash / leftover buttons can never keep a browser on a
+     PDA task page. Query/today fall back to their normal pages when
+     the account may see them; everything else goes home. */
+  if(U.view === "task" && !isPda() && !(U.task === "pickup" && canUsePickup())){
+    if(U.task === "query" && perms().query){ U.view = "query"; U.task = ""; }
+    else if(U.task === "today" && perms().records){ U.view = "records"; U.task = ""; }
+    else {
+      U.view = "home"; U.task = "";
+      if(hasPdaAccountPerm() && !nativePdaCheckPending()) U.error = pdaAppOnlyMessage();
+    }
+  }
+  if(U.view === "printer" && !isNativePda()){
+    U.view = "home";
+    if(!nativePdaCheckPending()) U.error = pdaAppOnlyMessage();
+  }
+  if(U.view === "settings" && hasPdaAccountPerm() && !isNativePda() &&
+     !hasNormalWarehousePerm() && !perms().pickup && !nativePdaCheckPending()){
+    U.view = "home";
+  }
   var active = document.activeElement;
   var focusId = active && active.id === "wh2Q" ? "wh2Q" : "";
   var selStart = focusId && active.selectionStart;
@@ -12225,6 +12307,18 @@ function render(){
 }
 function goHome(){ U.view = "home"; U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0); }
 function goTask(task){
+  if(task === "pickup" && canUsePickup()){
+    U.view = "task"; U.task = task; U.error = ""; U.notice = "";
+    if(isPda()){ S.session.task = task; saveS(); }
+    render(); window.scrollTo(0, 0); return;
+  }
+  if(!isPda()){
+    if(task === "query" && perms().query){ goView("query"); return; }
+    if(task === "today" && perms().records){ goView("records"); return; }
+    U.view = "home"; U.task = "";
+    U.error = nativePdaCheckPending() ? "" : pdaAppOnlyMessage();
+    U.notice = ""; render(); window.scrollTo(0, 0); return;
+  }
   U.view = "task"; U.task = task; U.error = ""; U.notice = "";
   if(task === "inbound" && !U.tab) U.tab = "roll";
   if(task === "issue" && ["fabric","acc","retFabric","retAcc"].indexOf(U.tab) < 0) U.tab = "fabric";
@@ -12232,7 +12326,18 @@ function goTask(task){
   if(isPda() && TASK_LABEL[task]){ S.session.task = task; saveS(); }
   render(); window.scrollTo(0, 0);
 }
-function goView(view){ U.view = view; U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0); }
+function goView(view){
+  var p = perms();
+  if(view === "printer" && !isNativePda()){
+    U.view = "home"; U.error = nativePdaCheckPending() ? "" : pdaAppOnlyMessage();
+    U.notice = ""; render(); window.scrollTo(0, 0); return;
+  }
+  if(view === "catalog" && !(p.catalogEdit || p.catalogManage || p.query)) view = "home";
+  if(view === "query" && !p.query && !isPda()) view = "home";
+  if(view === "records" && !p.records && !isPda()) view = "home";
+  if(view === "settings" && hasPdaAccountPerm() && !isNativePda() && !hasNormalWarehousePerm() && !p.pickup) view = "home";
+  U.view = view; U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0);
+}
 
 /* ---------------- scan handling ---------------- */
 function setPersonFromCard(parsed){
@@ -12326,7 +12431,16 @@ function doIssueRoll(code, reason){
   ok("✓ 已领布卷 " + code + "。继续扫下一卷，不用再扫个人卡。\nIssued roll " + code + ". Scan the next roll.");
 }
 function handleScan(raw){
+  if(!canScanHere()){
+    U.view = "home"; U.task = "";
+    U.error = nativePdaCheckPending() ? "" : pdaAppOnlyMessage();
+    U.notice = ""; render(); return;
+  }
   var parsed = parseCode(raw);
+  if(!isNativePda() && ["pickup","order","fbag"].indexOf(parsed.kind) < 0){
+    fail("手机提货只扫提货单码、订单码或成品袋码。\nPhone pickup only scans pickup, order or finished-bag codes.");
+    return;
+  }
   U.manual = false;
   if(parsed.kind === "person2"){ setPersonFromCard(parsed); return; }
   if(parsed.kind === "personOld"){
@@ -12553,13 +12667,17 @@ var ACTIONS = {
   },
   tab: function(el){ U.tab = el.getAttribute("data-tab"); U.error = ""; render(); },
   camera: function(){
+    if(!canScanHere()){ U.error = pdaAppOnlyMessage(); render(); return; }
     if(typeof openCameraScan === "function")
       openCameraScan("wh2CamInput", function(v){ handleScan(v); });
     else fail("这个浏览器不支持摄像头扫码，请手动输入。Camera not supported — type the code.");
   },
-  manualToggle: function(){ U.manual = !U.manual; render();
+  manualToggle: function(){
+    if(!canScanHere()){ U.error = pdaAppOnlyMessage(); render(); return; }
+    U.manual = !U.manual; render();
     if(U.manual){ var el = $("wh2Manual"); if(el) el.focus(); } },
   manualGo: function(){
+    if(!canScanHere()){ U.error = pdaAppOnlyMessage(); render(); return; }
     var el = $("wh2Manual");
     if(el && el.value.trim()) handleScan(el.value.trim());
   },
@@ -13198,6 +13316,7 @@ document.addEventListener("keydown", function(e){
 /* keyboard-wedge fallback for the v2 scan pages */
 var wedge = { buf:"", last:0 };
 document.addEventListener("keydown", function(e){
+  if(!canScanHere()) return;
   if(U.view !== "task" && U.view !== "query" && U.view !== "settings") return;
   var t = e.target;
   if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
@@ -13215,6 +13334,7 @@ document.addEventListener("keydown", function(e){
 /* hardware scan head: v2 routing replaces the legacy routing */
 var lastHw = { code:"", at:0 };
 window.__zptbHardwareScan = function(raw){
+  __zptbNativePdaSeen = true; nativePdaCheckDone = true;
   var code = String(raw == null ? "" : raw).trim();
   if(!code) return;
   var now = nowMs();
@@ -13253,6 +13373,26 @@ function settlePrint(ev){
 
 /* ---------------- init ---------------- */
 document.body.classList.add("wh2-on");
+window.__wh2NativePdaReady = function(){
+  nativePdaCheckDone = true;
+  if(typeof applyPerms === "function") applyPerms();
+  render();
+};
+if(isNativePda()) nativePdaCheckDone = true;
+else {
+  var nativeTries = 0;
+  var nativeTimer = setInterval(function(){
+    nativeTries++;
+    if(isNativePda()){
+      clearInterval(nativeTimer);
+      window.__wh2NativePdaReady();
+    } else if(nativeTries >= 30){
+      clearInterval(nativeTimer);
+      nativePdaCheckDone = true;
+      render();
+    }
+  }, 100);
+}
 render();
 function userSig(){
   var u = (typeof cloud !== "undefined" && cloud) ? cloud.user : null;
@@ -13272,7 +13412,8 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
   goView: goView, goHome: goHome, enqueue: enqueue, mergeBootstrap: mergeBootstrap,
   pullBootstrap: pullBootstrap, uploadQueue: uploadQueue, perms: perms,
   derivePerms: derivePerms, parseCode: parseCode, printLabelV2: printLabelV2,
-  stockSummary: stockSummary, version: VERSION };
+  stockSummary: stockSummary, version: VERSION, isNativePda: isNativePda,
+  isPda: isPda, canUsePickup: canUsePickup, homeHtml: homeHtml, queryHtml: queryHtml, settingsHtml: settingsHtml };
 })();
 </script>
 <!-- ZPTB AI assistant floating widget (v21-ai-quick-collapsed-20261221): how-to help + read-only
@@ -13496,7 +13637,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
      has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
-  var ZPTB_PAGE_VERSION = '2026.12.28.3';
+  var ZPTB_PAGE_VERSION = '2026.12.28.4';
   window.ZPTB_PAGE_VERSION = ZPTB_PAGE_VERSION;
   var latest = null, checking = false;
   var css = document.createElement('style');
