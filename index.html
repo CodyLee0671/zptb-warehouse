@@ -1022,7 +1022,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div class="pda-version-wrap">
           <button type="button" class="pda-version-btn" id="zptbVerBtn">
             <span class="pv-t">版本检查 Version Check</span>
-            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.10</span></span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.11</span></span>
           </button>
         </div>
       </div>
@@ -10544,7 +10544,7 @@ window.__authReady.then(function(){
   doPullRefresh(true);
 });
 </script>
-<!-- ZPTB warehouse v2 (2026.12.28.10): one-PDA task flow, offline queue,
+<!-- ZPTB warehouse v2 (2026.12.28.11): one-PDA task flow, offline queue,
      bootstrap merge. Reuses legacy login / bell / AI / camera scan /
      printer bridge / QR. Legacy quantity views are hidden and their
      upload buttons unreachable, so old warehouse writes cannot happen
@@ -10592,6 +10592,13 @@ window.__authReady.then(function(){
     font-size:15px; font-weight:800; line-height:1.45; text-align:center; overflow-wrap:anywhere; }
   .wh2-summary .btn { min-height:40px; }
   .wh2-stepnav { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0 0 16px; }
+  .wh2-confirm { border:2px solid var(--yellow); }
+  .wh2-confirm-rows { margin:12px 0 16px; border-top:1px solid var(--line-soft); }
+  .wh2-confirm-row { display:flex; justify-content:space-between; gap:16px; padding:11px 2px; border-bottom:1px solid var(--line-soft); font-size:16px; line-height:1.45; }
+  .wh2-confirm-row .k { color:var(--ink2); font-weight:800; flex:0 0 38%; }
+  .wh2-confirm-row .v { color:var(--ink); font-weight:800; text-align:right; overflow-wrap:anywhere; }
+  .wh2-confirm-note { text-align:center; color:var(--ink2); font-size:15px; line-height:1.55; margin:0 0 14px; }
+  .wh2-finalbtn { width:100%; min-height:68px; font-size:21px; font-weight:900; justify-content:center; text-align:center; }
   .wh2-stepnav .btn { width:100%; min-height:48px; justify-content:center; text-align:center; }
   .wh2-follow input { width:100%; min-width:0; font-size:17px; text-align:center; box-sizing:border-box; }
   .wh2-card-small { min-height:0 !important; padding:14px 10px 12px !important; }
@@ -10746,7 +10753,7 @@ window.__authReady.then(function(){
 (function(){
 "use strict";
 var LS = "zptb_wh2_state_v1";
-var VERSION = "2026.12.28.10";
+var VERSION = "2026.12.28.11";
 function $(id){ return document.getElementById(id); }
 function E(s){ return (typeof esc === "function") ? esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function isArr(v){ return Object.prototype.toString.call(v) === "[object Array]"; }
@@ -10778,7 +10785,7 @@ function saveS(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} 
 var U = { view:"home", task:"", tab:"", error:"", notice:"", q:"", kind:"all", lowOnly:false,
   draft:{}, sel:{}, manual:false, syncing:false, pulling:false, booted:false, userSig:"",
   countId:"", poId:"", pickupId:"", itemId:"", orderNo:"", printDraft:null, cardRaw:null, settingsPage:"",
-  pickupMode:"", queryMode:"", editFollow:false, returnOrderDone:false, showPending:false };
+  pickupMode:"", queryMode:"", editFollow:false, returnOrderDone:false, showPending:false, confirmDraft:null };
 var D = function(){ return S.data; };
 
 /* ---------------- permissions ---------------- */
@@ -11543,6 +11550,27 @@ function personSummaryParts(){
     parts.push("跟随 Follow: " + S.session.followClerk);
   return parts;
 }
+function confirmRowsHtml(rows){
+  return '<div class="wh2-confirm-rows">' + (rows || []).filter(function(r){ return r && r[1] !== "" && r[1] != null; })
+    .map(function(r){ return '<div class="wh2-confirm-row"><span class="k">' + E(r[0]) + '</span><span class="v">' + E(r[1]) + '</span></div>'; }).join("") + '</div>';
+}
+function finalConfirmHtml(zh, en, rows, act, note){
+  return '<div class="wh2-panel wh2-confirm"><h3>最后一步 · ' + E(zh) + '<small>Final step · ' + E(en) + '</small></h3>'
+    + '<p class="wh2-confirm-note">' + E(note || "核对下面内容，点确认后才保存到本机待上传。Check below — nothing is saved until you confirm.") + '</p>'
+    + confirmRowsHtml(rows)
+    + '<button type="button" class="btn primary wh2-finalbtn" data-act="' + act + '">' + E(zh) + ' ' + E(en) + '</button>'
+    + '<button type="button" class="btn wh2-bigbtn" data-act="confirmDraftBack" style="margin-top:10px;">返回修改 Back to Edit</button></div>';
+}
+function personConfirmRows(){
+  var p = sessionPerson(), rows = [];
+  if(p) rows.push(["人员 Person", personName(p)]);
+  if((U.task === "issue" || U.task === "return") && S.session.followClerk)
+    rows.push(["跟随文员 Follow Clerk", S.session.followClerk]);
+  return rows;
+}
+function pendingText(){
+  return "已存本机，待上传 " + S.queue.length + " 条。Saved on this device; " + S.queue.length + " pending upload.";
+}
 function personStepHtml(task, zh, en){
   if(!isPda() || personReady(task)) return "";
   var p = sessionPerson();
@@ -12142,6 +12170,10 @@ function inboundHtml(){
   var ps = personStepHtml("inbound", "入库", "Stock In");
   if(ps) return h + ps;
   if(U.printDraft) return h + summaryHtml(personSummaryParts(), false) + printConfirmHtml();
+  if(U.confirmDraft && U.confirmDraft.task === "inbound")
+    return h + summaryHtml(personSummaryParts(), false)
+      + finalConfirmHtml("确认入库", "Confirm Stock In", U.confirmDraft.rows, "inboundConfirmDraft",
+        "点确认入库后才生成标签并打印；打印失败可重打，不会重复入库。Tap Confirm Stock In to create and print the label. Reprinting never stocks in twice.");
   var pending = pendingLabels();
   if(pending.length && U.showPending){
     h += summaryHtml(personSummaryParts().concat(["还没确认贴标 Waiting for label"]), true);
@@ -12149,7 +12181,7 @@ function inboundHtml(){
       h += '<div class="wh2-row"><div class="main"><div class="t">' + E(pd.text) + '</div>'
         + '<div class="m">贴好标签后点确认，才算入库。Confirm after the label is on.</div></div>'
         + '<button type="button" class="btn small" data-act="pendingReprint" data-kind="' + pd.kind + '" data-code="' + E(pd.code) + '">重打 Reprint</button>'
-        + '<button type="button" class="btn small primary" data-act="pendingConfirm" data-kind="' + pd.kind + '" data-code="' + E(pd.code) + '">已贴好，确认 Confirm</button>'
+        + '<button type="button" class="btn small primary" data-act="pendingReview" data-kind="' + pd.kind + '" data-code="' + E(pd.code) + '">确认入库 Confirm Stock In</button>'
         + '<button type="button" class="btn small danger" data-act="pendingCancel" data-kind="' + pd.kind + '" data-code="' + E(pd.code) + '">取消 Cancel</button></div>';
     });
     return h;
@@ -12182,7 +12214,7 @@ function inboundHtml(){
       + '<div class="f"><label>这一卷多少米 Metres</label><input type="number" inputmode="decimal" step="any" id="in_metres" data-draft="inMetres" value="' + E(draftVal("inMetres")) + '" /></div>'
       + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="in_copies" min="1" max="20" data-draft="inCopies" value="' + E(draftVal("inCopies", "1")) + '" /></div>'
       + '<div class="f"><label>&nbsp;</label><label class="wh2-check"><input type="checkbox" id="in_nolot" data-draft="inNoLot"' + (U.draft.inNoLot ? " checked" : "") + ' />无缸号 No lot</label></div>'
-      + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="rollPrepare">生成标签并打印 Print Label</button></div>';
+      + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="inboundReview" data-kind="roll">下一步：确认入库 Next: Confirm Stock In</button></div>';
   }
   if(tab === "acc"){
     var acc = findItem(draftVal("accItemId"));
@@ -12194,7 +12226,7 @@ function inboundHtml(){
       + '<div class="wh2-panel"><h3>填数量 Fill quantity</h3><div class="wh2-form">'
       + '<div class="f"><label>数量 Qty</label><input type="number" inputmode="decimal" step="any" id="acc_qty" data-draft="accQty" value="' + E(draftVal("accQty")) + '" /></div>'
       + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="acc_copies" min="1" max="20" data-draft="accCopies" value="' + E(draftVal("accCopies", "1")) + '" /></div>'
-      + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="accPrepare">打印袋子标签 Print Bag Label</button></div>';
+      + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="inboundReview" data-kind="acc">下一步：确认入库 Next: Confirm Stock In</button></div>';
   }
   var orderNo = draftVal("bagOrderNo") || draftVal("bagOrderManual").trim();
   if(!orderNo)
@@ -12212,16 +12244,17 @@ function inboundHtml(){
     + '<div class="f full"><label>码数 Sizes（如 M:10, L:20）</label><input type="text" id="bag_sizes" data-draft="bagSizes" value="' + E(draftVal("bagSizes")) + '" placeholder="M:10, L:20" autocomplete="off" /></div>'
     + '<div class="f"><label>总件数 Total pcs（留空按码数算）</label><input type="number" inputmode="numeric" id="bag_total" data-draft="bagTotal" value="' + E(draftVal("bagTotal")) + '" /></div>'
     + '<div class="f"><label>打印张数 Copies</label><input type="number" inputmode="numeric" id="bag_copies" min="1" max="20" data-draft="bagCopies" value="' + E(draftVal("bagCopies", "1")) + '" /></div>'
-    + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="bagPrepare">生成标签并打印 Print Label</button></div>';
+    + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="inboundReview" data-kind="bag">下一步：确认入库 Next: Confirm Stock In</button></div>';
 }
 function printConfirmHtml(){
   var pd = U.printDraft;
-  return '<div class="wh2-panel" style="border:2px solid var(--yellow);"><h3>标签打印好了吗？Label printed?'
-    + '<small>把标签贴好，再点确认入库。Put the label on, then confirm stock-in.</small></h3>'
+  return '<div class="wh2-panel wh2-confirm"><h3>标签打印好了吗？Label printed?'
+    + '<small>已经确认入库。把标签贴好，再点完成；没打出来就重打，不会重复入库。Stock-in confirmed. Put the label on, then tap Done. Reprinting never stocks in twice.</small></h3>'
+    + confirmRowsHtml(pd.rows || [])
     + '<div class="wh2-labelprev">' + labelHtml(pd.label) + '</div>'
     + '<div class="wh2-btnrow"><button type="button" class="btn" data-act="printAgain">没打出来，重打 Reprint</button>'
-    + '<button type="button" class="btn primary" data-act="printConfirm">已贴好，确认入库 Confirm Stock-In</button>'
-    + '<button type="button" class="btn danger" data-act="printCancel">取消 Cancel</button></div></div>';
+    + '<button type="button" class="btn danger" data-act="printCancel">取消 Cancel</button></div>'
+    + '<button type="button" class="btn primary wh2-finalbtn" data-act="printConfirm" style="margin-top:10px;">已贴好，完成入库 Done — Label On</button></div>';
 }
 function parseSizes(text){
   var sizes = {}, total = 0;
@@ -12293,25 +12326,30 @@ function issueHtml(){
       var pi = U.sel.pendingIssue, roll = findRoll(pi.code), rit = roll ? findItem(roll.itemId) : null;
       var warn = pi.warnings && pi.warnings.length;
       return h + summaryHtml(parts, true)
-        + '<div class="wh2-panel"><h3>确认领这一卷？Confirm this roll?</h3>'
-        + '<div class="wh2-row"><div class="main"><div class="t">' + E(pi.code) + " · " + E(itemName(rit)) + '</div>'
-        + '<div class="m">' + (roll && roll.lotNo ? "缸号 Lot " + E(roll.lotNo) + " · " : "")
-        + (orderNo ? "订单 Order " + E(orderNo) : "非订单 Non-order") + '</div></div>'
-        + '<div class="qty">' + fmtN(roll ? roll.metres : 0) + ' m</div></div>'
+        + '<div class="wh2-panel wh2-confirm"><h3>最后一步 · 确认领料<small>Final step · Confirm Issue</small></h3>'
+        + '<p class="wh2-confirm-note">核对下面内容，点确认领料后才保存到本机待上传。Check below — nothing is saved until you confirm.</p>'
+        + confirmRowsHtml(personConfirmRows().concat([
+            ["订单 Order", orderNo || "非订单 Non-order"],
+            ["布卷 Roll", pi.code + " · " + itemName(rit)],
+            ["缸号 Lot", roll && roll.lotNo ? roll.lotNo : "无缸号 No lot"],
+            ["整卷米数 Metres", fmtN(roll ? roll.metres : 0) + " m"]]))
         + (warn ? '<div class="wh2-warnbox">' + E(pi.warnings.join("\n")) + '</div>'
           + '<div class="wh2-form"><div class="f full"><label>原因 Reason</label>'
           + '<input type="text" id="iss_sub_reason" data-draft="issSubReason" value="' + E(draftVal("issSubReason")) + '" /></div>'
           + '<div class="f full"><label class="wh2-check"><input type="checkbox" id="iss_ack" data-draft="issAck"' + (U.draft.issAck ? " checked" : "") + ' />我知道，照样领 I understand, issue anyway</label></div></div>' : "")
         + (nonOrder ? '<div class="wh2-form"><div class="f full"><label>原因 Reason</label>'
           + '<input type="text" id="iss_reason" data-draft="issReason" value="' + E(draftVal("issReason")) + '" /></div></div>' : "")
-        + '<div class="wh2-btnrow"><button type="button" class="btn" data-act="issueCancel">不领了 Cancel</button>'
-        + '<button type="button" class="btn primary" data-act="issueConfirm">确认领料 Confirm Issue</button></div></div>';
+        + '<button type="button" class="btn primary wh2-finalbtn" data-act="issueConfirm">确认领料 Confirm Issue</button>'
+        + '<button type="button" class="btn wh2-bigbtn" data-act="issueCancel" style="margin-top:10px;">不领了 Cancel</button></div>';
     }
     return h + summaryHtml(parts, true)
       + (orderNo ? orderPlannedHtml(orderNo) : "")
       + scanBoxHtml("逐卷扫布卷码", "Scan each fabric roll");
   }
   parts.push("领辅料 Issue Accessory");
+  if(U.confirmDraft && U.confirmDraft.task === "issue")
+    return h + summaryHtml(parts, false)
+      + finalConfirmHtml("确认领料", "Confirm Issue", U.confirmDraft.rows, "accIssueConfirm");
   var acc = findItem(draftVal("aiItemId"));
   if(!acc || acc.kind !== "accessory"){
     return h + summaryHtml(parts, true)
@@ -12325,7 +12363,7 @@ function issueHtml(){
     + '<div class="wh2-form">'
     + '<div class="f"><label>数量 Qty</label><input type="number" inputmode="decimal" step="any" id="ai_qty" data-draft="aiQty" value="' + E(draftVal("aiQty")) + '" /></div>'
     + '<div class="f"><label>原因 Reason（超领 / 非订单必填）</label><input type="text" id="ai_reason" data-draft="aiReason" value="' + E(draftVal("aiReason")) + '" /></div>'
-    + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="accIssue">确认领辅料 Confirm Issue</button></div>';
+    + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="accIssueReview">下一步：确认领料 Next: Confirm Issue</button></div>';
 }
 function returnHtml(){
   var h = syncCardHtml() + headHtml("退料", "Return") + msgHtml();
@@ -12341,6 +12379,9 @@ function returnHtml(){
       + '<button type="button" class="btn wh2-bigbtn" data-act="returnNoOrder">没有订单，跳过 No Order — Skip</button>';
   }
   parts.push(orderNo ? "订单 Order " + orderNo : "无订单 No order");
+  if(U.confirmDraft && U.confirmDraft.task === "return")
+    return h + summaryHtml(parts, false)
+      + finalConfirmHtml("确认退料", "Confirm Return", U.confirmDraft.rows, "returnConfirmDraft");
   if(U.sel.returnRoll){
     var rr = findRoll(U.sel.returnRoll), rit = rr ? findItem(rr.itemId) : null;
     parts.push("退余布 Return Fabric");
@@ -12350,8 +12391,8 @@ function returnHtml(){
       + '<div class="m">领走时 ' + fmtN(rr.issuedMetres || rr.metres) + ' m · 订单 ' + E(rr.orderNo || "") + '</div></div></div>'
       + '<div class="wh2-form"><div class="f full"><label>退回多少米 Returned metres</label>'
       + '<input type="number" inputmode="decimal" step="any" id="ret_metres" data-draft="retMetres" value="' + E(draftVal("retMetres")) + '" /></div></div>'
-      + '<div class="wh2-btnrow"><button type="button" class="btn primary" data-act="returnRollConfirm">确认退回 Confirm Return</button>'
-      + '<button type="button" class="btn danger" data-act="closeRoll">没有剩余了 No Remnant Left</button>'
+      + '<button type="button" class="btn primary wh2-bigbtn" data-act="returnRollReview">下一步：确认退料 Next: Confirm Return</button>'
+      + '<div class="wh2-btnrow" style="margin-top:10px;"><button type="button" class="btn danger" data-act="closeRollReview">没有剩余了 No Remnant Left</button>'
       + '<button type="button" class="btn" data-act="returnCancel">取消 Cancel</button></div></div>';
   }
   var acc = findItem(draftVal("raItemId"));
@@ -12361,7 +12402,7 @@ function returnHtml(){
       + '<div class="wh2-panel"><h3>填数量 Fill quantity</h3><div class="wh2-form">'
       + '<div class="f"><label>数量 Qty</label><input type="number" inputmode="decimal" step="any" id="ra_qty" data-draft="raQty" value="' + E(draftVal("raQty")) + '" /></div>'
       + '<div class="f"><label>原因 Reason</label><input type="text" id="ra_reason" data-draft="raReason" value="' + E(draftVal("raReason")) + '" /></div>'
-      + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="accReturn">确认退辅料 Confirm Return</button></div>';
+      + '</div><button type="button" class="btn primary wh2-bigbtn" data-act="accReturnReview">下一步：确认退料 Next: Confirm Return</button></div>';
   }
   return h + summaryHtml(parts, true)
     + scanBoxHtml("扫原布卷码 / 辅料袋子码", "Scan the original roll / accessory bag");
@@ -12844,7 +12885,7 @@ function goHome(){
   render(); window.scrollTo(0, 0);
 }
 function resetTaskFlow(task){
-  U.manual = false; U.editFollow = false;
+  U.manual = false; U.editFollow = false; U.confirmDraft = null;
   if(task === "inbound"){
     U.tab = ""; U.showPending = false;
     if(!U.draft.poLink){
@@ -12991,7 +13032,7 @@ function doIssueRoll(code, reason){
     reason: reason || draftVal("issReason") || "",
     lotMixAcknowledged: !!U.draft.issAck, substitution: !!reason });
   U.sel.pendingIssue = null;
-  ok("✓ 已领布卷 " + code + "。继续扫下一卷，不用再扫个人卡。\nIssued roll " + code + ". Scan the next roll.");
+  ok("✓ 已确认领料 " + code + "。" + pendingText() + " 继续扫下一卷。\nConfirmed issue " + code + ". Scan the next roll.");
 }
 function contextualPlainScan(raw){
   if(!raw) return false;
@@ -13034,6 +13075,8 @@ function handleScan(raw){
     return;
   }
   U.manual = false;
+  if(U.confirmDraft)
+    return fail("先点确认，或返回修改，再扫下一件。\nConfirm or go back to edit before scanning the next item.");
   if(parsed.kind === "person2"){ setPersonFromCard(parsed); return; }
   if(parsed.kind === "personOld"){
     fail("这是旧个人码，请用新个人卡。This is an old person code — use the new personal card.");
@@ -13065,7 +13108,7 @@ function handleScan(raw){
      && !(S.session.followClerk || "").trim())
     return fail("先填跟随核对文员，再扫下一步。\nEnter the following clerk first.");
   if(U.task === "inbound"){
-    if(U.printDraft) return fail("先确认这一张标签贴好，再扫下一件。\nConfirm this label first.");
+    if(U.printDraft) return fail("先把标签贴好点完成，或重打，再扫下一件。\nFinish or reprint this label before scanning the next item.");
     if(parsed.kind === "order"){
       U.tab = "bag"; U.draft.bagOrderNo = parsed.code;
       var o = findOrder(parsed.code);
@@ -13332,7 +13375,7 @@ var ACTIONS = {
       if(!p || !cardCan(p, need))
         return fail("这个人没有" + (tab === "domestic" ? "国内查货" : "盘点") + "权限，请换人扫卡。\nThis person cannot do this step — scan another card.");
     }
-    U.tab = tab; U.error = ""; U.notice = "";
+    U.tab = tab; U.error = ""; U.notice = ""; U.confirmDraft = null;
     if(U.task === "inbound"){
       if(tab !== "roll") U.draft.inItemId = "";
       if(tab !== "acc") U.draft.accItemId = "";
@@ -13380,6 +13423,7 @@ var ACTIONS = {
   },
   stepBack: function(){
     U.error = ""; U.notice = ""; U.manual = false;
+    if(U.confirmDraft){ U.confirmDraft = null; render(); window.scrollTo(0, 0); return; }
     if(U.view === "printer"){ U.sel.reprint = null; render(); return; }
     if(U.task === "inbound"){
       if(U.showPending) U.showPending = false;
@@ -13537,6 +13581,193 @@ var ACTIONS = {
     downloadCsv("zptb-warehouse-catalog.csv", rows);
   },
 
+
+  confirmDraftBack: function(){ U.confirmDraft = null; U.error = ""; render(); window.scrollTo(0, 0); },
+  inboundReview: function(el){
+    var kind = el.getAttribute("data-kind");
+    var err = actorError("inbound"); if(err) return fail(err);
+    var rows = personConfirmRows();
+    if(U.draft.poLink) rows.push(["国内采购单 PO", U.draft.poLink.poLabel || U.draft.poLink.poId]);
+    var domesticGuard = function(qty, code){
+      if(!U.draft.poLink) return "";
+      var pc = null;
+      D().purchaseChecks.forEach(function(c){
+        if(String(c.poId) === String(U.draft.poLink.poId) &&
+           String(c.lineKey) === String(U.draft.poLink.lineKey)) pc = c; });
+      if(!pc) return "国内货还没查货：先在盘点查货里保存查货并单独上传，再入库。\nCheck the domestic goods and upload the check first.";
+      var pending = 0;
+      D().rolls.forEach(function(r){
+        if(r.status === "pending_label" && r.source && typeof r.source === "object" &&
+           String(r.source.poId) === String(U.draft.poLink.poId) &&
+           String(r.source.lineKey) === String(U.draft.poLink.lineKey)) pending += num(r.source.domesticQty); });
+      var remaining = r3(Math.max(0, num(pc.receivedQty) - num(pc.damaged) - num(pc.stockedQty) - pending));
+      rows.push(["已查收 Checked", fmtN(pc.receivedQty) + " " + (pc.unit || "")],
+        ["已入库 Stocked", fmtN(pc.stockedQty)], ["待贴标 Pending", fmtN(pending)],
+        ["还剩可入 Remaining", fmtN(remaining)]);
+      if(qty > remaining + 0.0005)
+        return "入库超过已查收数量：货号 " + code + "，已查收 " + fmtN(pc.receivedQty) +
+          "，已入库 " + fmtN(pc.stockedQty) + "，待贴标 " + fmtN(pending) +
+          "，还剩可入 " + fmtN(remaining) + "，这次想入 " + fmtN(qty) +
+          "。先查货更新实收并单独上传，再入库。\nStock-in exceeds checked quantity: remaining " +
+          fmtN(remaining) + ", this stock-in " + fmtN(qty) + ".";
+      return "";
+    };
+    if(kind === "roll"){
+      var item = findItem(draftVal("inItemId"));
+      if(!item) return fail("先选布料（扫册子码）。Pick the fabric first (scan book code).");
+      var lerr = lockedError(item.id); if(lerr) return fail(lerr);
+      var metres = num(draftVal("inMetres"));
+      if(!(metres > 0)) return fail("这一卷多少米要填。Enter the metres for this roll.");
+      var lot = draftVal("inLot").trim();
+      if(!lot && !U.draft.inNoLot) return fail("缸号要填；没有缸号就勾「无缸号」。Enter lot no., or tick No lot.");
+      var derr = domesticGuard(metres, item.code); if(derr) return fail(derr);
+      rows.push(["类型 Type", "布卷入库 Fabric Roll"], ["货品 Goods", item.code + " · " + itemName(item)],
+        ["缸号 Lot", U.draft.inNoLot ? "无缸号 No lot" : lot],
+        ["这一卷米数 Metres", fmtN(metres) + " m"],
+        ["打印张数 Copies", String(parseInt(draftVal("inCopies", "1"), 10) || 1)]);
+    } else if(kind === "acc"){
+      var acc = findItem(draftVal("accItemId"));
+      if(!acc) return fail("先选辅料（扫册子码）。Pick the accessory first.");
+      var lerr2 = lockedError(acc.id); if(lerr2) return fail(lerr2);
+      var qty = num(draftVal("accQty"));
+      if(!(qty > 0)) return fail("数量要填。Enter the quantity.");
+      var derr2 = domesticGuard(qty, acc.code); if(derr2) return fail(derr2);
+      rows.push(["类型 Type", "辅料入库 Accessory"], ["货品 Goods", acc.code + " · " + itemName(acc)],
+        ["数量 Qty", fmtN(qty) + " " + (acc.unit || "")],
+        ["打印张数 Copies", String(parseInt(draftVal("accCopies", "1"), 10) || 1)]);
+    } else {
+      var orderNo = draftVal("bagOrderNo") || draftVal("bagOrderManual").trim();
+      if(!orderNo) return fail("先选订单或填订单号。Pick an order or type the order no.");
+      var parsed = parseSizes(draftVal("bagSizes"));
+      var total = num(draftVal("bagTotal")) || parsed.total;
+      if(!(total > 0)) return fail("码数或总件数要填。Enter sizes or total pcs.");
+      if(parsed.total > 0 && num(draftVal("bagTotal")) > 0 && num(draftVal("bagTotal")) !== parsed.total)
+        return fail("总件数和码数合计对不上（码数合计 " + parsed.total + "）。Total does not match the size breakdown (" + parsed.total + ").");
+      var bagNo = parseInt(draftVal("bagNo"), 10) || 1;
+      if(!(bagNo > 0)) return fail("袋号要填正数。Bag no. must be positive.");
+      if(D().bags.some(function(b){ return b.orderNo === orderNo && num(b.bagNo) === bagNo && b.status !== "void"; }))
+        return fail("这个订单已有袋号 " + bagNo + "，请换一个袋号。\nThis order already has bag no. " + bagNo + ".");
+      var order = findOrder(orderNo);
+      rows.push(["类型 Type", "成品袋入库 Finished Bag"], ["订单 Order", orderNo],
+        ["客户 Customer", draftVal("bagCustomer").trim() || (order ? order.customer || "" : "")],
+        ["款号 Style", draftVal("bagStyle").trim()], ["袋号 Bag No.", String(bagNo)],
+        ["码数 Sizes", draftVal("bagSizes").trim()], ["总件数 Total", fmtN(total) + " pcs"],
+        ["打印张数 Copies", String(parseInt(draftVal("bagCopies", "1"), 10) || 1)]);
+    }
+    U.confirmDraft = { task:"inbound", kind:kind, rows:rows };
+    U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0);
+  },
+  pendingReview: function(el){
+    var kind = el.getAttribute("data-kind"), code = el.getAttribute("data-code");
+    var rows = personConfirmRows();
+    if(kind === "roll"){
+      var roll = findRoll(code), item = roll ? findItem(roll.itemId) : null;
+      if(!roll) return fail("找不到这一卷布 " + code + "。Roll not found.");
+      rows.push(["类型 Type", "布卷入库 Fabric Roll"], ["布卷 Roll", code + " · " + itemName(item)],
+        ["缸号 Lot", roll.lotNo || "无缸号 No lot"], ["米数 Metres", fmtN(roll.metres) + " m"]);
+    } else {
+      var bag = findBag(code);
+      if(!bag) return fail("找不到这一袋成品 " + code + "。Bag not found.");
+      rows.push(["类型 Type", "成品袋入库 Finished Bag"], ["订单 Order", bag.orderNo],
+        ["客户 Customer", bag.customer || ""], ["袋号 Bag No.", String(bag.bagNo)],
+        ["总件数 Total", fmtN(bag.total) + " pcs"], ["袋码 Bag Code", code]);
+    }
+    U.confirmDraft = { task:"inbound", kind:"pending", pendingKind:kind, code:code, rows:rows };
+    U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0);
+  },
+  inboundConfirmDraft: function(){
+    var cd = U.confirmDraft; if(!cd) return;
+    if(cd.kind === "pending"){
+      U.confirmDraft = null;
+      ACTIONS.pendingConfirm({ getAttribute:function(k){ return k === "data-kind" ? cd.pendingKind : cd.code; } });
+      return;
+    }
+    if(cd.kind === "roll") ACTIONS.rollPrepare();
+    else if(cd.kind === "acc") ACTIONS.accPrepare();
+    else ACTIONS.bagPrepare();
+    if(U.printDraft){ U.printDraft.rows = cd.rows; U.confirmDraft = null; render(); }
+  },
+  accIssueReview: function(){
+    var orderNo = U.draft.issNonOrder ? "" : issueOrderNo();
+    var err = actorError("issue", orderNo); if(err) return fail(err);
+    var item = findItem(draftVal("aiItemId"));
+    if(!item) return fail("先选辅料。Pick the accessory first.");
+    var lerr = lockedError(item.id); if(lerr) return fail(lerr);
+    var qty = num(draftVal("aiQty"));
+    if(!(qty > 0)) return fail("数量要填。Enter the quantity.");
+    var stock = accQty(item.id);
+    if(qty > stock) return fail("库存不够：只有 " + fmtN(stock) + " " + (item.unit || "") + "。\nNot enough stock: only " + fmtN(stock) + ".");
+    var reason = draftVal("aiReason").trim(), planned = 0, order = orderNo ? findOrder(orderNo) : null;
+    if(order) (order.items || []).forEach(function(it){ (it.accessories || []).forEach(function(a){
+      if(String(a.itemId || "") === String(item.id) || String(a.code || a.itemCode || "").toUpperCase() === String(item.code).toUpperCase())
+        planned += num(a.plannedQty != null ? a.plannedQty : (a.usageQty != null ? a.usageQty : a.usage));
+    }); });
+    if(!orderNo && !reason) return fail("非订单领辅料要写原因。Non-order issue needs a reason.");
+    if(planned > 0 && qty > planned && !reason)
+      return fail("超领了：订单应领 " + fmtN(planned) + "，要写原因才能领。\nOver planned " + fmtN(planned) + " — reason required.");
+    U.confirmDraft = { task:"issue", kind:"acc", rows:personConfirmRows().concat([
+      ["订单 Order", orderNo || "非订单 Non-order"],
+      ["辅料 Accessory", item.code + " · " + itemName(item)],
+      ["数量 Qty", fmtN(qty) + " " + (item.unit || "")],
+      ["现有库存 Stock", fmtN(stock) + " " + (item.unit || "")],
+      ["原因 Reason", reason]]) };
+    U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0);
+  },
+  accIssueConfirm: function(){
+    var before = S.queue.length;
+    ACTIONS.accIssue();
+    if(S.queue.length > before){ U.confirmDraft = null; render(); }
+  },
+  returnRollReview: function(){
+    var err = actorError("returnFabric"); if(err) return fail(err);
+    var roll = findRoll(U.sel.returnRoll); if(!roll) return;
+    var metres = num(draftVal("retMetres"));
+    if(!(metres > 0)) return fail("退回多少米要填。Enter returned metres.");
+    var issued = num(roll.issuedMetres || roll.metres);
+    if(roll.status !== "closed" && metres > issued)
+      return fail("退回米数比领走的多（领走 " + fmtN(issued) + " m）。\nReturned more than issued (" + fmtN(issued) + " m).");
+    var item = findItem(roll.itemId);
+    U.confirmDraft = { task:"return", kind:"roll", rows:personConfirmRows().concat([
+      ["订单 Order", draftVal("retOrderNo").trim() || roll.orderNo || "无订单 No order"],
+      ["布卷 Roll", roll.code + " · " + itemName(item)],
+      ["领走米数 Issued", fmtN(issued) + " m"],
+      ["退回米数 Returned", fmtN(metres) + " m"]]) };
+    U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0);
+  },
+  closeRollReview: function(){
+    var err = actorError("returnFabric"); if(err) return fail(err);
+    var roll = findRoll(U.sel.returnRoll); if(!roll) return;
+    var item = findItem(roll.itemId);
+    U.confirmDraft = { task:"return", kind:"close", rows:personConfirmRows().concat([
+      ["订单 Order", draftVal("retOrderNo").trim() || roll.orderNo || "无订单 No order"],
+      ["布卷 Roll", roll.code + " · " + itemName(item)],
+      ["领走米数 Issued", fmtN(roll.issuedMetres || roll.metres) + " m"],
+      ["退回米数 Returned", "0 m（没有剩余 No remnant）"]]) };
+    U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0);
+  },
+  accReturnReview: function(){
+    var err = actorError("returnAccessory"); if(err) return fail(err);
+    var item = findItem(draftVal("raItemId"));
+    if(!item) return fail("先选辅料。Pick the accessory first.");
+    var lerr = lockedError(item.id); if(lerr) return fail(lerr);
+    var qty = num(draftVal("raQty"));
+    if(!(qty > 0)) return fail("数量要填。Enter the quantity.");
+    U.confirmDraft = { task:"return", kind:"acc", rows:personConfirmRows().concat([
+      ["订单 Order", draftVal("retOrderNo").trim() || "无订单 No order"],
+      ["辅料 Accessory", item.code + " · " + itemName(item)],
+      ["退回数量 Qty", fmtN(qty) + " " + (item.unit || "")],
+      ["原因 Reason", draftVal("raReason").trim()]]) };
+    U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0);
+  },
+  returnConfirmDraft: function(){
+    var cd = U.confirmDraft; if(!cd) return;
+    var before = S.queue.length;
+    if(cd.kind === "roll") ACTIONS.returnRollConfirm();
+    else if(cd.kind === "close") ACTIONS.closeRoll();
+    else ACTIONS.accReturn();
+    if(S.queue.length > before){ U.confirmDraft = null; render(); }
+  },
+
   /* inbound */
   poLinkClear: function(){ U.draft.poLink = null; render(); },
   rollPrepare: function(){
@@ -13606,20 +13837,20 @@ var ACTIONS = {
         { code: pd.code, rollId: roll ? roll.id : "", itemId: roll ? roll.itemId : "",
           qty: roll ? num(roll.metres) : "", unit: "m" }, poLinkPayload()));
       U.draft.inMetres = "";
-      ok("✓ 布卷 " + pd.code + " 已入库。继续下一卷，不用再扫个人卡。\nRoll in stock. Next roll — no card scan needed.");
+      ok("✓ 已确认入库 " + pd.code + "。" + pendingText() + " 继续下一卷。\nConfirmed stock-in " + pd.code + ". Next roll.");
     } else if(pd.kind === "acc"){
       var item = findItem(pd.itemId);
       enqueue("accessory_inbound", Object.assign(
         { itemId: pd.itemId, qty: pd.qty, unit: item ? item.unit || "" : "" }, poLinkPayload()));
       U.draft.accQty = "";
-      ok("✓ 辅料已入库，库存 " + fmtN(accQty(pd.itemId)) + "。Accessory in stock.");
+      ok("✓ 已确认入库，库存 " + fmtN(accQty(pd.itemId)) + "。" + pendingText() + " Confirmed stock-in.");
     } else if(pd.kind === "bag"){
       var bag = findBag(pd.code);
       enqueue("bag_inbound_confirm", { code: pd.code, bagId: bag ? bag.id : "",
         orderNo: bag ? bag.orderNo : "", qty: bag ? num(bag.total) : "", unit: "pcs" });
       U.draft.bagNo = String((bag ? num(bag.bagNo) : 0) + 1);
       U.draft.bagSizes = ""; U.draft.bagTotal = "";
-      ok("✓ 成品袋 " + pd.code + " 已入库。继续下一袋。\nBag in stock. Next bag.");
+      ok("✓ 已确认入库 " + pd.code + "。" + pendingText() + " 继续下一袋。\nConfirmed stock-in " + pd.code + ". Next bag.");
     }
     U.printDraft = null;
     if(U.draft.poLink) U.draft.poLink = null;
@@ -13644,7 +13875,7 @@ var ACTIONS = {
       enqueue("bag_inbound_confirm", { code: code, bagId: bag ? bag.id : "",
         orderNo: bag ? bag.orderNo : "", qty: bag ? num(bag.total) : "", unit: "pcs" });
     }
-    ok("✓ " + code + " 已确认入库。Confirmed in stock.");
+    ok("✓ 已确认入库 " + code + "。" + pendingText() + " Confirmed stock-in.");
   },
   pendingCancel: function(el){
     var err = actorError("inbound"); if(err) return fail(err);
@@ -13706,7 +13937,7 @@ var ACTIONS = {
         unit: item.unit || "", reason: reason });
     }
     U.draft.aiQty = ""; U.draft.aiItemId = ""; U.draft.aiReason = "";
-    ok("✓ 已领辅料 " + item.code + " " + fmtN(qty) + "，剩 " + fmtN(accQty(item.id)) + "。");
+    ok("✓ 已确认领料 " + item.code + " " + fmtN(qty) + "，剩 " + fmtN(accQty(item.id)) + "。" + pendingText());
   },
   returnRollConfirm: function(){
     var err = actorError("returnFabric"); if(err) return fail(err);
@@ -13731,7 +13962,7 @@ var ACTIONS = {
     enqueue("return_roll", { code: roll.code, rollId: roll.id, itemId: roll.itemId,
       orderNo: roll.orderNo || "", returnedMetres: metres, qty: metres, unit: "m" });
     U.sel.returnRoll = null; U.draft.retMetres = "";
-    ok("✓ 余布已退回 " + roll.code + " " + fmtN(metres) + " m。继续扫下一卷。");
+    ok("✓ 已确认退料 " + roll.code + " " + fmtN(metres) + " m。" + pendingText() + " 继续扫下一卷。");
   },
   closeRoll: function(){
     var err = actorError("returnFabric"); if(err) return fail(err);
@@ -13740,7 +13971,7 @@ var ACTIONS = {
     enqueue("close_roll_no_remnant", { code: roll.code, rollId: roll.id,
       itemId: roll.itemId, orderNo: roll.orderNo || "", qty: 0, unit: "m" });
     U.sel.returnRoll = null;
-    ok("✓ " + roll.code + " 已关闭（无剩余）。Closed, no remnant.");
+    ok("✓ 已确认退料 " + roll.code + "（无剩余）。" + pendingText() + " Closed, no remnant.");
   },
   returnCancel: function(){ U.sel.returnRoll = null; U.draft.raItemId = ""; render(); },
   accReturn: function(){
@@ -13753,7 +13984,7 @@ var ACTIONS = {
     enqueue("accessory_return", { itemId: item.id, orderNo: draftVal("retOrderNo").trim(),
       qty: qty, unit: item.unit || "", reason: draftVal("raReason").trim() });
     U.draft.raQty = ""; U.draft.raItemId = ""; U.draft.raReason = "";
-    ok("✓ 辅料已退回 " + item.code + "，库存 " + fmtN(accQty(item.id)) + "。");
+    ok("✓ 已确认退料 " + item.code + "，库存 " + fmtN(accQty(item.id)) + "。" + pendingText());
   },
 
   /* pickup */
@@ -13877,7 +14108,7 @@ var ACTIONS = {
     U.showPending = false;
     goTask("inbound", true);
     U.notice = "入库国内货：" + item.code + " · " + itemName(item) +
-      "，还差 " + fmtN(num(pc.receivedQty) - num(pc.stockedQty)) + " " + (ln.unit || "");
+      "，还差 " + fmtN(goodQty - num(pc.stockedQty)) + " " + (ln.unit || "");
     render();
   },
   countStart: function(){
@@ -14429,7 +14660,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
      has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
-  var ZPTB_PAGE_VERSION = '2026.12.28.10';
+  var ZPTB_PAGE_VERSION = '2026.12.28.11';
   window.ZPTB_PAGE_VERSION = ZPTB_PAGE_VERSION;
   var latest = null, checking = false;
   var css = document.createElement('style');
