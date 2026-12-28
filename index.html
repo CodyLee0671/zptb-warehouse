@@ -1022,7 +1022,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div class="pda-version-wrap">
           <button type="button" class="pda-version-btn" id="zptbVerBtn">
             <span class="pv-t">版本检查 Version Check</span>
-            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.12</span></span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.13</span></span>
           </button>
         </div>
       </div>
@@ -10544,7 +10544,7 @@ window.__authReady.then(function(){
   doPullRefresh(true);
 });
 </script>
-<!-- ZPTB warehouse v2 (2026.12.28.12): one-PDA task flow, offline queue,
+<!-- ZPTB warehouse v2 (2026.12.28.13): one-PDA task flow, offline queue,
      bootstrap merge. Reuses legacy login / bell / AI / camera scan /
      printer bridge / QR. Legacy quantity views are hidden and their
      upload buttons unreachable, so old warehouse writes cannot happen
@@ -10710,6 +10710,8 @@ window.__authReady.then(function(){
   .wh2-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
   .wh2-form .f { min-width:0; } .wh2-form .f.full { grid-column:1/-1; }
   .wh2-form label { display:block; font-size:13px; font-weight:800; color:var(--ink2); margin:0 0 5px; overflow-wrap:anywhere; }
+.wh2-form .group { grid-column:1/-1; margin-top:8px; padding-top:12px; border-top:1px solid var(--line-soft); font-size:15px; font-weight:900; color:var(--ink); }
+.wh2-form .group small { display:block; margin-top:2px; font-size:12px; font-weight:600; color:var(--ink2); }
   .wh2-form input, .wh2-form select, .wh2-form textarea { width:100%; min-width:0; font-size:16px; }
   .wh2-translate-hint { grid-column:1/-1; min-height:18px; margin:-4px 0 0; font-size:12.5px;
     font-weight:700; line-height:1.45; color:var(--ink2); overflow-wrap:anywhere; }
@@ -10766,7 +10768,7 @@ window.__authReady.then(function(){
 (function(){
 "use strict";
 var LS = "zptb_wh2_state_v1";
-var VERSION = "2026.12.28.12";
+var VERSION = "2026.12.28.13";
 function $(id){ return document.getElementById(id); }
 function E(s){ return (typeof esc === "function") ? esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function isArr(v){ return Object.prototype.toString.call(v) === "[object Array]"; }
@@ -11077,7 +11079,7 @@ function applyOp(op){
   var p = op.payload || {}, d = D();
   switch(op.type){
     case "item_upsert": {
-      var it = p.item || p, ex = findItem(it.id);
+      var it = Object.assign({}, findItem((p.item||p).id)||{}, p.item || p), ex = findItem(it.id);
       if(ex) Object.assign(ex, clone(it)); else d.items.push(clone(it));
       break; }
     case "item_disable": { var i1 = findItem(p.itemId); if(i1) i1.active = false; break; }
@@ -11460,7 +11462,7 @@ function printLabelV2(label, copies){
 }
 function labelForRoll(roll){
   var it = findItem(roll.itemId);
-  var sub = it ? [it.color, it.spec].filter(Boolean).join(" ") : "";
+  var sub = it ? [it.color, itemSpecText(it,4)].filter(Boolean).join(" · ") : "";
   return { kind:"roll", primary: roll.code, displayCode: roll.code,
     lotNo: roll.lotNo || "", metres: num(roll.metres),
     itemCode: it ? it.code : "", name: itemName(it),
@@ -11470,7 +11472,7 @@ function labelForRoll(roll){
     code: "ZPTB-ROLL:" + roll.code };
 }
 function labelForAccBag(item, qty){
-  var sub = [item.color, item.spec].filter(Boolean).join(" ");
+  var sub = [item.color, itemSpecText(item,4)].filter(Boolean).join(" · ");
   return { kind:"accessory", primary: itemName(item), displayCode: item.code,
     qty: qty != null ? num(qty) : null, unit: accUnit(item),
     itemCode: item.code, name: itemName(item),
@@ -11488,7 +11490,7 @@ function labelForBag(bag){
     code: "ZPTB-FBAG:" + bag.code };
 }
 function labelForItem(item){
-  var sub = [item.color, item.spec].filter(Boolean).join(" ");
+  var sub = [item.color, itemSpecText(item,5)].filter(Boolean).join(" · ");
   return { kind:"item", primary: itemName(item), itemCode: item.code,
     name: itemName(item), displayCode: item.code, photo: item.photo || "",
     lines: [item.code, sub],
@@ -11810,7 +11812,7 @@ function itemOptionsHtml(kind, selectedId, excludeId){
   D().items.filter(function(i){ return i.active !== false && (!kind || i.kind === kind) && String(i.id) !== String(excludeId || ""); })
     .forEach(function(i){
       h += '<option value="' + E(i.id) + '"' + (String(i.id) === String(selectedId) ? " selected" : "") + '>'
-        + E(i.code + " · " + itemName(i)) + '</option>';
+        + E(i.code + " · " + itemName(i) + (itemSpecText(i,3) ? " · " + itemSpecText(i,3) : "")) + '</option>';
     });
   return h;
 }
@@ -11913,6 +11915,52 @@ function homeHtml(){
 }
 
 /* ---------------- catalog ---------------- */
+function itemField(i, keys){
+  for(var k=0;k<keys.length;k++){ var v=i&&i[keys[k]]; if(v!=null&&String(v).trim()!=="") return String(v).trim(); }
+  return "";
+}
+function itemSpecParts(i){
+  if(!i) return [];
+  var out=[];
+  function add(label,v,suffix){ if(v) out.push(label+" "+v+(suffix||"")); }
+  if(i.kind==="fabric"){
+    add("成分",itemField(i,["composition"])); add("克重",itemField(i,["gsm"])," g/m²");
+    add("幅宽",itemField(i,["width"])," cm"); add("织法/布种",itemField(i,["fabricType","weaveType","subZh","sub"]));
+    add("纱支",itemField(i,["yarnCount","count"])); add("密度",itemField(i,["density"]));
+    add("经向",itemField(i,["warp"])); add("纬向",itemField(i,["weft"]));
+    add("缩水率",itemField(i,["shrinkage"])," %"); add("缸号要求",itemField(i,["lotRequirement"]));
+    add("规格",itemField(i,["spec","size"]));
+  } else {
+    add("规格尺寸",itemField(i,["spec","size"])); add("材质",itemField(i,["material"]));
+    add("包装",itemField(i,["packaging","package"]));
+  }
+  add("供应商",itemField(i,["supplier"]));
+  return out;
+}
+function itemSpecText(i,limit){ return itemSpecParts(i).slice(0,limit||8).join(" · "); }
+function itemSearchText(i){
+  return [i.code,itemName(i),i.nameZh,i.nameEn,i.color,i.spec,itemSpecText(i,20),i.supplier,i.remark].filter(Boolean).join(" ").toLowerCase();
+}
+function itemDetailRowsHtml(i){
+  var rows=[];
+  function row(k,v){ if(v) rows.push('<div class="cell"><div class="k">'+E(k)+'</div><div class="v">'+E(v)+'</div></div>'); }
+  row("颜色 Colour",i.color);
+  if(i.kind==="fabric"){
+    row("成分 Composition",itemField(i,["composition"])); row("克重 GSM",itemField(i,["gsm"])&&itemField(i,["gsm"])+" g/m²");
+    row("幅宽 Width",itemField(i,["width"])&&itemField(i,["width"])+" cm");
+    row("织法/布种 Weave / Fabric Type",itemField(i,["fabricType","weaveType","subZh","sub"]));
+    row("纱支 Yarn Count",itemField(i,["yarnCount","count"])); row("密度 Density",itemField(i,["density"]));
+    row("经向 Warp",itemField(i,["warp"])); row("纬向 Weft",itemField(i,["weft"]));
+    row("缩水率 Shrinkage",itemField(i,["shrinkage"])&&itemField(i,["shrinkage"])+" %");
+    row("缸号要求 Lot Requirement",itemField(i,["lotRequirement"])); row("其他规格 Other Spec",itemField(i,["spec","size"]));
+  } else {
+    row("规格尺寸 Size / Spec",itemField(i,["spec","size"])); row("材质 Material",itemField(i,["material"]));
+    row("单位 Unit",accUnit(i)); row("包装 Packaging",itemField(i,["packaging","package"]));
+  }
+  row("供应商 Supplier",i.supplier); row("备注 Remark",i.remark);
+  return rows.length?'<div class="wh2-sec">货品规格 Goods Specs</div><div class="wh2-kv">'+rows.join("")+'</div>':"";
+}
+
 function catalogHtml(){
   var p = perms();
   var h = syncCardHtml() + headHtml("货品资料", "Goods Catalog") + msgHtml();
@@ -11928,7 +11976,7 @@ function catalogHtml(){
   var list = D().items.filter(function(i){
     if(i.active === false) return false;
     if(U.kind !== "all" && i.kind !== U.kind) return false;
-    if(q && (i.code + " " + itemName(i) + " " + (i.color || "") + " " + (i.spec || "")).toLowerCase().indexOf(q) < 0) return false;
+    if(q && itemSearchText(i).indexOf(q) < 0) return false;
     return true;
   });
   if(!list.length) h += '<div class="wh2-empty">还没有货品资料。<br/>No goods yet. Tap Add Goods.</div>';
@@ -11939,7 +11987,7 @@ function catalogHtml(){
       + '<div class="main"><div class="t">' + E(i.code) + " · " + E(itemName(i))
       + (isLow(i) ? '<span class="wh2-badge low">低库存 Low</span>' : "") + '</div>'
       + '<div class="m">' + (i.kind === "fabric" ? "布料 Fabric" : "辅料 Accessory")
-      + (i.color ? " · " + E(i.color) : "") + (i.spec ? " · " + E(i.spec) : "")
+      + (i.color ? " · " + E(i.color) : "") + (itemSpecText(i,6) ? " · " + E(itemSpecText(i,6)) : "")
       + (i.kind === "accessory" ? " · 单位 " + E(accUnit(i)) : (i.unit ? " · " + E(i.unit) : "")) + '</div>'
       + '<div class="wh2-stockline">' + (i.kind === "fabric"
           ? s.rolls + ' 卷 · ' + fmtN(s.metres) + ' m <small>库存 Stock</small>'
@@ -12134,26 +12182,56 @@ function formUnit(kind){
   if(sel && sel.value === "__custom") return (custom && custom.value.trim()) || "pcs";
   return (sel && sel.value) || "pcs";
 }
+function itemInput(id,label,value,opts){
+  opts=opts||{};
+  return '<div class="f'+(opts.full?' full':'')+'"><label>'+label+'</label><input type="'+(opts.type||'text')+'"'
+    +(opts.type==='number'?' inputmode="decimal" step="any"':'')+' id="'+id+'" value="'+E(value==null?'':value)+'"'
+    +(opts.placeholder?' placeholder="'+E(opts.placeholder)+'"':'')+' autocomplete="off" /></div>';
+}
 function itemFormHtml(item){
   var isNew = !item;
   item = item || { id: uid2(), code:"", kind: draftVal("newKind", "fabric"), nameZh:"", nameEn:"",
     color:"", spec:"", unit:"", lowThreshold:"", lowUnit:"", photo:"", active:true };
   U.sel.editItem = item;
+  var fab = item.kind !== "accessory";
   var h = '<h3>' + (isNew ? "新增货品 Add Goods" : "修改货品 Edit Goods") + '</h3>'
     + '<div class="wh2-form">'
+    + '<div class="group">基本资料 Basic<small>货号、品名和照片 Code, name and photo</small></div>'
     + '<div class="f"><label>种类 Kind</label><select id="f_kind">'
-    + '<option value="fabric"' + (item.kind === "fabric" ? " selected" : "") + '>布料 Fabric</option>'
-    + '<option value="accessory"' + (item.kind === "accessory" ? " selected" : "") + '>辅料 Accessory</option></select></div>'
-    + '<div class="f"><label>货号 Code</label><input type="text" id="f_code" value="' + E(item.code) + '" autocomplete="off" placeholder="留空自动生成 Auto if empty" /></div>'
-    + '<div class="f"><label>中文名 Chinese Name</label><input type="text" id="f_nameZh" value="' + E(item.nameZh || item.name || "") + '" /></div>'
-    + '<div class="f"><label>英文名 English Name</label><input type="text" id="f_nameEn" value="' + E(item.nameEn || "") + '" /></div>'
-    + '<div class="wh2-translate-hint" id="f_translateHint" aria-live="polite"></div>'
-    + '<div class="f"><label>颜色 Colour</label><input type="text" id="f_color" value="' + E(item.color || "") + '" /></div>'
-    + '<div class="f"><label>规格 Spec</label><input type="text" id="f_spec" value="' + E(item.spec || "") + '" /></div>'
-        + unitFieldHtml(item)
-    + '<div class="f"><label>低库存提醒 Low Stock At</label><input type="number" inputmode="decimal" step="any" id="f_low" value="' + E(item.lowThreshold == null ? "" : item.lowThreshold) + '" /></div>'
+    + '<option value="fabric"' + (fab ? " selected" : "") + '>布料 Fabric</option>'
+    + '<option value="accessory"' + (!fab ? " selected" : "") + '>辅料 Accessory</option></select></div>'
+    + itemInput("f_code","货号 Code",item.code,{placeholder:"留空自动生成 Auto if empty"})
+    + itemInput("f_nameZh","中文名 Chinese Name",item.nameZh || item.name || "")
+    + itemInput("f_nameEn","英文名 English Name",item.nameEn || "")
+    + '<div class="wh2-translate-hint f full" id="f_translateHint" aria-live="polite"></div>'
+    + itemInput("f_color","颜色 Colour",item.color || "")
     + '<div class="f"><label>照片 Photo</label><input type="file" id="f_photo" accept="image/*" /></div>'
-    + (item.photo ? '<div class="f"><img src="' + E(item.photo) + '" style="max-width:100%;border-radius:10px;" alt="" /></div>' : "")
+    + (item.photo ? '<div class="f full"><img src="' + E(item.photo) + '" style="max-width:100%;border-radius:10px;" alt="" /></div>' : "")
+    + '<div id="f_fabricFields" class="wh2-form f full" style="display:'+(fab?'grid':'none')+'">'
+    + '<div class="group">布料规格 Fabric Specs<small>成分、克重、幅宽这些都可以填 Fill what you have</small></div>'
+    + itemInput("f_composition","成分 Composition",item.composition||"",{placeholder:"如 65%涤 35%棉"})
+    + itemInput("f_gsm","克重 GSM (g/m²)",item.gsm||"",{type:"number",placeholder:"如 180"})
+    + itemInput("f_width","幅宽 Width (cm)",item.width||"",{type:"number",placeholder:"如 150"})
+    + itemInput("f_fabricType","织法 / 布种 Weave / Fabric Type",itemField(item,["fabricType","weaveType","subZh","sub"]),{placeholder:"如 平纹 / 斜纹 / 针织"})
+    + itemInput("f_yarnCount","纱支 Yarn Count",itemField(item,["yarnCount","count"]),{placeholder:"如 40S"})
+    + itemInput("f_density","密度 Density",item.density||"",{placeholder:"如 133×72"})
+    + itemInput("f_warp","经向 Warp",item.warp||"")
+    + itemInput("f_weft","纬向 Weft",item.weft||"")
+    + itemInput("f_shrinkage","缩水率 Shrinkage (%)",item.shrinkage||"",{type:"number",placeholder:"如 3"})
+    + itemInput("f_lotRequirement","缸号要求 Lot Requirement",item.lotRequirement||"",{placeholder:"如 同订单同缸号"})
+    + itemInput("f_fabricSpec","其他规格 Other Spec",item.spec||item.size||"")
+    + '</div>'
+    + '<div id="f_accessoryFields" class="wh2-form f full" style="display:'+(!fab?'grid':'none')+'">'
+    + '<div class="group">辅料规格 Accessory Specs<small>规格尺寸、材质、单位和包装 Size, material, unit and packaging</small></div>'
+    + itemInput("f_spec","规格尺寸 Size / Spec",item.spec||item.size||"",{placeholder:"如 18mm / 20cm"})
+    + itemInput("f_material","材质 Material",item.material||"",{placeholder:"如 塑料 / 金属 / 棉"})
+    + unitFieldHtml(item)
+    + itemInput("f_packaging","包装 Packaging",itemField(item,["packaging","package"]),{placeholder:"如 100个/包"})
+    + '</div>'
+    + '<div class="group">供应商与提醒 Supplier & Alert</div>'
+    + itemInput("f_supplier","供应商 Supplier",item.supplier||"")
+    + itemInput("f_low","低库存提醒 Low Stock At",item.lowThreshold == null ? "" : item.lowThreshold,{type:"number"})
+    + '<div class="f full"><label>备注 Remark</label><textarea id="f_remark" rows="3">'+E(item.remark||"")+'</textarea></div>'
     + '</div>'
     + (!isNew && perms().catalogManage
       ? '<div class="wh2-form" style="margin-top:12px;"><div class="f full"><label>合并到另一个货品 Merge into</label>'
@@ -12164,6 +12242,16 @@ function itemFormHtml(item){
     + '<button type="button" class="btn primary" data-act="itemSave">保存 Save</button></div>';
   return h;
 }
+function bindItemKind(){
+  var sel=$("f_kind"); if(!sel) return;
+  sel.addEventListener("change",function(){
+    var fab=sel.value==="fabric";
+    if($("f_fabricFields")) $("f_fabricFields").style.display=fab?"grid":"none";
+    if($("f_accessoryFields")) $("f_accessoryFields").style.display=fab?"none":"grid";
+  });
+}
+function formVal(id){ var el=$(id); return el?el.value.trim():""; }
+
 function onSignPhoto(input){
   var file = input && input.files && input.files[0];
   if(!file) return;
@@ -12221,7 +12309,7 @@ function queryHtml(){
       if(i.active === false) return false;
       if(U.kind !== "all" && i.kind !== U.kind) return false;
       if(U.lowOnly && !isLow(i)) return false;
-      if(q && (i.code + " " + itemName(i) + " " + (i.color || "") + " " + (i.spec || "")).toLowerCase().indexOf(q) < 0) return false;
+      if(q && itemSearchText(i).indexOf(q) < 0) return false;
       return true;
     });
     if(!list.length) h += '<div class="wh2-empty">没有找到货。<br/>Nothing found.</div>';
@@ -12232,7 +12320,7 @@ function queryHtml(){
         + '<span class="main"><span class="t">' + E(i.code) + " · " + E(itemName(i))
         + (isLow(i) ? '<span class="wh2-badge low">低库存 Low</span>' : "") + '</span>'
         + '<span class="m" style="display:block;">' + (i.kind === "fabric" ? "布料 Fabric" : "辅料 Accessory")
-        + (i.color ? " · " + E(i.color) : "") + (i.spec ? " · " + E(i.spec) : "") + '</span></span>'
+        + (i.color ? " · " + E(i.color) : "") + (itemSpecText(i,6) ? " · " + E(itemSpecText(i,6)) : "") + '</span></span>'
         + '<span class="qty">' + (i.kind === "fabric"
             ? sm.rolls + ' 卷<small>' + fmtN(sm.metres) + ' m 米在仓</small>'
             : fmtN(sm.qty) + ' ' + E(accUnit(i)) + '<small>库存 Stock</small>')
@@ -12267,7 +12355,7 @@ function queryDetailHtml(item){
         + '<div class="cell"><div class="k">在仓米数 Metres in stock</div><div class="v">' + fmtN(s.metres) + ' m</div></div>'
       : '<div class="cell"><div class="k">库存 Stock</div><div class="v">' + fmtN(s.qty) + " " + E(accUnit(item)) + '</div></div>'
         + '<div class="cell"><div class="k">已预留 Reserved</div><div class="v">' + fmtN(s.reserved || 0) + " " + E(accUnit(item)) + '</div></div>')
-    + '</div>';
+    + '</div>' + itemDetailRowsHtml(item);
   if(item.kind === "fabric"){
     var rolls = D().rolls.filter(function(r){ return String(r.itemId) === String(item.id) && r.status === "in_stock"; });
     h += '<div class="wh2-sec">在仓的每一卷 Rolls in Warehouse<small>已领走的不显示 Issued rolls are not shown</small></div>';
@@ -12433,7 +12521,7 @@ function inboundHtml(){
     if(!item || item.kind !== "fabric")
       return h + summaryHtml(parts, true)
         + scanBoxHtml("扫册子上的布料码", "Scan the fabric book code");
-    parts.push(item.code + " · " + itemName(item));
+    parts.push(item.code + " · " + itemName(item) + (itemSpecText(item,4) ? " · " + itemSpecText(item,4) : ""));
     return h + summaryHtml(parts, true)
       + '<div class="wh2-panel"><h3>填这一卷 Fill this roll</h3><div class="wh2-form">'
       + '<div class="f"><label>缸号 Lot No.</label><input type="text" id="in_lot" data-draft="inLot" value="' + E(draftVal("inLot")) + '" autocomplete="off" /></div>'
@@ -12447,7 +12535,7 @@ function inboundHtml(){
     if(!acc || acc.kind !== "accessory")
       return h + summaryHtml(parts, true)
         + scanBoxHtml("扫册子上的辅料码", "Scan the accessory book code");
-    parts.push(acc.code + " · " + itemName(acc));
+    parts.push(acc.code + " · " + itemName(acc) + (itemSpecText(acc,4) ? " · " + itemSpecText(acc,4) : ""));
     return h + summaryHtml(parts, true)
       + '<div class="wh2-panel"><h3>填数量 Fill quantity</h3><div class="wh2-form">'
       + '<div class="f"><label>数量 Qty（' + E(accUnit(acc)) + '）</label><input type="number" inputmode="decimal" step="any" id="acc_qty" data-draft="accQty" value="' + E(draftVal("accQty")) + '" /></div>'
@@ -12597,7 +12685,7 @@ function issueHtml(){
       + (orderNo ? orderPlannedHtml(orderNo) : "")
       + scanBoxHtml("扫辅料袋子码", "Scan the accessory bag");
   }
-  parts.push(acc.code + " · " + itemName(acc));
+  parts.push(acc.code + " · " + itemName(acc) + (itemSpecText(acc,4) ? " · " + itemSpecText(acc,4) : ""));
   return h + summaryHtml(parts, true)
     + '<div class="wh2-panel"><h3>填数量 Fill quantity</h3>'
     + '<div class="m" style="color:var(--ink2);margin-bottom:10px;">库存 Stock ' + fmtN(accQty(acc.id)) + " " + E(acc.unit || "") + '</div>'
@@ -12638,7 +12726,7 @@ function returnHtml(){
   }
   var acc = findItem(draftVal("raItemId"));
   if(acc && acc.kind === "accessory"){
-    parts.push("退辅料 Return Accessory", acc.code + " · " + itemName(acc));
+    parts.push("退辅料 Return Accessory", acc.code + " · " + itemName(acc) + (itemSpecText(acc,4) ? " · " + itemSpecText(acc,4) : ""));
     return h + summaryHtml(parts, true)
       + '<div class="wh2-panel"><h3>填数量 Fill quantity</h3><div class="wh2-form">'
       + '<div class="f"><label>数量 Qty（' + E(accUnit(acc)) + '）</label><input type="number" inputmode="decimal" step="any" id="ra_qty" data-draft="raQty" value="' + E(draftVal("raQty")) + '" /></div>'
@@ -12796,7 +12884,7 @@ function domesticHtml(){
     if(!item){
       var opts = '<option value="">— 先选货品 Select goods first —</option>' + D().items
         .filter(function(i){ return i.active !== false; })
-        .map(function(i){ return '<option value="' + E(i.id) + '">' + E(i.code + " · " + itemName(i) +
+        .map(function(i){ return '<option value="' + E(i.id) + '">' + E(i.code + " · " + itemName(i) + (itemSpecText(i,3) ? " · " + itemSpecText(i,3) : "") +
           "（" + (i.kind === "fabric" ? "布料" : "辅料 " + accUnit(i)) + "）") + '</option>'; }).join("");
       h += '<div class="wh2-warnbox">这一行还没关联货品，先选货品才能确认入库。Select goods for this line first.</div>'
         + '<div class="wh2-form"><div class="f full"><label>选货品 Select Goods</label>'
@@ -12856,7 +12944,7 @@ function countHtml(){
     D().items.filter(function(i){ return i.active !== false; }).forEach(function(i){
       var s = stockSummary(i);
       h += '<label class="wh2-check" style="margin:8px 0;"><input type="checkbox" class="count-item-check" value="' + E(i.id) + '" />'
-        + E(i.code + " · " + itemName(i) + "（" + (i.kind === "fabric" ? s.rolls + " 卷 / " + fmtN(s.metres) + " m" : fmtN(s.qty) + " " + accUnit(i)) + "）") + '</label>';
+        + E(i.code + " · " + itemName(i) + (itemSpecText(i,3) ? " · " + itemSpecText(i,3) : "") + "（" + (i.kind === "fabric" ? s.rolls + " 卷 / " + fmtN(s.metres) + " m" : fmtN(s.qty) + " " + accUnit(i)) + "）") + '</label>';
     });
     h += '<button type="button" class="btn primary wh2-bigbtn" data-act="countStart">开始盘点 Start Count</button></div>';
   } else {
@@ -13713,7 +13801,7 @@ function bookCardHtml(i){
   var photo = i.photo
     ? '<div class="book-photo"><img src="' + E(i.photo) + '" alt="" /></div>'
     : '<div class="book-photo"><div class="book-nophoto">暂无图片<small>No Photo</small></div></div>';
-  var meta = [i.color, i.spec, i.kind === "accessory" ? "单位 " + accUnit(i) : ""].filter(Boolean).join(" · ");
+  var meta = [i.color, itemSpecText(i,6), i.kind === "accessory" ? "单位 " + accUnit(i) : ""].filter(Boolean).join(" · ");
   return '<div class="book-card">' + photo
     + '<div class="book-info"><div class="book-text">'
     + '<span class="book-cat">' + (i.kind === "fabric" ? "布料 Fabric" : "辅料 Accessory") + '</span>'
@@ -14093,10 +14181,10 @@ var ACTIONS = {
   modalClose: function(){ closeModal(); },
 
   /* catalog */
-  itemNew: function(){ openModal(itemFormHtml(null)); bindItemNameTranslate(); bindUnitSelect(); },
+  itemNew: function(){ openModal(itemFormHtml(null)); bindItemNameTranslate(); bindUnitSelect(); bindItemKind(); },
   itemEdit: function(el){
     var item = findItem(el.getAttribute("data-id"));
-    if(item){ openModal(itemFormHtml(clone(item))); bindItemNameTranslate(); bindUnitSelect(); }
+    if(item){ openModal(itemFormHtml(clone(item))); bindItemNameTranslate(); bindUnitSelect(); bindItemKind(); }
   },
   itemSave: function(){
     var base = U.sel.editItem || {};
@@ -14115,13 +14203,21 @@ var ACTIONS = {
     var fileEl = $("f_photo");
     var file = fileEl && fileEl.files && fileEl.files[0];
     readPhotoFile(file, function(photo){
-      var item = { id: base.id || uid2(), code: code, kind: kind, nameZh: nameZh, nameEn: nameEn,
-        color: $("f_color").value.trim(), spec: $("f_spec").value.trim(),
+      var item = Object.assign({}, base, { id: base.id || uid2(), code: code, kind: kind, nameZh: nameZh, nameEn: nameEn,
+        color: formVal("f_color"),
+        spec: kind === "fabric" ? formVal("f_fabricSpec") : formVal("f_spec"),
+        composition: formVal("f_composition"), gsm: formVal("f_gsm"), width: formVal("f_width"),
+        fabricType: formVal("f_fabricType"), weaveType: formVal("f_fabricType"),
+        yarnCount: formVal("f_yarnCount"), count: formVal("f_yarnCount"),
+        density: formVal("f_density"), warp: formVal("f_warp"), weft: formVal("f_weft"),
+        shrinkage: formVal("f_shrinkage"), lotRequirement: formVal("f_lotRequirement"),
+        material: formVal("f_material"), packaging: formVal("f_packaging"),
+        supplier: formVal("f_supplier"), remark: formVal("f_remark"),
         unit: formUnit(kind),
         lowThreshold: $("f_low").value === "" || num($("f_low").value) < 0 ? null : num($("f_low").value),
         lowUnit: kind === "fabric" ? "metre" : formUnit(kind),
         photo: photo || base.photo || "", active: true,
-        createdAt: base.createdAt || nowMs(), updatedAt: nowMs() };
+        createdAt: base.createdAt || nowMs(), updatedAt: nowMs() });
       enqueue("item_upsert", { item: item, itemId: item.id });
       if(U.draft.domPickFor){
         U.draft["dom_" + U.draft.domPickFor.poId + "_" + U.draft.domPickFor.idx + "_item"] = item.id;
@@ -14865,7 +14961,7 @@ var ACTIONS = {
   domNewItem: function(el){
     U.draft.domPickFor = { poId: el.getAttribute("data-po"), idx: parseInt(el.getAttribute("data-idx"), 10) };
     U.draft.newKind = "accessory";
-    openModal(itemFormHtml(null)); bindItemNameTranslate(); bindUnitSelect();
+    openModal(itemFormHtml(null)); bindItemNameTranslate(); bindUnitSelect(); bindItemKind();
   },
   domConfirmStockIn: function(el){
     var err = actorError("domesticCheck"); if(err) return fail(err);
@@ -15544,7 +15640,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
      has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
-  var ZPTB_PAGE_VERSION = '2026.12.28.12';
+  var ZPTB_PAGE_VERSION = '2026.12.28.13';
   window.ZPTB_PAGE_VERSION = ZPTB_PAGE_VERSION;
   var latest = null, checking = false;
   var css = document.createElement('style');
