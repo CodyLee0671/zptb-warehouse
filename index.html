@@ -1020,7 +1020,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div class="pda-version-wrap">
           <button type="button" class="pda-version-btn" id="zptbVerBtn">
             <span class="pv-t">版本检查 Version Check</span>
-            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.1</span></span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.2</span></span>
           </button>
         </div>
       </div>
@@ -10451,7 +10451,7 @@ window.__authReady.then(function(){
   doPullRefresh(true);
 });
 </script>
-<!-- ZPTB warehouse v2 (2026.12.28.1): one-PDA task flow, offline queue,
+<!-- ZPTB warehouse v2 (2026.12.28.2): one-PDA task flow, offline queue,
      bootstrap merge. Reuses legacy login / bell / AI / camera scan /
      printer bridge / QR. Legacy quantity views are hidden and their
      upload buttons unreachable, so old warehouse writes cannot happen
@@ -10576,7 +10576,7 @@ window.__authReady.then(function(){
 (function(){
 "use strict";
 var LS = "zptb_wh2_state_v1";
-var VERSION = "2026.12.28.1";
+var VERSION = "2026.12.28.2";
 function $(id){ return document.getElementById(id); }
 function E(s){ return (typeof esc === "function") ? esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function isArr(v){ return Object.prototype.toString.call(v) === "[object Array]"; }
@@ -10676,6 +10676,7 @@ function grantOk(personId, orderNo){
     if(String(g.personId) !== String(personId) || g.revoked) return;
     if(g.action && g.action !== "issue") return;
     if(g.expiresAt && num(g.expiresAt) < t) return;
+    if(g.orderNo && !orderNo) return;
     if(g.orderNo && orderNo && String(g.orderNo) !== String(orderNo)) return;
     ok = true;
   });
@@ -10776,8 +10777,11 @@ var MOVE_TYPES = { roll_inbound_prepare:1, roll_inbound_confirm:1, roll_inbound_
 function actorFields(){
   if(isPda()){
     var p = sessionPerson();
+    var followEl = document.getElementById("wh2Follow");
+    if(followEl) S.session.followClerk = followEl.value;
     return { actorPersonId: p ? p.id : "", actorName: p ? personName(p) : "",
-      followClerk: S.session.followClerk || "" };
+      cardCode: S.session.cardCode || "",
+      followClerk: (S.session.followClerk || "").trim() };
   }
   var linked = null;
   D().people.forEach(function(p){ if(p.user_id && cloud.user && String(p.user_id) === String(cloud.user.id)) linked = p; });
@@ -10873,6 +10877,9 @@ function applyOp(op){
       break; }
     case "issue_roll": case "non_order_issue": {
       var r3x = findRoll(p.code);
+      if(op.type === "non_order_issue" && !r3x && p.itemId){
+        var a4 = accStock(p.itemId); a4.qty = r3(num(a4.qty) - num(p.qty));
+      }
       if(r3x && r3x.status === "in_stock"){
         r3x.status = "issued"; r3x.orderNo = p.orderNo || ""; r3x.issuedTo = p.actorName || "";
         r3x.issuedAt = op.at; r3x.issuedMetres = num(r3x.metres);
@@ -10973,7 +10980,7 @@ function applyApprovalEffect(ap){
   var p = ap.payload || {}, d = D();
   if(ap.kind === "bag_void" || ap.kind === "bag_void_request"){
     var b = findBag(p.code); if(b) b.status = "void";
-  } else if(ap.kind === "count_diff" && p.countId){
+  } else if((ap.kind === "count_diff" || ap.kind === "count_adjust") && p.countId){
     var ct = d.counts.filter(function(c){ return String(c.id) === String(p.countId); })[0];
     if(ct){ ct.status = "done";
       (ct.lines || []).forEach(function(ln){
@@ -10991,7 +10998,7 @@ function applyApprovalEffect(ap){
     }
   } else if(ap.kind === "closed_roll_return"){
     var r2 = findRoll(p.code);
-    if(r2){ r2.status = "in_stock"; r2.metres = num(p.returnedMetres); r2.returnedMetres = num(p.returnedMetres); }
+    if(r2){ r2.status = "in_stock"; r2.metres = num(p.returnedMetres != null ? p.returnedMetres : p.metres); r2.returnedMetres = r2.metres; }
   }
 }
 
@@ -11010,6 +11017,29 @@ function normalizeData(j){
       d.accessoryStock.push(typeof v === "object" ? Object.assign({ itemId:k }, v) : { itemId:k, qty:num(v) });
     });
   }
+  d.counts.forEach(function(c){
+    if(isArr(c.frontendLines) && c.frontendLines.length){ c.lines = c.frontendLines; return; }
+    var grouped = [];
+    (c.itemIds || []).forEach(function(itemId){
+      var item = null; d.items.forEach(function(i){ if(String(i.id) === String(itemId)) item = i; });
+      if(item && item.kind === "fabric"){
+        grouped.push({ itemId:itemId, kind:"fabric",
+          expectedRollCodes:d.rolls.filter(function(r){ return String(r.itemId) === String(itemId) && r.status === "in_stock"; }).map(function(r){ return r.code; }),
+          scannedRollCodes:(c.lines || []).filter(function(l){ return l.rollId && String(l.itemId) === String(itemId) && l.found !== false; }).map(function(l){ return l.rollCode; }) });
+      } else {
+        var accLine = (c.lines || []).filter(function(l){ return String(l.itemId) === String(itemId) && !l.rollId && !l.bagId; })[0];
+        var stock = 0; d.accessoryStock.forEach(function(a){ if(String(a.itemId) === String(itemId)) stock = num(a.qty); });
+        grouped.push({ itemId:itemId, kind:"accessory", expectedQty:stock,
+          countedQty:accLine ? accLine.countedQty : "" });
+      }
+    });
+    if(c.finishedScope || (c.lines || []).some(function(l){ return l.bagId; })){
+      grouped.push({ kind:"finished", itemId:"",
+        expectedBagCodes:d.bags.filter(function(b){ return b.status === "in_stock"; }).map(function(b){ return b.code; }),
+        scannedBagCodes:(c.lines || []).filter(function(l){ return l.bagId && l.found !== false; }).map(function(l){ return l.bagCode; }) });
+    }
+    if(grouped.length) c.lines = grouped;
+  });
   d.clearEpoch = num(j.clearEpoch); d.serverTime = num(j.serverTime);
   d.movements.sort(function(a, b){ return num(b.at) - num(a.at); });
   return d;
@@ -11031,7 +11061,7 @@ function mergeBootstrap(j){
   S.lastPull = nowMs();
   if(S.session.personId && !findPerson(S.session.personId)){
     /* person removed on server: keep name for display, force rescan */
-    S.session.personId = "";
+    S.session.personId = ""; S.session.cardCode = "";
   }
   saveS();
   return dropped;
@@ -11068,13 +11098,17 @@ function uploadQueue(){
     body: JSON.stringify({ operations: ops }) }).then(function(j){
     var results = (j && j.results) || [];
     var doneIds = {}, conflicts = 0, failed = 0;
+    var retryDetails = [];
     results.forEach(function(r){
       if(r.ok || r.duplicate) doneIds[r.client_id] = 1;
-      else {
-        doneIds[r.client_id] = 1; /* server recorded a conflict/exception; do not loop */
-        if(r.conflict) conflicts++; else failed++;
+      else if(r.conflict){
+        doneIds[r.client_id] = 1; /* server recorded a conflict/exception */
+        conflicts++;
         D().exceptions.unshift({ id: uid2(), client_id: r.client_id, type: "sync_conflict",
-          detail: r.error || "conflict", status: "open", at: nowMs() });
+          detail: r.detail || r.error || "conflict", status: "open", at: nowMs() });
+      } else {
+        failed++;
+        retryDetails.push(r.detail || r.error || "failed");
       }
     });
     S.queue = S.queue.filter(function(op){ return !doneIds[op.client_id]; });
@@ -11082,9 +11116,10 @@ function uploadQueue(){
     U.syncing = false;
     U.notice = "上传完成：成功 " + (ops.length - conflicts - failed) + " 条" +
       (conflicts ? "，冲突 " + conflicts + " 条（已进异常列表）" : "") +
-      (failed ? "，失败 " + failed + " 条（已进异常列表）" : "") +
+      (failed ? "，" + failed + " 条还没传上，已保留在本机，改好后再点上传：" + retryDetails.join("；") : "") +
       "。Upload done: " + (ops.length - conflicts - failed) + " ok" +
-      (conflicts ? ", " + conflicts + " conflict(s) in Exceptions" : "") + ".";
+      (conflicts ? ", " + conflicts + " conflict(s) in Exceptions" : "") +
+      (failed ? ", " + failed + " kept on this device for retry" : "") + ".";
     U.error = "";
     render();
     pullBootstrap(true);
@@ -11241,7 +11276,7 @@ function personBarHtml(){
   if(p) h += '<span>👤 ' + E(personName(p)) + '</span>'
     + '<button type="button" class="btn small" data-act="switchPerson">换人 Switch Person</button>';
   else h += '<span class="none">先扫个人卡 Scan personal card first</span>';
-  h += '<input type="text" id="wh2Follow" placeholder="跟随文员（可不填）Follow clerk (optional)" value="'
+  h += '<input type="text" id="wh2Follow" placeholder="跟随文员（领/退料必填）Follow clerk (required for issue/return)" value="'
     + E(S.session.followClerk || "") + '" autocomplete="off" />';
   return h + '</div>';
 }
@@ -11509,6 +11544,13 @@ var MOVE_LABEL = { roll_inbound_prepare:["布卷待贴标","Roll Label Pending"]
   pickup_sign:["提货签字","Pickup Signed"], pickup_void:["提货单作废","Pickup Void"],
   domestic_check:["国内查货","Domestic Check"], count_submit:["盘点提交","Count Submitted"],
   label_reprint:["标签补打","Label Reprint"], item_upsert:["货品资料","Catalog"],
+  roll_inbound:["布卷入库","Roll In"], bag_inbound:["成品袋入库","Bag In"],
+  item_create:["货品资料","Catalog"], item_update:["货品资料","Catalog"],
+  count_start:["盘点开始","Count Started"], count_scan:["盘点扫码","Count Scan"],
+  count_review:["盘点进度","Count Progress"], count_done:["盘点完成","Count Done"],
+  count_adjust:["盘点调账","Count Adjust"], approval_request:["审批申请","Approval Request"],
+  approval_approve:["审批通过","Approval Approved"], approval_reject:["审批驳回","Approval Rejected"],
+  temp_grant_create:["临时授权","Temp Grant"], temp_grant_revoke:["撤销授权","Grant Revoked"],
   item_disable:["货品停用","Catalog Disabled"], item_merge:["货品合并","Catalog Merged"] };
 function movementRowHtml(m){
   var lbl = MOVE_LABEL[m.type] || [m.type, m.type];
@@ -11535,7 +11577,8 @@ function recordsHtml(todayOnly){
     if(q){
       var it = m.itemId ? findItem(m.itemId) : null;
       var hay = (m.type + " " + (it ? it.code + " " + itemName(it) : "") + " " +
-        (m.orderNo || "") + " " + (m.actorName || "")).toLowerCase();
+        (m.orderNo || "") + " " + (m.actorName || "") + " " +
+        (m.meta && m.meta.code ? m.meta.code : "") + " " + (m.rollId || "") + " " + (m.bagId || "")).toLowerCase();
       if(hay.indexOf(q) < 0) return false;
     }
     return true;
@@ -11551,8 +11594,16 @@ function actorError(action, orderNo){
   if(isPda()){
     var p = sessionPerson();
     if(!p) return "先扫个人卡。Scan your personal card first.";
+    if(!S.session.cardCode)
+      return "请重新扫一次个人卡再操作。Please scan your personal card again before continuing.";
     if(!cardCan(p, action, orderNo))
       return personName(p) + " 没有这个权限，不能做这一步。\n" + personName(p) + " does not have permission for this step.";
+    if(["issue","returnFabric","returnAccessory"].indexOf(action) >= 0){
+      var followEl = document.getElementById("wh2Follow");
+      var follow = ((followEl ? followEl.value : S.session.followClerk) || "").trim();
+      if(!follow) return "领料/退料要填跟随核对的文员姓名。\nFill in the following clerk name for issue/return.";
+      S.session.followClerk = follow; saveS();
+    }
     return null;
   }
   var pm = perms();
@@ -11663,8 +11714,11 @@ function orderPlannedHtml(orderNo){
   var h = '<div class="wh2-panel"><h3>订单应领 Planned for Order ' + E(orderNo) + '</h3>';
   items.forEach(function(it){
     var parts = [];
-    (it.fabric || []).forEach(function(f){ parts.push("布料 " + (f.name || f.code || f.itemCode || "") + (f.usage ? " " + f.usage : "")); });
-    (it.accessories || []).forEach(function(a){ parts.push("辅料 " + (a.name || a.code || a.itemCode || "") + (a.usage ? " " + a.usage : "")); });
+    var fabrics = isArr(it.fabric) ? it.fabric : (it.fabric ? [it.fabric] : []);
+    fabrics.forEach(function(f){ var q = f.plannedQty != null ? f.plannedQty : f.usage;
+      parts.push("布料 " + (f.name || f.code || f.itemCode || "") + (q ? " " + q + " " + (f.unit || "m") : "") + (f.customerSupplied ? "（客户自带）" : "")); });
+    (it.accessories || []).forEach(function(a){ var q2 = a.plannedQty != null ? a.plannedQty : a.usage;
+      parts.push("辅料 " + (a.name || a.code || a.itemCode || "") + (q2 ? " " + q2 + " " + (a.unit || "") : "") + (a.customerSupplied ? "（客户自带）" : "")); });
     h += '<div class="wh2-row"><div class="main"><div class="t">' + E(it.styleNo || it.name || "款式 Style") + '</div>'
       + '<div class="m">' + E(parts.join(" · ")) + '</div></div></div>';
   });
@@ -11673,7 +11727,8 @@ function orderPlannedHtml(orderNo){
 function orderFabricCodes(o){
   var codes = [], ids = [], names = [];
   (o && o.items || []).forEach(function(it){
-    (it.fabric || []).forEach(function(f){
+    var fabrics = isArr(it.fabric) ? it.fabric : (it.fabric ? [it.fabric] : []);
+    fabrics.forEach(function(f){
       if(f.code) codes.push(String(f.code).toUpperCase());
       if(f.itemCode) codes.push(String(f.itemCode).toUpperCase());
       if(f.itemId) ids.push(String(f.itemId));
@@ -11791,8 +11846,8 @@ function pickupHtml(){
     h += '</div>';
   }
   /* create pickup */
-  var orderNo = draftVal("pkOrderNo");
-  var availBags = D().bags.filter(function(b){ return b.status === "in_stock" && (!orderNo || b.orderNo === orderNo); });
+  var orderNo = draftVal("pkOrderNo") || draftVal("pkOrderManual").trim();
+  var availBags = orderNo ? D().bags.filter(function(b){ return b.status === "in_stock" && b.orderNo === orderNo; }) : [];
   h += '<div class="wh2-panel"><h3>建提货单 Create Pickup<small>选订单，勾要提的袋子，打印提货单给客户签字</small></h3>'
     + '<div class="wh2-form"><div class="f full"><label>订单 Order</label>'
     + '<select id="pk_order" data-draft="pkOrderNo">' + orderOptionsHtml(orderNo) + '</select></div>'
@@ -11805,7 +11860,7 @@ function pickupHtml(){
     });
     h += '<button type="button" class="btn primary wh2-bigbtn" data-act="pickupCreate">生成提货单并打印 Create &amp; Print</button>';
   } else {
-    h += '<div class="wh2-empty">仓库里没有可提的成品袋。<br/>No finished bags ready for pickup.</div>';
+    h += '<div class="wh2-empty">' + (orderNo ? "这个订单没有可提的成品袋。<br/>No finished bags ready for this order." : "先选订单，再勾要提的袋子。<br/>Pick an order first, then tick its bags.") + '</div>';
   }
   h += '</div>';
   var open = D().pickups.filter(function(x){ return x.status === "open" || x.status === "scanned"; });
@@ -11823,7 +11878,7 @@ function pickupHtml(){
 
 /* ---------------- domestic check + count ---------------- */
 function poLabel(po){ return String(po.po_no || po.poNo || po.no || po.id || ""); }
-function poLines(po){ return po.lines || po.items || []; }
+function poLines(po){ return po.rows || po.lines || po.items || []; }
 function lineKeyOf(po, ln, idx){ return String(ln.lineKey || ln.id || ln.key || (poLabel(po) + "-" + idx)); }
 function checkHtml(){
   var tab = U.tab || "domestic";
@@ -12113,11 +12168,13 @@ function approvalsHtml(){
       + '</div>';
   });
   D().approvals.forEach(function(a){
-    var mine = a.requestedBy && a.requestedBy === accountName();
+    var myId = (typeof cloud !== "undefined" && cloud && cloud.user) ? String(cloud.user.id || "") : "";
+    var mine = a.requestedBy && (String(a.requestedBy) === myId || a.requestedBy === accountName() ||
+      (a.requestedByName && a.requestedByName === accountName()));
     h += '<div class="wh2-row"><div class="main"><div class="t">' + E(a.kind || "approval")
       + '<span class="wh2-badge ' + (a.status === "pending" ? "pend" : "okb") + '">' + E(a.status) + '</span></div>'
-      + '<div class="m">' + E(a.requestedBy || "") + (a.reason ? " · " + E(a.reason) : "")
-      + (a.decidedBy ? " · " + E(a.decidedBy) : "") + '</div></div>'
+      + '<div class="m">' + E(a.requestedByName || a.requestedBy || "") + (a.reason ? " · " + E(a.reason) : "")
+      + (a.decidedByName || a.decidedBy ? " · " + E(a.decidedByName || a.decidedBy) : "") + '</div></div>'
       + (a.status === "pending" && p.approve && !mine
         ? '<button type="button" class="btn small primary" data-act="apprYes" data-id="' + E(a.id) + '">批准 Approve</button>'
           + '<button type="button" class="btn small danger" data-act="apprNo" data-id="' + E(a.id) + '">不批准 Reject</button>'
@@ -12198,6 +12255,7 @@ function setPersonFromCard(parsed){
       return;
     }
     S.session.personId = person.id;
+    S.session.cardCode = parsed.raw;
     if(U.task) S.session.task = U.task;
     saveS();
     var action = TASK_ACTION[U.task];
@@ -12428,7 +12486,7 @@ function countScan(parsed){
     if(line.scannedRollCodes.indexOf(roll.code) >= 0)
       return fail("这一卷已经扫过了。This roll was already scanned.");
     line.scannedRollCodes.push(roll.code);
-    enqueue("count_scan", { countId: count.id, lines: clone(count.lines), code: roll.code });
+    enqueue("count_scan", { countId: count.id, lines: clone(count.lines), code: roll.code, rollId: roll.id, rollCode: roll.code, itemId: roll.itemId });
     ok("✓ 布卷 " + roll.code + " 已盘（" + line.scannedRollCodes.length + "/" +
       (line.expectedRollCodes || []).length + "）。继续扫下一卷。");
     return;
@@ -12446,7 +12504,7 @@ function countScan(parsed){
     if(fline.scannedBagCodes.indexOf(bag.code) >= 0)
       return fail("这袋已经扫过了。This bag was already scanned.");
     fline.scannedBagCodes.push(bag.code);
-    enqueue("count_scan", { countId: count.id, lines: clone(count.lines), code: bag.code });
+    enqueue("count_scan", { countId: count.id, lines: clone(count.lines), code: bag.code, bagId: bag.id, bagCode: bag.code });
     ok("✓ 成品袋 " + bag.code + " 已盘。继续扫下一袋。");
     return;
   }
@@ -12489,7 +12547,7 @@ var ACTIONS = {
   },
   continueTask: function(){ goTask(S.session.task || "inbound"); },
   switchPerson: function(){
-    S.session.personId = ""; saveS();
+    S.session.personId = ""; S.session.cardCode = ""; saveS();
     U.notice = "请扫新的人的个人卡。Scan the next person's card.";
     U.error = ""; render();
   },
@@ -12636,10 +12694,13 @@ var ACTIONS = {
     var total = num(draftVal("bagTotal")) || parsed.total;
     if(!(total > 0)) return fail("码数或总件数要填。Enter sizes or total pcs.");
     var order = findOrder(orderNo);
+    var bagNoVal = parseInt(draftVal("bagNo"), 10) || 1;
+    if(D().bags.some(function(b){ return b.orderNo === orderNo && num(b.bagNo) === bagNoVal && b.status !== "void"; }))
+      return fail("这个订单已有袋号 " + bagNoVal + "，请换一个袋号。\nThis order already has bag no. " + bagNoVal + ".");
     var bag = { id: uid2(), code: genCode("B", function(c){ return !!findBag(c); }),
       orderNo: orderNo, customer: draftVal("bagCustomer").trim() || (order ? order.customer || "" : ""),
       styleNo: draftVal("bagStyle").trim(),
-      bagNo: parseInt(draftVal("bagNo"), 10) || 1,
+      bagNo: bagNoVal,
       sizes: parsed.sizes, total: total, status: "pending_label", pickupId: "",
       createdAt: nowMs() };
     enqueue("bag_inbound_prepare", { bag: bag, bagId: bag.id, code: bag.code,
@@ -12738,7 +12799,7 @@ var ACTIONS = {
         (it.accessories || []).forEach(function(a){
           if(String(a.itemId || "") === String(item.id) ||
              String(a.code || a.itemCode || "").toUpperCase() === String(item.code).toUpperCase())
-            planned += num(a.usageQty != null ? a.usageQty : a.usage);
+            planned += num(a.plannedQty != null ? a.plannedQty : (a.usageQty != null ? a.usageQty : a.usage));
         });
       });
     }
@@ -12746,8 +12807,13 @@ var ACTIONS = {
       return fail("非订单领辅料要写原因。Non-order issue needs a reason.");
     if(planned > 0 && qty > planned && !reason)
       return fail("超领了：订单应领 " + fmtN(planned) + "，要写原因才能领。\nOver planned " + fmtN(planned) + " — reason required.");
-    enqueue("accessory_issue", { itemId: item.id, orderNo: orderNo, qty: qty,
-      unit: item.unit || "", reason: reason, overPlanned: planned > 0 && qty > planned });
+    if(orderNo){
+      enqueue("accessory_issue", { itemId: item.id, orderNo: orderNo, qty: qty,
+        unit: item.unit || "", reason: reason, overPlanned: planned > 0 && qty > planned });
+    } else {
+      enqueue("non_order_issue", { itemId: item.id, qty: qty,
+        unit: item.unit || "", reason: reason });
+    }
     U.draft.aiQty = "";
     ok("✓ 已领辅料 " + item.code + " " + fmtN(qty) + "，剩 " + fmtN(accQty(item.id)) + "。");
   },
@@ -12763,7 +12829,7 @@ var ACTIONS = {
         requestedBy: actorFields().actorName, status: "pending",
         reason: "已关闭的卷退回 Closed roll return" };
       enqueue("approval_request", { approval: approval, kind: "closed_roll_return",
-        code: roll.code, returnedMetres: metres, itemId: roll.itemId });
+        code: roll.code, rollId: roll.id, returnedMetres: metres, metres: metres, itemId: roll.itemId });
       U.sel.returnRoll = null; U.draft.retMetres = "";
       ok("这一卷已关闭，已提交审批，等批准后才能退回。\nClosed roll — approval requested.");
       return;
@@ -12806,9 +12872,14 @@ var ACTIONS = {
     var orderNo = draftVal("pkOrderNo") || draftVal("pkOrderManual").trim();
     var bagIds = Array.prototype.map.call(
       document.querySelectorAll(".pk-bag-check:checked"), function(c){ return c.value; });
+    if(!orderNo) return fail("先选订单。Pick an order first.");
     if(!bagIds.length) return fail("先勾要提的袋子。Tick the bags to pick up.");
-    var firstBag = D().bags.filter(function(b){ return String(b.id) === String(bagIds[0]); })[0];
-    if(!orderNo && firstBag) orderNo = firstBag.orderNo;
+    var wrongBag = null;
+    bagIds.forEach(function(id){
+      var b = D().bags.filter(function(x){ return String(x.id) === String(id); })[0];
+      if(!b || b.orderNo !== orderNo) wrongBag = b || { code:id };
+    });
+    if(wrongBag) return fail("勾的袋子不全是这个订单的，不能建提货单。\nTicked bags must all belong to this order.");
     var order = findOrder(orderNo);
     var pk = { id: uid2(), code: genCode("P", function(c){
         return D().pickups.some(function(x){ return x.code === c; }); }),
@@ -12877,10 +12948,15 @@ var ACTIONS = {
     var damaged = num(draftVal(dk + "_dmg"));
     var ordered = num(ln.orderedQty != null ? ln.orderedQty : ln.qty);
     if(damaged > received) return fail("损坏数不能比实收多。Damaged cannot exceed received.");
+    var existingCheck = null;
+    D().purchaseChecks.forEach(function(c){
+      if(String(c.poId) === String(po.id) && String(c.lineKey) === lineKeyOf(po, ln, idx)) existingCheck = c; });
+    if(existingCheck && received < num(existingCheck.stockedQty))
+      return fail("实收不能比已入库少（已入库 " + fmtN(existingCheck.stockedQty) + "）。\nReceived cannot be below stocked (" + fmtN(existingCheck.stockedQty) + ").");
     var item = ln.itemId ? findItem(ln.itemId) : (ln.code ? findItemByCode(ln.code) : null);
     enqueue("domestic_check", { poId: po.id, lineKey: lineKeyOf(po, ln, idx),
       itemId: item ? item.id : (ln.itemId || ""), orderedQty: ordered, unit: ln.unit || "",
-      receivedQty: received, damaged: damaged, shortage: r3(ordered - received),
+      receivedQty: received, damaged: damaged, shortage: r3(Math.max(0, ordered - received)),
       status: received >= ordered ? "checked_ok" : "checked_short" });
     ok("✓ 查货已保存。实收 " + fmtN(received) + "，少 " + fmtN(Math.max(0, ordered - received)) +
       "。Check saved. Now stock it in.");
@@ -12940,12 +13016,9 @@ var ACTIONS = {
     var count = D().counts.filter(function(c){ return c.status === "open" || c.status === "review"; })[0];
     if(!count) return;
     var diffs = countDiffs(count);
-    enqueue("count_submit", { countId: count.id, lines: clone(count.lines), hasDiff: diffs.length > 0 });
+    enqueue("count_submit", { countId: count.id, lines: clone(count.lines), hasDiff: diffs.length > 0,
+      reason: diffs.join("; ") });
     if(diffs.length){
-      var approval = { id: uid2(), kind: "count_diff",
-        payload: { countId: count.id }, requestedBy: actorFields().actorName,
-        status: "pending", reason: diffs.join("; ") };
-      enqueue("approval_request", { approval: approval, kind: "count_diff", countId: count.id });
       ok("盘点已提交，有差异，等审批。\nCount submitted with differences — waiting for approval.\n" + diffs.join("\n"));
     } else {
       ok("✓ 盘点完成，没有差异。Count done, no differences.");
@@ -13097,6 +13170,18 @@ document.addEventListener("input", function(e){
 document.addEventListener("change", function(e){
   var t = e.target;
   if(!t) return;
+  if(t.hasAttribute && t.hasAttribute("data-count-acc")){
+    var count = D().counts.filter(function(c){ return c.status === "open" || c.status === "review"; })[0];
+    if(count){
+      var ln = count.lines[parseInt(t.getAttribute("data-count-acc"), 10)];
+      if(ln && ln.countedQty !== ""){
+        enqueue("count_scan", { countId: count.id, lines: clone(count.lines),
+          itemId: ln.itemId, countedQty: num(ln.countedQty) });
+        ok("✓ 实盘数量已保存。Counted quantity saved.");
+      }
+    }
+    return;
+  }
   if(t.id === "wh2Kind"){ U.kind = t.value; render(); return; }
   if(t.id === "wh2LowOnly"){ U.lowOnly = t.checked; render(); return; }
   if(t.hasAttribute && t.hasAttribute("data-draft")){
@@ -13411,7 +13496,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
      has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
-  var ZPTB_PAGE_VERSION = '2026.12.28.1';
+  var ZPTB_PAGE_VERSION = '2026.12.28.2';
   window.ZPTB_PAGE_VERSION = ZPTB_PAGE_VERSION;
   var latest = null, checking = false;
   var css = document.createElement('style');
