@@ -1022,7 +1022,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div class="pda-version-wrap">
           <button type="button" class="pda-version-btn" id="zptbVerBtn">
             <span class="pv-t">版本检查 Version Check</span>
-            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.4</span></span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.5</span></span>
           </button>
         </div>
       </div>
@@ -1281,7 +1281,13 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
   window.__API = API; window.__HUB = HUB;
   function goHub(){
     try{ localStorage.removeItem("zptb_token"); }catch(e){}
-    location.replace(HUB + "?next=" + encodeURIComponent("https://zptb-warehouse.1316668677.workers.dev/"));
+    var next = location.href;
+    try{
+      var u = new URL(location.href);
+      u.searchParams.delete("code");
+      next = u.toString();
+    }catch(e){}
+    location.replace(HUB + "?next=" + encodeURIComponent(next));
   }
   window.__goHub = goHub;
   var code = null;
@@ -1297,7 +1303,13 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
       var tk = res.j && (res.j.token || (res.j.data && res.j.data.token) || (res.j.session && res.j.session.token));
       if(!res.ok || !tk) throw new Error("exchange failed");
       try{ localStorage.setItem("zptb_token", tk); }catch(e){}
-      try{ history.replaceState(null, "", "./"); }catch(e){}
+      /* Keep ?from=hub#pickup etc.: only the one-time code goes away,
+         otherwise the Workbench Pickup deep link lands on Warehouse home. */
+      try{
+        var u2 = new URL(location.href);
+        u2.searchParams.delete("code");
+        history.replaceState(null, "", u2.pathname + u2.search + u2.hash);
+      }catch(e){}
       return tk;
     }).catch(function(){ goHub(); return new Promise(function(){}); });
   } else if(token){
@@ -10470,7 +10482,7 @@ window.__authReady.then(function(){
   doPullRefresh(true);
 });
 </script>
-<!-- ZPTB warehouse v2 (2026.12.28.4): one-PDA task flow, offline queue,
+<!-- ZPTB warehouse v2 (2026.12.28.5): one-PDA task flow, offline queue,
      bootstrap merge. Reuses legacy login / bell / AI / camera scan /
      printer bridge / QR. Legacy quantity views are hidden and their
      upload buttons unreachable, so old warehouse writes cannot happen
@@ -10579,6 +10591,10 @@ window.__authReady.then(function(){
   .wh2-form .f { min-width:0; } .wh2-form .f.full { grid-column:1/-1; }
   .wh2-form label { display:block; font-size:13px; font-weight:800; color:var(--ink2); margin:0 0 5px; overflow-wrap:anywhere; }
   .wh2-form input, .wh2-form select, .wh2-form textarea { width:100%; min-width:0; font-size:16px; }
+  .wh2-translate-hint { grid-column:1/-1; min-height:18px; margin:-4px 0 0; font-size:12.5px;
+    font-weight:700; line-height:1.45; color:var(--ink2); overflow-wrap:anywhere; }
+  .wh2-translate-hint.ok { color:var(--green); }
+  .wh2-translate-hint.fail { color:var(--warn-ink); }
   .wh2-check { display:flex; gap:9px; align-items:flex-start; font-size:15px; font-weight:700; line-height:1.5; }
   .wh2-check input { width:22px; height:22px; flex:none; margin-top:1px; }
   .wh2-bigbtn { display:block; width:100%; min-height:56px; font-size:16.5px; font-weight:900; line-height:1.4;
@@ -10624,7 +10640,7 @@ window.__authReady.then(function(){
 (function(){
 "use strict";
 var LS = "zptb_wh2_state_v1";
-var VERSION = "2026.12.28.4";
+var VERSION = "2026.12.28.5";
 function $(id){ return document.getElementById(id); }
 function E(s){ return (typeof esc === "function") ? esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function isArr(v){ return Object.prototype.toString.call(v) === "[object Array]"; }
@@ -10721,12 +10737,18 @@ function hasNormalWarehousePerm(p){
 function pdaAppOnlyMessage(){
   return "请在巴枪 App 打开 / Please open in the ZPTB PDA App";
 }
+function pickupDeepLink(){
+  return location.hash === "#pickup" || /[?&]from=hub(?:&|$)/.test(location.search);
+}
 function pickupFromHub(){
   try{
-    if(/[?&]from=hub(?:&|$)/.test(location.search))
+    if(pickupDeepLink())
       sessionStorage.setItem("zptb_pickup_from_hub", "1");
     return sessionStorage.getItem("zptb_pickup_from_hub") === "1";
-  }catch(e){ return /[?&]from=hub(?:&|$)/.test(location.search); }
+  }catch(e){ return pickupDeepLink(); }
+}
+function pickupNoPermMessage(){
+  return "这个账号没有提货权限，请联系管理员开通。\nThis account has no Pickup permission — ask the admin to enable it.";
 }
 function canUsePickup(){
   if(isPda()) return true;
@@ -11160,7 +11182,9 @@ function pullBootstrap(silent){
     U.pulling = false;
     if(!silent) U.notice = "已刷新到最新数据。Refreshed." +
       (dropped ? "\n服务器已清空旧数据，" + dropped + " 条旧的待上传已作废。Server data was cleared; " + dropped + " old pending item(s) dropped." : "");
-    U.error = "";
+    /* Silent background pull must not wipe a message the user still
+       needs to see (e.g. no Pickup permission from the hub deep link). */
+    if(!silent) U.error = "";
     render();
     return true;
   }).catch(function(err){
@@ -11555,6 +11579,153 @@ function catalogHtml(){
   });
   return h;
 }
+
+/* ---- goods name auto-translate (2026.12.28.5) ----
+   Chinese Name <-> English Name in the add/edit goods form only.
+   Human-typed text always wins: a field is only auto-filled when it
+   is empty or still holds the previous auto-translation untouched.
+   Local dictionary first (works offline / slow network), then the
+   server (Workers AI) for anything the dictionary cannot cover. */
+var GOODS_DICT = [
+  ["测试","Test"],["钮扣","Buttons"],["纽扣","Buttons"],["扣子","Buttons"],
+  ["拉链","Zipper"],["布料","Fabric"],["面料","Fabric"],["里布","Lining"],
+  ["衬布","Interlining"],["衬里","Lining"],["线","Thread"],["缝线","Thread"],
+  ["松紧带","Elastic"],["橡筋","Elastic"],["魔术贴","Velcro"],
+  ["粘扣带","Velcro"],["织带","Webbing"],["包边带","Binding Tape"],
+  ["花边","Lace"],["蕾丝","Lace"],["丝带","Ribbon"],["绳子","Cord"],
+  ["抽绳","Drawstring"],["扣环","Buckle"],["日字扣","Buckle"],
+  ["插扣","Side Release Buckle"],["四合扣","Snap Buttons"],
+  ["暗扣","Snap Buttons"],["子母扣","Snap Buttons"],["铆钉","Rivets"],
+  ["气眼","Eyelets"],["鸡眼","Eyelets"],["拉链头","Zipper Pull"],
+  ["拉头","Zipper Pull"],["商标","Label"],["洗水标","Care Label"],
+  ["尺码标","Size Label"],["吊牌","Hang Tag"],["包装袋","Packing Bag"],
+  ["塑料袋","Plastic Bag"],["纸箱","Carton"],["海绵","Foam"],
+  ["垫肩","Shoulder Pads"],["胸衬","Chest Canvas"],["腰衬","Waistband Interlining"],
+  ["裤钩","Trouser Hook"],["裙钩","Skirt Hook"],["别针","Safety Pins"],
+  ["大头针","Pins"],["针","Needles"],["机针","Machine Needles"],
+  ["校服","School Uniform"],["制服","Uniform"],["西装","Suit"],
+  ["裤子","Trousers"],["裙子","Skirt"],["外套","Jacket"],
+  ["衬衫","Shirt"],["T恤","T-Shirt"],["polo衫","Polo Shirt"],
+  ["棉布","Cotton Fabric"],["涤纶","Polyester"],["尼龙","Nylon"],
+  ["牛仔布","Denim"],["帆布","Canvas"],["网布","Mesh Fabric"],
+  ["针织布","Knitted Fabric"],["梭织布","Woven Fabric"],
+  ["藏青","Navy"],["黑色","Black"],["白色","White"],["红色","Red"],
+  ["蓝色","Blue"],["绿色","Green"],["黄色","Yellow"],["灰色","Grey"],
+  ["棕色","Brown"],["粉色","Pink"],["紫色","Purple"],["橙色","Orange"],
+  ["辅料","Accessories"],["成品","Finished Goods"],["半成品","Semi-finished Goods"]
+];
+function goodsDictTranslate(text, from){
+  var src = String(text || "").trim();
+  if(!src) return "";
+  var sorted = GOODS_DICT.slice().sort(function(a, b){
+    return (from === "zh" ? b[0].length - a[0].length : b[1].length - a[1].length);
+  });
+  if(from === "zh"){
+    var rest = src.replace(/\s+/g, ""), parts = [];
+    while(rest){
+      var hit = null;
+      for(var i = 0; i < sorted.length; i++){
+        if(rest.indexOf(sorted[i][0]) === 0){ hit = sorted[i]; break; }
+      }
+      if(hit){ parts.push(hit[1]); rest = rest.slice(hit[0].length); continue; }
+      var m = /^[0-9A-Za-z#.\-/]+/.exec(rest);
+      if(m){ parts.push(m[0]); rest = rest.slice(m[0].length); continue; }
+      return "";
+    }
+    return parts.join(" ");
+  }
+  var rest2 = " " + src.toLowerCase().replace(/\s+/g, " ") + " ", parts2 = [];
+  while(rest2.trim()){
+    rest2 = rest2.replace(/^\s+/, " ");
+    var hit2 = null, used = 0;
+    for(var j = 0; j < sorted.length; j++){
+      var en = sorted[j][1].toLowerCase();
+      if(rest2.indexOf(" " + en + " ") === 0){ hit2 = sorted[j]; used = en.length + 2; break; }
+      if(rest2.indexOf(" " + en + "s ") === 0){ hit2 = sorted[j]; used = en.length + 3; break; }
+    }
+    if(hit2){ parts2.push(hit2[0]); rest2 = " " + rest2.slice(used); continue; }
+    var m2 = /^ ([0-9#.\-/]+) /.exec(rest2);
+    if(m2){ parts2.push(m2[1]); rest2 = " " + rest2.slice(m2[0].length); continue; }
+    return "";
+  }
+  return parts2.join("");
+}
+function bindItemNameTranslate(){
+  var zhEl = $("f_nameZh"), enEl = $("f_nameEn"), hint = $("f_translateHint");
+  if(!zhEl || !enEl) return;
+  var els = { zh: zhEl, en: enEl };
+  // Existing values count as human-typed: never overwrite them.
+  var autoVal = { zh: "", en: "" };
+  var manual = { zh: !!zhEl.value.trim(), en: !!enEl.value.trim() };
+  var timer = null, seq = 0, aborter = null;
+  function setHint(text, cls){
+    if(!hint) return;
+    hint.textContent = text || "";
+    hint.className = "wh2-translate-hint" + (cls ? " " + cls : "");
+  }
+  function canFill(target){
+    var v = els[target].value;
+    return !v.trim() || (!manual[target] && v === autoVal[target] && autoVal[target] !== "");
+  }
+  function applyAuto(target, value){
+    els[target].value = value;
+    autoVal[target] = value;
+    manual[target] = false;
+    setHint("已自动翻译，可修改 Auto-translated, editable", "ok");
+  }
+  function schedule(source){
+    var target = source === "zh" ? "en" : "zh";
+    var text = els[source].value.trim();
+    seq++;
+    if(timer) clearTimeout(timer);
+    if(aborter){ try{ aborter.abort(); }catch(e){} aborter = null; }
+    if(!text || !canFill(target)){ if(!text) setHint(""); return; }
+    var mySeq = seq;
+    timer = setTimeout(function(){
+      if(mySeq !== seq || els[source].value.trim() !== text || !canFill(target)) return;
+      var local = goodsDictTranslate(text, source);
+      if(local){ applyAuto(target, local); return; }
+      setHint("自动翻译中… Translating…");
+      var tk = (typeof cloudToken === "function") ? cloudToken() : "";
+      var opts = { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text, from: source }) };
+      if(tk) opts.headers["Authorization"] = "Bearer " + tk;
+      if(typeof AbortController !== "undefined"){
+        aborter = new AbortController();
+        opts.signal = aborter.signal;
+      }
+      fetch(API_BASE + "/api/warehouse-v2/translate-name", opts)
+        .then(function(r){
+          return r.json().catch(function(){ return {}; }).then(function(j){
+            if(!r.ok || !j.translation) throw new Error("translate_failed");
+            return j.translation;
+          });
+        })
+        .then(function(translation){
+          if(mySeq !== seq || els[source].value.trim() !== text || !canFill(target)) return;
+          applyAuto(target, String(translation).trim());
+        })
+        .catch(function(err){
+          if(mySeq !== seq || (err && err.name === "AbortError")) return;
+          setHint("自动翻译失败，可手动填写 Auto-translate failed, please type manually", "fail");
+        });
+    }, 600);
+  }
+  ["zh", "en"].forEach(function(source){
+    els[source].addEventListener("input", function(){
+      var v = els[source].value;
+      if(!v.trim()){
+        // Cleared: this side can be auto-filled again later.
+        autoVal[source] = "";
+        manual[source] = false;
+      } else if(v !== autoVal[source]){
+        manual[source] = true;
+      }
+      schedule(source);
+    });
+  });
+}
 function itemFormHtml(item){
   var isNew = !item;
   item = item || { id: uid2(), code:"", kind: draftVal("newKind", "fabric"), nameZh:"", nameEn:"",
@@ -11568,6 +11739,7 @@ function itemFormHtml(item){
     + '<div class="f"><label>货号 Code</label><input type="text" id="f_code" value="' + E(item.code) + '" autocomplete="off" placeholder="留空自动生成 Auto if empty" /></div>'
     + '<div class="f"><label>中文名 Chinese Name</label><input type="text" id="f_nameZh" value="' + E(item.nameZh || item.name || "") + '" /></div>'
     + '<div class="f"><label>英文名 English Name</label><input type="text" id="f_nameEn" value="' + E(item.nameEn || "") + '" /></div>'
+    + '<div class="wh2-translate-hint" id="f_translateHint" aria-live="polite"></div>'
     + '<div class="f"><label>颜色 Colour</label><input type="text" id="f_color" value="' + E(item.color || "") + '" /></div>'
     + '<div class="f"><label>规格 Spec</label><input type="text" id="f_spec" value="' + E(item.spec || "") + '" /></div>'
     + '<div class="f"><label>单位 Unit（辅料）</label><input type="text" id="f_unit" value="' + E(item.unit || "") + '" placeholder="pcs / kg / 卷…" /></div>'
@@ -12362,12 +12534,17 @@ function render(){
   /* Old state / hash / leftover buttons can never keep a browser on a
      PDA task page. Query/today fall back to their normal pages when
      the account may see them; everything else goes home. */
-  if(U.view === "task" && !isPda() && !(U.task === "pickup" && canUsePickup())){
+  var userKnown = !!((typeof cloud !== "undefined" && cloud) ? cloud.user : null);
+  if(U.view === "task" && !isPda() && !(U.task === "pickup" && canUsePickup()) &&
+     !(U.task === "pickup" && !userKnown)){
     if(U.task === "query" && perms().query){ U.view = "query"; U.task = ""; }
     else if(U.task === "today" && perms().records){ U.view = "records"; U.task = ""; }
     else {
+      var blockedTask = U.task;
       U.view = "home"; U.task = "";
-      if(hasPdaAccountPerm() && !nativePdaCheckPending()) U.error = pdaAppOnlyMessage();
+      if(blockedTask === "pickup" && userKnown && !perms().pickup)
+        U.error = pickupNoPermMessage();
+      else if(hasPdaAccountPerm() && !nativePdaCheckPending()) U.error = pdaAppOnlyMessage();
     }
   }
   if(U.view === "printer" && !isNativePda()){
@@ -12403,7 +12580,17 @@ function render(){
     if(el){ el.focus(); try{ el.setSelectionRange(selStart, selStart); }catch(e){} }
   }
 }
-function goHome(){ U.view = "home"; U.error = ""; U.notice = ""; render(); window.scrollTo(0, 0); }
+function goHome(){
+  U.view = "home"; U.task = ""; U.error = ""; U.notice = "";
+  /* Leaving Pickup on purpose: a refresh must stay on Warehouse home,
+     not bounce back into Pickup via the deep link. */
+  try{
+    sessionStorage.removeItem("zptb_pickup_from_hub");
+    if(location.hash === "#pickup")
+      history.replaceState(null, "", location.pathname + location.search);
+  }catch(e){}
+  render(); window.scrollTo(0, 0);
+}
 function goTask(task){
   if(task === "pickup" && canUsePickup()){
     U.view = "task"; U.task = task; U.error = ""; U.notice = "";
@@ -12414,7 +12601,8 @@ function goTask(task){
     if(task === "query" && perms().query){ goView("query"); return; }
     if(task === "today" && perms().records){ goView("records"); return; }
     U.view = "home"; U.task = "";
-    U.error = nativePdaCheckPending() ? "" : pdaAppOnlyMessage();
+    U.error = (task === "pickup" && !perms().pickup) ? pickupNoPermMessage()
+      : (nativePdaCheckPending() ? "" : pdaAppOnlyMessage());
     U.notice = ""; render(); window.scrollTo(0, 0); return;
   }
   U.view = "task"; U.task = task; U.error = ""; U.notice = "";
@@ -12810,10 +12998,10 @@ var ACTIONS = {
   modalClose: function(){ closeModal(); },
 
   /* catalog */
-  itemNew: function(){ openModal(itemFormHtml(null)); },
+  itemNew: function(){ openModal(itemFormHtml(null)); bindItemNameTranslate(); },
   itemEdit: function(el){
     var item = findItem(el.getAttribute("data-id"));
-    if(item) openModal(itemFormHtml(clone(item)));
+    if(item){ openModal(itemFormHtml(clone(item))); bindItemNameTranslate(); }
   },
   itemSave: function(){
     var base = U.sel.editItem || {};
@@ -13521,6 +13709,10 @@ else {
     }
   }, 100);
 }
+if(location.hash === "#pickup"){ U.view = "task"; U.task = "pickup"; }
+window.addEventListener("hashchange", function(){
+  if(location.hash === "#pickup") goTask("pickup");
+});
 render();
 function userSig(){
   var u = (typeof cloud !== "undefined" && cloud) ? cloud.user : null;
@@ -13536,7 +13728,7 @@ if(window.__authReady && window.__authReady.then){
     setTimeout(function(){ pullBootstrap(true); }, 300);
   });
 }
-window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goTask,
+window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goTask, goodsDictTranslate: goodsDictTranslate,
   goView: goView, goHome: goHome, enqueue: enqueue, mergeBootstrap: mergeBootstrap,
   pullBootstrap: pullBootstrap, uploadQueue: uploadQueue, perms: perms,
   derivePerms: derivePerms, parseCode: parseCode, printLabelV2: printLabelV2,
@@ -13767,7 +13959,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
      has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
-  var ZPTB_PAGE_VERSION = '2026.12.28.4';
+  var ZPTB_PAGE_VERSION = '2026.12.28.5';
   window.ZPTB_PAGE_VERSION = ZPTB_PAGE_VERSION;
   var latest = null, checking = false;
   var css = document.createElement('style');
