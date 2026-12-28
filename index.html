@@ -1022,7 +1022,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div class="pda-version-wrap">
           <button type="button" class="pda-version-btn" id="zptbVerBtn">
             <span class="pv-t">版本检查 Version Check</span>
-            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.8</span></span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.9</span></span>
           </button>
         </div>
       </div>
@@ -1303,6 +1303,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
     });
   }
   function goHub(){
+    window.__token = null;
     try{ localStorage.removeItem("zptb_token"); }catch(e){}
     var now = Date.now();
     var attempts = authLoopState().filter(function(t){ return now - t < 90000; });
@@ -1335,11 +1336,21 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
     window.__authReady = window.__authFetch(API + "/api/auth/exchange", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code })
     }, 12000).then(function(r){
-      return r.json().then(function(j){ return { ok: r.ok, j: j }; });
+      return r.json().then(function(j){ return { ok: r.ok, status: r.status, j: j }; });
     }).then(function(res){
       var tk = res.j && (res.j.token || (res.j.data && res.j.data.token) || (res.j.session && res.j.session.token));
-      if(!res.ok || !tk) throw new Error("exchange failed");
-      try{ localStorage.setItem("zptb_token", tk); sessionStorage.removeItem("zptb_auth_redirects"); }catch(e){}
+      if(!res.ok || !tk){ var err = new Error("exchange failed"); err.status = res.status; throw err; }
+      /* Memory fallback: if this browser cannot store the token
+         (quota / policy), keep it in memory for this page instead of
+         silently losing it and looping through the Workbench. */
+      window.__token = tk;
+      try{
+        localStorage.setItem("zptb_token", tk);
+        if(localStorage.getItem("zptb_token") !== tk) throw new Error("token not stored");
+      }catch(e){
+        try{ localStorage.removeItem("zptb_lookup_v1"); localStorage.removeItem("zptb_pos_v1"); }catch(e2){}
+        try{ localStorage.setItem("zptb_token", tk); }catch(e3){}
+      }
       /* Keep ?from=hub#pickup etc.: only the one-time code goes away,
          otherwise the Workbench Pickup deep link lands on Warehouse home. */
       try{
@@ -1348,7 +1359,11 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         history.replaceState(null, "", u2.pathname + u2.search + u2.hash);
       }catch(e){}
       return tk;
-    }).catch(function(){ goHub(); return new Promise(function(){}); });
+    }).catch(function(err){
+      if(err && err.status === 401){ goHub(); }
+      else { showAuthStop(); }
+      return new Promise(function(){});
+    });
   } else if(token){
     window.__authReady = Promise.resolve(token);
   } else {
@@ -4422,7 +4437,7 @@ window.__startApp = function(){ render(); };
 /* ============================== cloud: auth / manual sync / lookup / purchase orders ============================== */
 var API_BASE = window.__API || "https://zptb-api.1316668677.workers.dev";
 var CLOUD_LS = "zptb_cloud_v1", PO_LS = "zptb_pos_v1", LOOKUP_LS = "zptb_lookup_v1";
-function cloudToken(){ try{ return localStorage.getItem("zptb_token"); }catch(e){ return null; } }
+function cloudToken(){ if(window.__token) return window.__token; try{ return localStorage.getItem("zptb_token"); }catch(e){ return null; } }
 function loadCloud(){
   try{ var c = JSON.parse(localStorage.getItem(CLOUD_LS) || "null"); if(c && typeof c === "object") return c; }catch(e){}
   return { lastSync: 0, wiped: false, clearEpoch: 0, hashes: {}, uploadedPhotos: {}, photoIds: {}, user: null };
@@ -10488,6 +10503,7 @@ window.__authReady.then(function(){
   if(!state.sessionDate) state.sessionDate = todayStr();
   __saveCloud();
   var mePromise = apiJson("/api/auth/me").then(function(j){
+    try{ sessionStorage.removeItem("zptb_auth_redirects"); }catch(e){}
     cloud.user = j.user || j.me || j;
     var uname = cloud.user && (cloud.user.username || cloud.user.name || "");
     if(uname){
@@ -10528,7 +10544,7 @@ window.__authReady.then(function(){
   doPullRefresh(true);
 });
 </script>
-<!-- ZPTB warehouse v2 (2026.12.28.8): one-PDA task flow, offline queue,
+<!-- ZPTB warehouse v2 (2026.12.28.9): one-PDA task flow, offline queue,
      bootstrap merge. Reuses legacy login / bell / AI / camera scan /
      printer bridge / QR. Legacy quantity views are hidden and their
      upload buttons unreachable, so old warehouse writes cannot happen
@@ -10697,7 +10713,7 @@ window.__authReady.then(function(){
 (function(){
 "use strict";
 var LS = "zptb_wh2_state_v1";
-var VERSION = "2026.12.28.8";
+var VERSION = "2026.12.28.9";
 function $(id){ return document.getElementById(id); }
 function E(s){ return (typeof esc === "function") ? esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function isArr(v){ return Object.prototype.toString.call(v) === "[object Array]"; }
@@ -11653,7 +11669,7 @@ function catalogHtml(){
   return h;
 }
 
-/* ---- goods name auto-translate (2026.12.28.8) ----
+/* ---- goods name auto-translate (2026.12.28.9) ----
    Chinese Name <-> English Name in the add/edit goods form only.
    Human-typed text always wins: a field is only auto-filled when it
    is empty or still holds the previous auto-translation untouched.
@@ -14082,7 +14098,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
      has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
-  var ZPTB_PAGE_VERSION = '2026.12.28.8';
+  var ZPTB_PAGE_VERSION = '2026.12.28.9';
   window.ZPTB_PAGE_VERSION = ZPTB_PAGE_VERSION;
   var latest = null, checking = false;
   var css = document.createElement('style');
