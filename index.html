@@ -1022,7 +1022,7 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
         <div class="pda-version-wrap">
           <button type="button" class="pda-version-btn" id="zptbVerBtn">
             <span class="pv-t">版本检查 Version Check</span>
-            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.7</span></span>
+            <span class="pv-v" id="zptbVerDesc">当前版本 Current: <span id="pdaVersionNum">2026.12.28.8</span></span>
           </button>
         </div>
       </div>
@@ -1279,8 +1279,36 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
   var API = "https://zptb-api.1316668677.workers.dev";
   var HUB = "https://zptb-hub.1316668677.workers.dev/";
   window.__API = API; window.__HUB = HUB;
+  function authLoopState(){
+    try{ return JSON.parse(sessionStorage.getItem("zptb_auth_redirects") || "[]"); }catch(e){ return []; }
+  }
+  function showAuthStop(){
+    var gate = document.getElementById("authGate");
+    if(!gate) return;
+    gate.style.display = "flex";
+    var box = gate.querySelector("div");
+    if(box) box.innerHTML = '<p style="font-size:18px;font-weight:800;margin:0 0 8px;">仓储打开失败，请不要清浏览器数据</p>'
+      + '<p style="color:var(--ink2);font-size:14px;line-height:1.6;margin:0 0 16px;">登录跳转反复失败，已停止自动跳转，本机待上传数据还在。Warehouse sign-in kept looping, so auto-redirect stopped. Pending uploads are still on this device.</p>'
+      + '<button type="button" id="authRetryBtn" style="border:0;border-radius:10px;padding:12px 18px;margin-right:8px;background:#f5b921;color:#0b243c;font-weight:800;">重试 Retry</button>'
+      + '<button type="button" id="authHubBtn" style="border:0;border-radius:10px;padding:12px 18px;background:#10304f;color:#fff;font-weight:800;">回工作台 Workbench</button>';
+    var retry = document.getElementById("authRetryBtn");
+    var hub = document.getElementById("authHubBtn");
+    if(retry) retry.addEventListener("click", function(){
+      try{ sessionStorage.removeItem("zptb_auth_redirects"); }catch(e){}
+      location.replace(location.pathname + location.hash);
+    });
+    if(hub) hub.addEventListener("click", function(){
+      try{ sessionStorage.removeItem("zptb_auth_redirects"); }catch(e){}
+      location.replace(HUB);
+    });
+  }
   function goHub(){
     try{ localStorage.removeItem("zptb_token"); }catch(e){}
+    var now = Date.now();
+    var attempts = authLoopState().filter(function(t){ return now - t < 90000; });
+    attempts.push(now);
+    try{ sessionStorage.setItem("zptb_auth_redirects", JSON.stringify(attempts)); }catch(e){}
+    if(attempts.length >= 4){ showAuthStop(); return; }
     var next = location.href;
     try{
       var u = new URL(location.href);
@@ -1290,19 +1318,28 @@ input[type=checkbox],input[type=radio]{accent-color:#10304f}
     location.replace(HUB + "?next=" + encodeURIComponent(next));
   }
   window.__goHub = goHub;
+  window.__authFetch = function(url, opts, timeoutMs){
+    opts = opts || {};
+    if(typeof AbortController === "undefined") return fetch(url, opts);
+    var controller = new AbortController();
+    var timer = setTimeout(function(){ try{ controller.abort(); }catch(e){} }, timeoutMs || 15000);
+    opts.signal = controller.signal;
+    return fetch(url, opts).then(function(r){ clearTimeout(timer); return r; },
+      function(e){ clearTimeout(timer); throw e; });
+  };
   var code = null;
   try{ code = new URLSearchParams(location.search).get("code"); }catch(e){}
   var token = null;
   try{ token = localStorage.getItem("zptb_token"); }catch(e){}
   if(code){
-    window.__authReady = fetch(API + "/api/auth/exchange", {
+    window.__authReady = window.__authFetch(API + "/api/auth/exchange", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code })
-    }).then(function(r){
+    }, 12000).then(function(r){
       return r.json().then(function(j){ return { ok: r.ok, j: j }; });
     }).then(function(res){
       var tk = res.j && (res.j.token || (res.j.data && res.j.data.token) || (res.j.session && res.j.session.token));
       if(!res.ok || !tk) throw new Error("exchange failed");
-      try{ localStorage.setItem("zptb_token", tk); }catch(e){}
+      try{ localStorage.setItem("zptb_token", tk); sessionStorage.removeItem("zptb_auth_redirects"); }catch(e){}
       /* Keep ?from=hub#pickup etc.: only the one-time code goes away,
          otherwise the Workbench Pickup deep link lands on Warehouse home. */
       try{
@@ -4560,13 +4597,20 @@ function savePoCache(){ try{ localStorage.setItem(PO_LS, JSON.stringify(poRows))
 var lookupCache = { sessions: [] };
 try{ var lc = JSON.parse(localStorage.getItem(LOOKUP_LS) || "null"); if(lc && lc.sessions) lookupCache = lc; }catch(e){}
 
+var __api401Redirected = false;
 function apiFetch(path, opts){
   opts = opts || {};
   opts.headers = opts.headers || {};
   var tk = cloudToken();
   if(tk) opts.headers["Authorization"] = "Bearer " + tk;
-  return fetch(API_BASE + path, opts).then(function(r){
-    if(r.status === 401){ window.__goHub(); throw new Error("unauthorized"); }
+  var request = window.__authFetch
+    ? window.__authFetch(API_BASE + path, opts, opts.timeoutMs || 30000)
+    : fetch(API_BASE + path, opts);
+  return request.then(function(r){
+    if(r.status === 401){
+      if(!__api401Redirected){ __api401Redirected = true; window.__goHub(); }
+      throw new Error("unauthorized");
+    }
     return r;
   });
 }
@@ -10443,7 +10487,7 @@ window.__authReady.then(function(){
      the sheet may follow; after that the pending count stays truthful) */
   if(!state.sessionDate) state.sessionDate = todayStr();
   __saveCloud();
-  return apiJson("/api/auth/me").then(function(j){
+  var mePromise = apiJson("/api/auth/me").then(function(j){
     cloud.user = j.user || j.me || j;
     var uname = cloud.user && (cloud.user.username || cloud.user.name || "");
     if(uname){
@@ -10468,7 +10512,9 @@ window.__authReady.then(function(){
       cloud.ownerUsername = uname;
     }
     saveCloud();
+    try{ if(typeof render === "function") render(); }catch(e){}
   }).catch(function(){ /* offline: keep cached user, app still opens */ });
+  return Promise.race([mePromise, new Promise(function(resolve){ setTimeout(resolve, 4000); })]);
 }).then(function(){
   var gate = document.getElementById("authGate");
   if(gate) gate.style.display = "none";
@@ -10482,7 +10528,7 @@ window.__authReady.then(function(){
   doPullRefresh(true);
 });
 </script>
-<!-- ZPTB warehouse v2 (2026.12.28.7): one-PDA task flow, offline queue,
+<!-- ZPTB warehouse v2 (2026.12.28.8): one-PDA task flow, offline queue,
      bootstrap merge. Reuses legacy login / bell / AI / camera scan /
      printer bridge / QR. Legacy quantity views are hidden and their
      upload buttons unreachable, so old warehouse writes cannot happen
@@ -10651,7 +10697,7 @@ window.__authReady.then(function(){
 (function(){
 "use strict";
 var LS = "zptb_wh2_state_v1";
-var VERSION = "2026.12.28.7";
+var VERSION = "2026.12.28.8";
 function $(id){ return document.getElementById(id); }
 function E(s){ return (typeof esc === "function") ? esc(s) : String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function isArr(v){ return Object.prototype.toString.call(v) === "[object Array]"; }
@@ -11607,7 +11653,7 @@ function catalogHtml(){
   return h;
 }
 
-/* ---- goods name auto-translate (2026.12.28.7) ----
+/* ---- goods name auto-translate (2026.12.28.8) ----
    Chinese Name <-> English Name in the add/edit goods form only.
    Human-typed text always wins: a field is only auto-filled when it
    is empty or still holds the previous auto-translation untouched.
@@ -14036,7 +14082,7 @@ window.__wh2 = { S: S, U: U, render: render, handleScan: handleScan, goTask: goT
      has a small centered version box at the bottom (id zptbVerBtn, PDA mode only). -->
 <script>
 (function(){
-  var ZPTB_PAGE_VERSION = '2026.12.28.7';
+  var ZPTB_PAGE_VERSION = '2026.12.28.8';
   window.ZPTB_PAGE_VERSION = ZPTB_PAGE_VERSION;
   var latest = null, checking = false;
   var css = document.createElement('style');
